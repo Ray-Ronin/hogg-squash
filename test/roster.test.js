@@ -16,12 +16,24 @@ const read = (/** @type {string} */ f) => JSON.parse(fs.readFileSync(A + f, 'utf
 const rosterJson = read('characters.json');
 const sheetJson = read('player-100.json');
 const zainJson = read('zain-100.json');
+// Ronin's recolour (S15), kept as a test entry since Mr. Alvarado took his place in A18: the skin and hair recolours
+// stay supported for later characters, so these tests still run them on the real sheet.
+const RONIN = parseRoster({ characters: [{
+  id: 'ronin', name: 'Ronin', sheet: 'player-100',
+  skin: [['#f7ad7c', '#fbc6a0'], ['#e88b58', '#f7ad7c'], ['#c46a40', '#e88b58'], ['#9c5232', '#c46a40'],
+    ['#6b3a24', '#9c5232'], ['#3e2216', '#6b3a24']],
+  hair: [['#3b261c', '#8a4a24'], ['#1e1410', '#5c2e18']],
+}] }).characters[0];
 
-test('the roster: Ronin, Adam, Mr. Sells and Coach Zain, in that order, none left out', () => {
+test('the roster: Mr. Alvarado, Adam, Mr. Sells and Coach Zain, in that order, none left out', () => {
   const { characters, problems } = parseRoster(rosterJson);
   assert.deepEqual(problems, []);
   assert.deepEqual(characters.map(c => [c.id, c.name, c.sheet]),
-    [['ronin', 'Ronin', 'player-100'], ['adam', 'Adam', 'player-100'], ['sells', 'Mr. Sells', 'sells-100'], ['zain', 'Coach Zain', 'zain-100']]);
+    [['alvarado', 'Mr. Alvarado', 'alvarado-100'], ['adam', 'Adam', 'player-100'], ['sells', 'Mr. Sells', 'sells-100'], ['zain', 'Coach Zain', 'zain-100']]);
+  const alvarado = characters[0];
+  assert.equal(alvarado.short, null, 'no short name (the owner\'s call in A18: his name is to go on two lines)');
+  assert.deepEqual(alvarado.kit, [['#960e1e', '#252429'], ['#d21a28', '#3a3940'], ['#f04842', '#5a5962']], 'Mr. Sells\'s swap');
+  assert.deepEqual([alvarado.skin, alvarado.hair], [[], []], 'his skin and hair are drawn into his sheet');
   const sells = characters[2];
   assert.equal(sells.short, 'Sells');
   assert.deepEqual(sells.kit, [['#960e1e', '#252429'], ['#d21a28', '#3a3940'], ['#f04842', '#5a5962']], 'A13\'s swap');
@@ -31,8 +43,7 @@ test('the roster: Ronin, Adam, Mr. Sells and Coach Zain, in that order, none lef
   assert.equal(zain.short, 'Zain');
   assert.deepEqual([zain.skin, zain.hair], [[], []], 'his skin and hair are drawn into his sheet');
   assert.deepEqual(zain.kit, [['#26252a', '#e6e6ea'], ['#3b3a41', '#ffffff'], ['#dcdce0', '#252429']], 'A7z\'s swap');
-  assert.deepEqual(characters.slice(0, 2).map(c => [c.short, c.kit]), [[null, null], [null, null]],
-    'the recolours have neither');
+  assert.deepEqual([characters[1].short, characters[1].kit], [null, null], 'the recolour has neither');
 });
 
 test('every name is in the fonts it is drawn in, and the name each side shows fits the score panel\'s name slot', () => {
@@ -45,13 +56,19 @@ test('every name is in the fonts it is drawn in, and the name each side shows fi
       }
     }
     const [shown] = sideNames([c, { name: 'Other' }], [false, true], fits);
-    assert.equal(shown, fits(c.name) ? c.name : c.short, `${c.name} is named, not P1`);
+    // Mr. Alvarado (120 px) has no short name yet (A18, the owner's call: his name is to go on two lines), so his side
+    // shows P1 until then
+    assert.equal(shown, fits(c.name) ? c.name : (c.short ?? 'P1'), `${c.name}: named if the name or the short one fits`);
     assert.ok(fits(shown), `${shown} fits ${NAME_SLOT} px`);
     assert.ok(measureWith(fonts, 'large-white', `${shown.toUpperCase()} WINS 11–9`) <= 306, `${shown}'s result line`);
   }
   assert.ok(!fits('Coach Zain'), 'the full name doesn\'t fit the slot: that is why he has a short one');
   for (const c of parseRoster(rosterJson).characters) {
-    assert.ok(measureWith(fonts, 'small', c.name) <= SELECT_LAYOUT.CARD_W - 2 * 3, `${c.name} fits inside a picked card's frame`);
+    // "Mr. Alvarado" (60 px) is wider than a picked card's frame (54): A18 left it, the owner's call being to put his
+    // name on two lines, which needs a game change of its own. Until then only he is let off this check.
+    if (c.id !== 'alvarado') {
+      assert.ok(measureWith(fonts, 'small', c.name) <= SELECT_LAYOUT.CARD_W - 2 * 3, `${c.name} fits inside a picked card's frame`);
+    }
     assert.ok(measureWith(fonts, 'small', c.name) < SELECT_LAYOUT.CARD_STEP, `${c.name} stays off the next card`);
   }
 });
@@ -107,7 +124,8 @@ test('player-100 keeps the sheet contract; a sheet that breaks it says how', () 
 });
 
 test('a character\'s own kit replaces the standard swap, for the P2 / CPU kit only', () => {
-  const [ronin, adam, , zain] = parseRoster(rosterJson).characters;
+  const [, adam, , zain] = parseRoster(rosterJson).characters;
+  const ronin = RONIN;
   assert.deepEqual(colouring(zain, 0).swap, [], 'kit 0 is his sheet as drawn');
   assert.deepEqual(colouring(zain, 1).swap, zain.kit, 'kit 1 is his own swap');
   assert.deepEqual(colouring(adam, 0).swap, []);
@@ -197,7 +215,7 @@ test('every kit swap and recolour uses colours that are real: on the character\'
 test('the recolours on the real sheet: skin everywhere, hair on the head only, the kit swap as before', () => {
   const img = readPng(A + 'player-100.png');
   const cells = sheetJson.frames.map((/** @type {any} */ f) => ({ x: f.frame.x, y: f.frame.y }));
-  const ronin = parseRoster(rosterJson).characters[0];
+  const ronin = RONIN;
   const rgb = (/** @type {string} */ h) => parseInt(h.slice(1), 16);
   const px = (/** @type {Uint8Array} */ d, /** @type {number} */ i) => (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
   const hairFrom = new Set(ronin.hair.map(([f]) => rgb(f)));

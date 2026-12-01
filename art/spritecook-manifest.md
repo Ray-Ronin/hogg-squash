@@ -368,3 +368,30 @@ Neither front drew glasses that read at sprite size, and the eyes were 2 px dark
 **Cleaned** by `art/tools/a17-build.lua` into `art/character/alvarado.aseprite` (`ready` from the back, `front_ready` from the front, 96 px head to soles); the prints, eyes and glasses redrawn by hand. Previews: `art/mockups/a17-print.png`, `art/mockups/a17-alvarado.png`.
 
 **A17 total: 192 of the 192 approved credits.** Account after A17: 1,828 credits.
+
+## A18: Mr. Alvarado, every animation (with his football)
+
+**Approved spend:** up to 280 credits (10 animations at 20 + up to 4 re-runs), 2026-11-30. Account before A18: 1,888 credits (1,828 subscription + 60 top-up).
+
+All jobs: pixel-engine v1.1, pixel mode, Basic background removal, auto-enhance off, spritesheet output (8 fps), 20 credits each, 256 px cells. Edge margin 6 for `ready`, the runs and `front_ready`, 15 for `serve`, `forehand` and `backhand`, 25 for `overhead` and `dive`. **Sources, animated as they are** (both 250 × 250, under the animator's 256 px limit, so no uploads or still edits): A17's back concept 1 (`ef2295b1-be2b-4f24-b72d-fefd7518c26d`) for the nine back tags, front concept 2 (`4290c4ff-e2f5-4f25-97a4-c2bcf083a940`) for `front_ready`. He holds the football from the concept on, so one round. No photos of anyone were used in this session.
+
+**Prompts:** A14's (A8z's, from v1's A2 and A3), each beginning "The short squash coach in a red short-sleeve polo shirt with a collar and the word COACH on the back, a black baseball cap, black shorts, white socks and white shoes, who plays with an oversized brown leather American football with white laces instead of a racket,", with "the player" as "the coach", "the racket" as "the football", "held up in front" as "held up on the right", and "like a racket" added to the strokes. `serve` tosses "a small black squash ball" and adds A8z's "stays in the right hand… never higher than a little above the head". Negative prompts: v1's with "racket" as "football", plus "racket" itself; the strokes add "two footballs, throwing the football". `front_ready`: "The short squash coach with a black and red baseball cap, glasses, a dark moustache and goatee, in a red short-sleeve polo shirt with a collar and a small chest print… who holds an oversized brown leather American football with white laces instead of a racket, is seen from the front…", as A8z's otherwise; negative prompt "football disappearing, football changing hands, racket, ball, turning around, stepping away, face changing, cap disappearing".
+
+| File (`art/spritecook/a18/`) | sha12 | Asset ID | Job | Frames | Used in the sheet |
+|---|---|---|---|---|---|
+| `ready.png` | `56d3e4d57057` | `dcb04d7a-cd0a-4c56-89bf-222d6202192f` | `88e22dfd-f13e-410e-81c5-da13458db662` | 8 | `ready`: 1–8 |
+| `run_side.png` | `27d7a00c268c` | `d894b8ae-2a28-4505-9e9a-580c00e994a0` | `aa46fd80-c93b-4b00-9393-0ca75585917c` | 8 | `run_side`: 2–8 |
+| `run_up.png` | `3092b6af0574` | `2a32ad54-2f5d-4537-b1d3-e6f3af438408` | `4e9e1167-1864-4de5-9d21-f94c79961ecf` | 8 | `run_up`: 2–8 |
+| `run_down.png` | `1bf736832038` | `f9983355-758d-4862-a10b-6e17d79dddde` | `f6161c41-b248-40a0-b617-548afe406641` | 8 | `run_down`: 2–8 |
+| `serve.png` | `7a438c574938` | `5246851a-3bfe-4bb4-8030-bfd6ea982f89` | `afdf7adb-cf88-47cd-8fd5-8b014909a64d` | 12 | `serve`: 1, 5, 6, 7 (contact), 8, 1 |
+| `forehand.png` | `9b662df5631b` | `0d370566-15ab-457f-9dec-2cde9fe8f97b` | `673515c5-736b-4534-8c50-04bda66df84f` | 12 | `forehand`: 1, 2, 3, 4 (contact), 6, 7, 8, 11 |
+| `backhand.png` | `9e447517d735` | `4c29610e-fd82-4eb0-bf80-1a855bc306d4` | `6856cf9a-d7a5-4f91-8d1d-06ad8585a426` | 12 | `backhand`: 3, 5, 6, 7 (contact), 8, 9, 10, 12 |
+| `overhead.png` | `8ceaa7784404` | `e179a6cb-93dd-4056-89c4-367077ce9b73` | `22262656-faf4-421c-b30a-501416c97234` | 12 | `overhead`: 2, 4, 5, 7 (contact), 8, 9, 10, 12 |
+| `dive.png` | `939bc83a7827` | `6407b19b-255e-4239-952c-80434292f9ff` | `1084d73b-5d07-4c13-a630-a0f9293962fc` | 16 | `dive`: 2, 3, 4, 6 (contact), 7–16 |
+| `front_ready.png` | `f2f46b032c12` | `0e5a94f6-8483-47be-aba4-1a2119d5f395` | `7628e8da-eddd-46c3-abb3-aaa498dbf578` | 8 | `front_ready`: 1–8 |
+
+**Frames left out:** the generator hides the football during the serve's toss (`serve.png` 2–4) and after the swing (9–12), so `serve` uses only frames that show it and ends on frame 1, the ready pose. The rest are left out only to fit the contract's frame counts.
+
+**Cleaned** by `art/tools/a18-build.lua` (A17's prints and glasses taken from A17's concept by `a18-print-extract.lua` into `a18-print.lua`, then stamped into every frame) into `art/character/alvarado.aseprite`, exported by `art/tools/a18-export.sh` to `public/hogg-squash/assets/alvarado-100.png` + `.json`. Previews: `art/mockups/a18-strips.png`, `a18-<tag>-p1.gif` and `-p2.gif`, `a18-review.html` (`art/tools/a18-preview.lua`).
+
+**A18 total: 200 of the 280 approved credits** (10 animations, no re-runs). Account after A18: 1,688 credits.

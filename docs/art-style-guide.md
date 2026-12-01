@@ -143,14 +143,15 @@ Also needed: the ball + shadow, landing marker, front-wall impact ring, the cour
 **After A7z (2026-11-07):** 296 credits (A7z spent 192). **Flare bills each reference image once per variation**, not once per job: 4 variations with 3 references cost 4 × (8 + 3 × 8) = 128.
 **After A8z (2026-11-08):** 96 credits (A8z spent 200). An animation is still 20 credits on pixel-engine v1.1, whatever the frame count. **Pixel animation sources must be 256 px or smaller** (a larger one is refused, free of charge), and cells stop at 256 px, so a 256 px source gets no edge margin.
 **After A17 (2026-11-25):** 1,828 credits (172 before A17, topped up to 2,020, now the Adventurer tier; A17 spent 192).
+**After A18 (2026-11-30):** 1,688 credits (1,888 before A18; A18 spent 200, no re-runs). A 250 px concept animates as it is.
 **After A19z (2026-11-17):** 28 credits (A19z spent 68). Animation sources must also be between 1:2 and 2:1 (a tall, narrow still is refused at no charge: pad it to a square). An edit (`edit_asset_id`) can't take a `reference_asset_id` too; pass the reference as a style image, billed the same.
 
 ## Characters (S15)
-The roster is `public/hogg-squash/assets/characters.json`, in order: since A14 Ronin and Adam, recolours of `player-100`, then Mr. Sells (in Ben's place) and Coach Zain on their own sheets (from S15b to A14 the third was Ben, a recolour) (A7–A10 stay on hold; new bodies come one at a time as finalized characters). A recolour is a list of [from, to] palette colours: **skin** applies everywhere, **hair** only to the head (the largest blob of the sheet's two hair colours in each frame, which are also the shorts' shading). The white kit is the kit swap above, on top. A recolour must not use the kit's reds. Preview: `art/mockups/s15-roster.png` (both kits, ready, forehand contact, dive).
+The roster is `public/hogg-squash/assets/characters.json`, in order: since A18 Mr. Alvarado (in Ronin's place), Adam (a recolour of `player-100`, as drawn), Mr. Sells (in Ben's place) and Coach Zain, the three on their own sheets (from S15b to A14 the third was Ben, a recolour; until A18 the first was Ronin, a recolour) (A7–A10 stay on hold; new bodies come one at a time as finalized characters). A recolour is a list of [from, to] palette colours: **skin** applies everywhere, **hair** only to the head (the largest blob of the sheet's two hair colours in each frame, which are also the shorts' shading). The white kit is the kit swap above, on top. A recolour must not use the kit's reds. Preview: `art/mockups/s15-roster.png` (both kits, ready, forehand contact, dive).
 
 | Character | Skin (skin 6 → skin 1 become) | Hair (`hair`, `hair dark` become) |
 |---|---|---|
-| Ronin (P1's start) | skin 7, 6, 5, 4, 3, 2 | auburn `#8a4a24`, auburn dark `#5c2e18` |
+| Ronin (replaced by Mr. Alvarado in A18; his auburn tones are now the football's, and his recolour stays as a test entry) | skin 7, 6, 5, 4, 3, 2 | auburn `#8a4a24`, auburn dark `#5c2e18` |
 | Adam (P2's start) | as drawn | as drawn |
 | Ben (replaced by Mr. Sells in A14) | as drawn | hair dark, outline |
 | Will (replaced by Coach Zain in S15b; his blond tones stay in the palette, unused) | skin 8, 7, 6, 5, 4, 2 | blond `#d9b060`, blond dark `#a87e3c` |
@@ -220,7 +221,19 @@ The roster is `public/hogg-squash/assets/characters.json`, in order: since A14 R
 | Football | hair auburn, hair auburn dark (Ronin's tones, free once he leaves), hair dark, with white, grey and white kit shade laces and stripes; drawn about the size of a racket head |
 | Shorts, socks, shoes | black kit, white, as everyone's |
 
-**His planned `kit` swap (for A18's roster entry):** Mr. Sells's, so the polo turns black and the prints and cap stay: `[["#960e1e", "#252429"], ["#d21a28", "#3a3940"], ["#f04842", "#5a5962"]]`. **Name:** "Mr. Alvarado" is 120 px in `large-white` ("Alvarado" alone 88), wider than the 62 px name slot, so the owner picks a short name before A18.
+**His `kit` swap (in `characters.json` since A18):** Mr. Sells's, so the polo turns black and the prints and cap stay: `[["#960e1e", "#252429"], ["#d21a28", "#3a3940"], ["#f04842", "#5a5962"]]`. **Name:** "Mr. Alvarado" is 120 px in `large-white` ("Alvarado" alone 88), wider than the 62 px name slot. **The owner's call (A18): no short name; his name goes on two lines** ("Mr." over "Alvarado"), which only fits in the `small` font (12 and 43 px; "Mr. Alvarado" on one line is 60) and needs a game change of its own. Until it lands, the score panel shows P1 / P2 / CPU for him, and his select-screen card label (60 px) runs past a picked card's 54 px frame.
+
+**His sheet (A18, 2026-11-30), with his football:** `public/hogg-squash/assets/alvarado-100.png` + `.json`, from `art/character/alvarado.aseprite` (built by `art/tools/a18-build.lua`, exported by `art/tools/a18-export.sh`, previews by `art/tools/a18-preview.lua`): 81 frames of 150 × 150 px in rows of 8 (1200 × 1650, 67 KB), the nine tags, frame counts, timings and contact frames of §3, plus `front_ready` (8 × 125 ms, loops, from the front). In the roster since A18, in Ronin's place. One round of animations from A17's two concepts as they are. Previews: `art/mockups/a18-strips.png`, `a18-<tag>-p1.gif`, `-p2.gif`, `a18-review.html`.
+- **The football** is found in each frame from its leather. Each file has its own palette of about 24 colours, and the leather's darkest browns are also the polo's shadows, so the build takes each file's ball colours from its frame 1 (the concept's pose, the ball beside his right shoulder): the leather-like colours with most of their pixels there. Inside the ball's box, leather and lace pixels go onto hair auburn, auburn dark, hair dark and the whites (as A17), except his hand's lighter skin.
+- **The prints and glasses** are A17's, stamped afresh in every frame at the polo's anchor (`art/tools/a18-print.lua`); the glasses go on the row under the cap's brim, found in each frame. The dive keeps the generator's print. The cap's reds stay the standard reds (a red patch in the top 14 rows of the figure isn't the polo).
+
+| Racket slice (the football's centre) | Frame pixels | |
+|---|---|---|
+| `racket serve` | 67, 85 | swung up in front of his chest |
+| `racket forehand` | 110, 90 | out on his right, arm extended |
+| `racket backhand` | 43, 88 | out on his left, arm extended |
+| `racket overhead` | 81, 58 | coming over his right shoulder beside his head |
+| `racket dive` | 101, 121 | on the floor at the end of the right arm |
 
 A new sheet must keep player-100's contract (§3; `SHEET_CONTRACT` in `js/render/roster.js`), or the game leaves its characters out with a console warning.
 
