@@ -6,15 +6,17 @@
 // point that raised it (win by 2, S12e), GAME at the end and the serve notice.
 // The scorer's new score flashes white once when a point is won (pointFlash).
 // Each side is named by its character (S15; roster.js's sideNames: P1 / P2 / CPU when there are none, a name doesn't
-// fit or it's a mirror match), on the score panel and in the wall's notes.
+// fit or it's a mirror match), on the score panel and in the wall's notes. A name too wide for the panel's slot on one
+// line but not on two goes on two in the small font there (S19b), and on one line in the wall's notes.
 // The pause menu and the result are screens of their own (js/ui/). The optional logo slot (LOGO) is in the right margin.
 import { project } from './projection.js';
 import { WIDTH, HEIGHT } from '../engine/screen.js';
 import { TIMING } from '../sim/world.js';
 import { winningScore } from '../sim/match.js';
 import { LINES } from '../sim/court-rules.js';
-import { drawText, lineHeight, capsHeight } from './text.js';
+import { drawText, lineHeight, capsHeight, textWidth } from './text.js';
 import { drawSlice, drawPanel, slice } from './ui.js';
+import { nameLines } from './roster.js';
 
 /** @typedef {import('../sim/world.js').World} World */
 /** @typedef {import('./text.js').FontName} FontName */
@@ -76,6 +78,20 @@ function sliceAt(ctx, name, cx, cy) {
 }
 
 /**
+ * A side's name in its panel's header: one line in the large font, or (S19b) two in the small one, split at the last
+ * space, when it's wider than the slot ("Mr." over "Alvarado"). White on P1's red header, red on P2's white one.
+ * @param {CanvasRenderingContext2D} ctx @param {0 | 1} side @param {string} name
+ * @param {{ x: number, y: number, w: number, h: number }} box
+ */
+function panelName(ctx, side, name, box) {
+  const lines = textWidth('large-white', name) > box.w ? nameLines(name) : null;
+  if (!lines) { textIn(ctx, side === 0 ? 'large-white' : 'large-red', name, box); return; }
+  const font = side === 0 ? 'small' : 'small-red', gap = lineHeight(font);
+  const top = box.y + Math.floor((box.h - gap - capsHeight(font)) / 2);
+  lines.forEach((l, i) => drawText(ctx, font, l, box.x + box.w / 2, top + i * gap, 'center'));
+}
+
+/**
  * One side's score panel with its top-left at x, y: the name in the header, the score, and the serve tag if serving.
  * Without the UI sheet the text is still drawn, in the same places.
  * @param {CanvasRenderingContext2D} ctx @param {World} w @param {0 | 1} side @param {number} x @param {number} y
@@ -90,7 +106,7 @@ function scorePanel(ctx, w, side, x, y, name) {
     return { x: x + s.x - panel.x, y: y + s.y - panel.y, w: s.w, h: s.h };
   };
   drawSlice(ctx, key, x, y);
-  textIn(ctx, side === 0 ? 'large-white' : 'large-red', name, part('name', 2, 20));
+  panelName(ctx, side, name, part('name', 2, 20));
   const score = part('score', 24, 42);
   textIn(ctx, 'huge-white', String(w.match.scores[side]), score);
   const f = pointFlash(w, side);

@@ -16,7 +16,7 @@ import { SETUP_HINT, levelNote, lengthNote, modeLine } from '../public/hogg-squa
 import { ASSIGN_TEXT } from '../public/hogg-squash/js/ui/assign.js';
 import { PAUSE_HINT } from '../public/hogg-squash/js/ui/pause.js';
 import { RESULT_HINT, matchLine, resultLine } from '../public/hogg-squash/js/ui/result.js';
-import { parseFonts, glyphFor, measureWith } from '../public/hogg-squash/js/render/text.js';
+import { parseFonts, glyphFor, measureWith, useFont } from '../public/hogg-squash/js/render/text.js';
 import { makeWorld } from '../public/hogg-squash/js/sim/world.js';
 
 /** Make moves in turn, returning each one's effect. @param {any} ui @param {string[]} navs */
@@ -862,6 +862,16 @@ test('S17: the tournament screens\' words are in the font and fit', () => {
   assert.equal(cardPlayer(/** @type {any} */ (s16), 0, zainView), 'P1 Coach Zain');
   fits('large-white', cardPlayer(/** @type {any} */ (s16), 15, zainView), K.W / 2 - K.V_GAP - 8);
   fits('large-white', 'BOT 1 Coach Zain', K.W / 2 - K.V_GAP - 8);
+  // S19b: no short name (Mr. Alvarado): the name's last word only where the whole line is too wide (the owner's call;
+  // every bot's line is, 180 px against 176). cardPlayer measures with the loaded font, so the real metrics are loaded
+  // here (the image is never drawn); without them it guesses widths from the letter count.
+  useFont(/** @type {any} */ ({}), JSON.parse(fs.readFileSync('public/hogg-squash/assets/font.json', 'utf8')));
+  const alvView = { name: () => 'Mr. Alvarado', t: 0 }, a16 = { humans: 2, chars: Array(16).fill('alvarado') };
+  assert.equal(cardPlayer(/** @type {any} */ (a16), 15, alvView), 'BOT 14 Alvarado', 'too wide: his last name');
+  assert.equal(cardPlayer(/** @type {any} */ (a16), 2, alvView), 'BOT 1 Alvarado', 'every bot label is too wide (180 px)');
+  assert.equal(cardPlayer(/** @type {any} */ (a16), 1, alvView), 'P2 Mr. Alvarado', 'a person\'s fits: his whole name');
+  assert.equal(cardPlayer(/** @type {any} */ (a16), 0, alvView), 'P1 Mr. Alvarado');
+  for (const e of [0, 1, 2, 15]) fits('large-white', cardPlayer(/** @type {any} */ (a16), e, alvView), K.W / 2 - K.V_GAP - 8);
   // the result line and the champion's list (big rows; small rows in one column; the short form in two columns)
   fits('small-grey', tourLine(/** @type {any} */ ({ info: { name: 'QUARTER-FINAL', length: 11 } })), 560);
   const L = CHAMPION_LAYOUT;

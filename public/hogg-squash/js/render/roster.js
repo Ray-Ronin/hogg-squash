@@ -158,22 +158,42 @@ export function parseRoster(json) {
 }
 
 /**
+ * A name on two lines, split at its last space ("Mr. Alvarado": "Mr." over "Alvarado"; S19b), or null with no space.
+ * @param {string} name @returns {[string, string] | null}
+ */
+export function nameLines(name) {
+  const i = name.trim().lastIndexOf(' ');
+  return i > 0 ? [name.slice(0, i).trim(), name.slice(i + 1).trim()] : null;
+}
+
+/**
  * The name each side shows on the score panel, the wall and the result: the character's name, else its short name,
- * or P1 / P2 / CPU when there's no roster, neither fits the panel's name slot, or the two sides would read the same
- * (a mirror match: the names alone wouldn't say who is who).
+ * else the name again if it fits the slot on two lines (S19b: the panel draws it so, the wall and the result on one
+ * line), or P1 / P2 / CPU when there's no roster, none of those fit the panel's name slot, or the two sides would
+ * read the same (a mirror match: the names alone wouldn't say who is who).
  * @param {({ name: string, short?: string | null } | null)[]} chars  each side's character (null: none)
  * @param {boolean[]} cpu  which sides the CPU plays
  * @param {(name: string) => boolean} fits  the name fits the score panel's name slot
+ * @param {(name: string) => boolean} [fitsTwo]  the name fits the slot on two lines (nameLines)
  * @returns {string[]}
  */
-export function sideNames(chars, cpu, fits) {
-  const names = chars.map(c => (!c ? null : [c.name, c.short].find(n => n && fits(n)) ?? null));
+export function sideNames(chars, cpu, fits, fitsTwo = () => false) {
+  const names = chars.map(c => (!c ? null : [c.name, c.short].find(n => n && fits(n)) ?? (fitsTwo(c.name) ? c.name : null)));
   const usable = names.every(n => n !== null) && names[0] !== names[1];
   return names.map((n, side) => (usable ? /** @type {string} */ (n) : cpu[side] ? 'CPU' : `P${side + 1}`));
 }
 
 /** The score panel's name slot (ui.json's `score panel p1 name`): the widest name, in large-white, px. */
 export const NAME_SLOT = 62;
+
+/**
+ * The name fits the name slot on two lines in the small font (S19b): both of nameLines's lines are NAME_SLOT wide at
+ * most. Two lines of `small` (9 px apart, 7 px capitals) are 16 px, inside the slot's 20.
+ * @param {string} name @param {(font: 'small', str: string) => number} measure  text width in px
+ */
+export function fitsTwoLines(name, measure) {
+  return nameLines(name)?.every(l => measure('small', l) <= NAME_SLOT) ?? false;
+}
 
 /**
  * A character ready to draw: its entry, its sheet and image, and its atlases (built when first needed: a full one per

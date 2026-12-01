@@ -5,10 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseRoster, sheetProblems, sideNames, colouring, previewTag, NAME_SLOT, SHEET_CONTRACT } from '../public/hogg-squash/js/render/roster.js';
+import { parseRoster, sheetProblems, sideNames, nameLines, fitsTwoLines, colouring, previewTag, NAME_SLOT, SHEET_CONTRACT } from '../public/hogg-squash/js/render/roster.js';
 import { recolour, hairMask, parseSheet, KIT_SWAP } from '../public/hogg-squash/js/render/sprites.js';
 import { parseFonts, measureWith, glyphFor } from '../public/hogg-squash/js/render/text.js';
-import { SELECT_LAYOUT } from '../public/hogg-squash/js/ui/select.js';
+import { SELECT_LAYOUT, cardName, CARD_FRAME } from '../public/hogg-squash/js/ui/select.js';
 import { readPng } from './png.js';
 
 const A = 'public/hogg-squash/assets/';
@@ -31,7 +31,7 @@ test('the roster: Mr. Alvarado, Adam, Mr. Sells and Coach Zain, in that order, n
   assert.deepEqual(characters.map(c => [c.id, c.name, c.sheet]),
     [['alvarado', 'Mr. Alvarado', 'alvarado-100'], ['adam', 'Adam', 'player-100'], ['sells', 'Mr. Sells', 'sells-100'], ['zain', 'Coach Zain', 'zain-100']]);
   const alvarado = characters[0];
-  assert.equal(alvarado.short, null, 'no short name (the owner\'s call in A18: his name is to go on two lines)');
+  assert.equal(alvarado.short, null, 'no short name (the owner\'s call in A18: his name goes on two lines, S19b)');
   assert.deepEqual(alvarado.kit, [['#960e1e', '#252429'], ['#d21a28', '#3a3940'], ['#f04842', '#5a5962']], 'Mr. Sells\'s swap');
   assert.deepEqual([alvarado.skin, alvarado.hair], [[], []], 'his skin and hair are drawn into his sheet');
   const sells = characters[2];
@@ -49,28 +49,58 @@ test('the roster: Mr. Alvarado, Adam, Mr. Sells and Coach Zain, in that order, n
 test('every name is in the fonts it is drawn in, and the name each side shows fits the score panel\'s name slot', () => {
   const fonts = parseFonts(read('font.json'));
   const fits = (/** @type {string} */ n) => measureWith(fonts, 'large-white', n) <= NAME_SLOT;
+  const small = (/** @type {any} */ f, /** @type {string} */ s) => measureWith(fonts, f, s);
+  const fitsTwo = (/** @type {string} */ n) => fitsTwoLines(n, small);
   for (const c of parseRoster(rosterJson).characters) {
     for (const name of [c.name, c.short ?? c.name]) {
       for (const font of ['large-white', 'large-red', 'small', 'small-dark']) {
         for (const ch of `${name} ${name.toUpperCase()}'s point`) if (ch !== ' ') assert.ok(glyphFor(fonts[font], ch), `${font} has ${ch}`);
       }
     }
-    const [shown] = sideNames([c, { name: 'Other' }], [false, true], fits);
-    // Mr. Alvarado (120 px) has no short name yet (A18, the owner's call: his name is to go on two lines), so his side
-    // shows P1 until then
-    assert.equal(shown, fits(c.name) ? c.name : (c.short ?? 'P1'), `${c.name}: named if the name or the short one fits`);
-    assert.ok(fits(shown), `${shown} fits ${NAME_SLOT} px`);
+    const [shown] = sideNames([c, { name: 'Other' }], [false, true], fits, fitsTwo);
+    // the name, else the short one, else (S19b) the name on two lines: never P1 for a character in the roster
+    assert.equal(shown, fits(c.name) ? c.name : (c.short ?? c.name), `${c.name}: named if the name, the short one or two lines fit`);
+    assert.ok(fits(shown) || fitsTwo(shown), `${shown} fits ${NAME_SLOT} px, on one line or two`);
     assert.ok(measureWith(fonts, 'large-white', `${shown.toUpperCase()} WINS 11–9`) <= 306, `${shown}'s result line`);
+    assert.ok(measureWith(fonts, 'small-dark', `${shown}'s point`) <= 220, `${shown}'s note fits the front wall`);
   }
   assert.ok(!fits('Coach Zain'), 'the full name doesn\'t fit the slot: that is why he has a short one');
+  const frameIn = SELECT_LAYOUT.CARD_W - 2 * CARD_FRAME;
   for (const c of parseRoster(rosterJson).characters) {
-    // "Mr. Alvarado" (60 px) is wider than a picked card's frame (54): A18 left it, the owner's call being to put his
-    // name on two lines, which needs a game change of its own. Until then only he is let off this check.
-    if (c.id !== 'alvarado') {
-      assert.ok(measureWith(fonts, 'small', c.name) <= SELECT_LAYOUT.CARD_W - 2 * 3, `${c.name} fits inside a picked card's frame`);
-    }
-    assert.ok(measureWith(fonts, 'small', c.name) < SELECT_LAYOUT.CARD_STEP, `${c.name} stays off the next card`);
+    // each line under the card inside a picked card's frame (54 px): one line, or two ("Mr." over "Alvarado")
+    const label = cardName(c.name, SELECT_LAYOUT.CARD_W, small);
+    for (const l of label.lines) assert.ok(small('small', l) <= frameIn, `${c.name}: "${l}" fits inside a picked card's frame`);
+    // the card ends at feet + 20 and a picked card's frame is drawn inside it: the capitals (7 rows) end above it
+    assert.ok(label.dy[label.dy.length - 1] + 7 <= 20 - CARD_FRAME, `${c.name}: the label ends inside a picked card's frame`);
+    label.dy.slice(1).forEach((d, k) => assert.ok(d - label.dy[k] >= 8, `${c.name}: a gap between the lines`));
+    assert.ok(measureWith(fonts, 'large-white', c.name) <= 2 * (SELECT_LAYOUT.SIDES[0] - SELECT_LAYOUT.x),
+      `${c.name}: the big figure's name on one line inside the panel`);
   }
+  // Mr. Alvarado: no short name (the owner's call in A18), so two lines on the panel and under his card (S19b)
+  const alvarado = parseRoster(rosterJson).characters.find(c => c.id === 'alvarado');
+  assert.ok(alvarado && !fits(alvarado.name) && fitsTwo(alvarado.name), 'too wide for one line of the slot, not for two');
+  assert.deepEqual(cardName('Mr. Alvarado', SELECT_LAYOUT.CARD_W, small).lines, ['Mr.', 'Alvarado']);
+  assert.deepEqual(cardName('Coach Zain', SELECT_LAYOUT.CARD_W, small), { lines: ['Coach Zain'], dy: [6], top: 6 },
+    'a name that fits stays one line, where it was');
+});
+
+test('two-line names (S19b): split at the last space, and used on the panel only when one line doesn\'t fit', () => {
+  assert.deepEqual(nameLines('Mr. Alvarado'), ['Mr.', 'Alvarado']);
+  assert.deepEqual(nameLines('Mr. Van Dyke'), ['Mr. Van', 'Dyke'], 'at the last space');
+  assert.equal(nameLines('Adam'), null, 'no space: no two lines');
+  const w = (/** @type {string} */ f, /** @type {string} */ s) => s.length * 5;       // 5 px a letter
+  assert.ok(fitsTwoLines('Mr. Alvarado', w));
+  assert.ok(!fitsTwoLines('Bartholomew', w), 'one word');
+  assert.ok(!fitsTwoLines('Mr. Bartholomewsworth', w), 'a line too wide');
+  const fits = (/** @type {string} */ n) => n.length * 10 <= NAME_SLOT, two = (/** @type {string} */ n) => fitsTwoLines(n, w);
+  const ch = (/** @type {string} */ name, /** @type {string} [short] */ short) => ({ name, short });
+  assert.deepEqual(sideNames([ch('Mr. Alvarado'), ch('Ben')], [false, true], fits, two), ['Mr. Alvarado', 'Ben']);
+  assert.deepEqual(sideNames([ch('Ben'), ch('Mr. Alvarado')], [false, false], fits, two), ['Ben', 'Mr. Alvarado'], 'as P2');
+  assert.deepEqual(sideNames([ch('Mr. Alvarado', 'Al'), ch('Ben')], [false, true], fits, two), ['Al', 'Ben'],
+    'a short name that fits comes first');
+  assert.deepEqual(sideNames([ch('Mr. Alvarado'), ch('Mr. Alvarado')], [false, true], fits, two), ['P1', 'CPU'], 'a mirror match');
+  assert.deepEqual(sideNames([ch('Mr. Alvarado'), ch('Mr. Alvarado')], [false, false], fits, two), ['P1', 'P2']);
+  assert.deepEqual(sideNames([ch('Mr. Alvarado'), ch('Ben')], [false, true], fits), ['P1', 'CPU'], 'without the two-line check, as before');
 });
 
 test('a broken entry is left out with a reason, and the rest are kept', () => {

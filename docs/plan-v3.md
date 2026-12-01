@@ -38,6 +38,7 @@ Lines marked *(you)* are things the owner does. Lines marked 💳 are SpriteCook
 - [x] **A17** Art: Mr. Alvarado's concept, from the back and the front, in both polos, holding his football *(2026-11-25)*
 - [x] 💳 Approve SpriteCook spend for A18 (Mr. Alvarado) *(you)* *(up to 280, approved 2026-11-30)*
 - [x] **A18** Art: Mr. Alvarado, every animation and the front-view idle; replaces Ronin in the roster *(2026-11-30)*
+- [x] **S19b** Mr. Alvarado's name on two lines: "Mr." over "Alvarado" on the score panel and under his card *(added 2026-11-30, the owner's call in A18; 2026-12-01, 2.19.1)*
 
 **The trophy and the release**
 - [ ] 💳 Approve SpriteCook spend for A19 *(you)*
@@ -268,6 +269,23 @@ No game code changes (the roster entry is allowed). Finish with "Done when", tic
 
 ---
 
+## S19b: Mr. Alvarado's name on two lines *(added 2026-11-30)*
+
+**Goal:** the owner's call in A18: Mr. Alvarado has no short name, and his name goes on two lines, "Mr." over "Alvarado", where it doesn't fit on one. A fix after S19, so version 2.19.1.
+
+**In scope**
+- **The score panel:** a name that fits the 62 × 20 name slot neither whole nor short in `large-white` goes on two lines in the `small` font, split at its last space ("Mr." 12 px, "Alvarado" 43), before P1 / P2 / CPU. The mirror-match fallback stays. Colours as the one-line names (the owner's call): white on P1's red header, red on P2's white one.
+- **The characters screen:** a name wider than a picked card's frame (54 px) goes on two lines under the card; the big figure's name stays one line in `large-white` (120 px fits).
+- **Elsewhere, his full name on one line** (the owner's calls): the wall's notes, the result line, the bracket and the champion screen. On the round title card a bot label makes "BOT 4 Mr. Alvarado" too wide for its half (180 px of 176; the plan first said only BOT 10–16), so there it drops "Mr." ("BOT 4 Alvarado"); a person keeps "P1 Mr. Alvarado".
+- Tests: `test/roster.test.js`'s exemption for `alvarado` replaced by checks of the two-line label and panel.
+- Docs: `decisions.md` ("Characters (v3)"), `docs/art-style-guide.md`'s note on his name, `CLAUDE.md`'s status line.
+
+**Not in scope:** anything in `js/sim/`; a short name for him.
+
+**Done when…** `npm test` and `npm run typecheck` pass; in the browser, the characters screen and a match with him on each side and in a mirror match, 1P and 2P, no console messages; the owner has approved both screens.
+
+---
+
 ## A19: Art: the trophy pose for the other three characters
 
 **Goal:** the other three characters each holding A12's gold trophy, matching Zain's pose from A19z (`assets/tournament.png`, `trophy`), for the champion screen.
@@ -397,3 +415,9 @@ Each session adds a few lines here: date, what changed, numbers measured, anythi
   - **Checked in the browser:** the characters screen with him first, from the front in both polos (P1 red, the CPU black), a match against himself (P1's red polo, the CPU's black, the panels P1 / CPU), the serve and a rally; no console messages. **Not checked in the browser:** a saved pick of Ronin falling back (S19's tests cover a removed id), a phone or a gamepad.
   - **For later:** his name on two lines (a small game session, before or with S20); the football is drawn small at the back of the court, and fast frames smear it a little; when he runs left the game mirrors COACH, as it does Mr. Sells's and Coach Zain's prints.
   - **Next:** the two-line name session if the owner adds it, then 💳 approve A19's spend, then A19 (Mr. Canales still waits for his photo).
+- 2026-12-01, S19b (2.19.1): **Mr. Alvarado's name on two lines**, as the owner asked in A18, approved by the owner in the browser. The owner's calls at the start: the small lines in the one-line names' colours (white on P1's red header, red on P2's white one); his full name on one line on the wall and the result line; on the round title card, "Mr." dropped where the line is too wide.
+  - **Built:** `nameLines` and `fitsTwoLines` in `js/render/roster.js`, and `sideNames` takes a two-line check after the name and the short name (P1 / P2 / CPU after that, and for a mirror match, as before); `js/render/hud.js` draws a name wider than the panel's slot on two lines in `small`; `cardName` in `js/ui/cards.js` puts a card's name wider than a picked card's frame on two lines (feet + 2 and + 10: at + 3 and + 12, tried first, the second line ran under the frame, which is drawn inside the card); `cardPlayer` on the round card falls back to the name's last word with no short name.
+  - **Found while testing:** every bot's round-card line is too wide ("BOT 4 Mr. Alvarado" is 180 px of 176), not only BOT 10–16 as first told the owner, so every bot reads "BOT n Alvarado" there; the owner approved it so.
+  - **Tests:** `test/roster.test.js`'s exemption for him is gone: every roster name's card lines fit inside a picked card's frame and end above it, the big figure's name fits one line, and his side is named (on two lines) instead of P1; a new test covers `nameLines`, `fitsTwoLines` and `sideNames` with two lines (as P1 and P2, a short name first, a mirror match). `test/screens.test.js` checks his round-card lines (it now loads the real font metrics for them). `npm test` (214 unit tests) and `npm run typecheck` pass.
+  - **Checked in the browser:** the characters screen in 1P (him chosen and in a mirror pick with the CPU, P2's inner frame above his name) and 2P (him as P2); a 1P mirror match (P1 / CPU); 1P as him against Mr. Sells (his panel "Mr." over "Alvarado" in white on red, "Mr. Alvarado to serve" on the wall); 2P with Coach Zain against him (his panel red on white). No console messages. **Not checked in the browser:** the result screen and the tournament screens (unit tests cover their widths), a 2P mirror match (unit-tested), a phone or a gamepad.
+  - **Next:** 💳 approve A19's spend, then A19 (Mr. Canales still waits for his photo).

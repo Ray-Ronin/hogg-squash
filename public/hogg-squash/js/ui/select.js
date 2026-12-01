@@ -9,9 +9,9 @@
 // rows (S19: cardRect), the first full, the second centred, "?" last. The moves are screens.js's (up / down between
 // the rows: cardBelow); this file only draws (and records the cards and the CPU's panel for taps).
 import { WIDTH } from '../engine/screen.js';
-import { SELECT_LAYOUT, cardRect } from './cards.js';
-export { SELECT_LAYOUT, cardRect, cardX, cardBelow } from './cards.js';
-import { drawText } from '../render/text.js';
+import { SELECT_LAYOUT, cardRect, cardName, CARD_FRAME } from './cards.js';
+export { SELECT_LAYOUT, cardRect, cardX, cardBelow, cardName, CARD_FRAME } from './cards.js';
+import { drawText, textWidth } from '../render/text.js';
 import { drawPanel } from '../render/ui.js';
 import { createAnimator, drawSprite, ART_HEIGHT } from '../render/sprites.js';
 import { previewTag } from '../render/roster.js';
@@ -91,12 +91,13 @@ export function drawSelect(ctx, ui, view) {
     ctx.fillRect(left, top, w, h);
     if (ch) drawSprite(ctx, ch.sheet, ch.preview(0), anim(ch), x, c.feet, c.figure);
     else drawRandomPanel(ctx, x, c.feet, 40, 56);
-    drawText(ctx, 'small', ch ? ch.name : SELECT_TEXT.random, x, c.feet + 6, 'center');
+    const label = cardName(ch ? ch.name : SELECT_TEXT.random, w, textWidth);
+    label.lines.forEach((l, k) => drawText(ctx, 'small', l, x, c.feet + label.dy[k], 'center'));
     [0, 1].forEach(side => {
       if (p.at[side] !== i) return;
-      const inset = side === 1 && p.at[0] === i ? 3 : 0;
-      frame(ctx, left + inset, top + inset, w - 2 * inset, inset ? c.feet + 5 - top - inset : h,
-        FRAME[side], p.locked[side] ? 3 : 2);
+      const inset = side === 1 && p.at[0] === i ? CARD_FRAME : 0;
+      frame(ctx, left + inset, top + inset, w - 2 * inset, inset ? c.feet + label.top - 1 - top - inset : h,
+        FRAME[side], p.locked[side] ? CARD_FRAME : 2);
       drawText(ctx, side === 0 ? 'small-red' : 'small', side === 0 ? 'P1' : one ? 'CPU' : 'P2',
         side === 0 ? left : left + w, top - 11, side === 0 ? 'left' : 'right');
     });

@@ -68,7 +68,7 @@ import { drawCourt, useCourt, COURT_VIEWS } from './render/court.js';
 import { drawActors, heights, shifts } from './render/actors.js';
 import { loadAssets } from './engine/assets.js';
 import { parseSheet, createAnimator, stepAnimator, frameAt, RACKET } from './render/sprites.js';
-import { parseRoster, testRoster, sheetProblems, sideNames, atlasOf, previewOf, keepFor, NAME_SLOT } from './render/roster.js';
+import { parseRoster, testRoster, sheetProblems, sideNames, fitsTwoLines, atlasOf, previewOf, keepFor, NAME_SLOT } from './render/roster.js';
 import { createEffects } from './render/effects.js';
 import { drawHud, loadLogo, LOGO } from './render/hud.js';
 import { useFont, drawText, lineHeight, textWidth } from './render/text.js';
@@ -222,7 +222,8 @@ function matchSprites() {
 /** Each side's name for the HUD and the result (P1 / P2 / CPU without characters, or in a mirror match). */
 function names() {
   const chars = matchCharacters(), tm = ui.tour.match, t = ui.tour.t;
-  const n = sideNames([0, 1].map(i => chars[i] ?? null), world.cpu, w => textWidth('large-white', w) <= NAME_SLOT);
+  const n = sideNames([0, 1].map(i => chars[i] ?? null), world.cpu, w => textWidth('large-white', w) <= NAME_SLOT,
+    w => fitsTwoLines(w, textWidth));
   // a tournament match the names can't tell apart (two bots as the same character): the bracket's labels, BOT 4 / BOT 6
   return tm && t && n[0] === n[1] ? tm.sides.map(e => entrantLabel(t.setup, e)) : n;
 }

@@ -16,7 +16,7 @@ import { WIDTH } from '../engine/screen.js';
 import { drawText, textWidth } from '../render/text.js';
 import { drawPanel } from '../render/ui.js';
 import { createAnimator, drawSprite, ART_HEIGHT } from '../render/sprites.js';
-import { previewTag } from '../render/roster.js';
+import { previewTag, nameLines } from '../render/roster.js';
 import { drawList, drawHighlight, drawCursor, hits, BAR } from './menu.js';
 import { drawTitleBack, MENU } from './title.js';
 import { TMENU_ITEMS, TCONFIRM_ITEMS, TSETUP_ROWS, MODE_LABELS, CHAMPION_ITEMS, TSELECT_START, TSELECT_NEXT,
@@ -407,12 +407,15 @@ export function drawRoundCard(ctx, ui, view) {
 
 /**
  * A player's line on the round card, "BOT 5 Adam": with the short name if the full one doesn't fit its half of the
- * band ("BOT 14 Zain").
+ * band ("BOT 14 Zain"); without a short name, the name's last word (S19b, the owner's call: "BOT 14 Alvarado", while
+ * "BOT 4 Mr. Alvarado" fits whole).
  * @param {import('../sim/tournament.js').TournamentSetup} s @param {number} e @param {TourView} view
  */
 export function cardPlayer(s, e, view) {
-  const L = CARD_LAYOUT, id = s.chars[e], full = entrantLine(s, e, view.name(id)), short = view.short?.(id);
-  return textWidth('large-white', full) <= L.W / 2 - L.V_GAP - 8 || !short ? full : entrantLine(s, e, short);
+  const L = CARD_LAYOUT, id = s.chars[e], name = view.name(id), full = entrantLine(s, e, name);
+  if (textWidth('large-white', full) <= L.W / 2 - L.V_GAP - 8) return full;
+  const short = view.short?.(id) ?? nameLines(name)?.[1];
+  return short ? entrantLine(s, e, short) : full;
 }
 
 // --- the champion (A12) ---
