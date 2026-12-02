@@ -395,3 +395,45 @@ All jobs: pixel-engine v1.1, pixel mode, Basic background removal, auto-enhance 
 **Cleaned** by `art/tools/a18-build.lua` (A17's prints and glasses taken from A17's concept by `a18-print-extract.lua` into `a18-print.lua`, then stamped into every frame) into `art/character/alvarado.aseprite`, exported by `art/tools/a18-export.sh` to `public/hogg-squash/assets/alvarado-100.png` + `.json`. Previews: `art/mockups/a18-strips.png`, `a18-<tag>-p1.gif` and `-p2.gif`, `a18-review.html` (`art/tools/a18-preview.lua`).
 
 **A18 total: 200 of the 280 approved credits** (10 animations, no re-runs). Account after A18: 1,688 credits.
+
+## A19: the trophy pose for Mr. Alvarado and Mr. Sells
+
+**Approved spend:** up to 252 credits (two still edits, 2 variations each, 64 each; two animations, 20 each; in reserve one still re-run, 64, and one animation re-run, 20), 2026-12-01. Account before A19: 1,688 credits (1,628 subscription + 60 top-up). Adam (a placeholder for Mr. Canales, on hold) gets no pose; Mr. Canales gets his when A15 / A16 come back. No uploads and no photos of anyone were used.
+
+As A19z: a still edit of the character's front concept holding the trophy, then an animation of the picked still. Stills: gpt-image-2.5-flare, medium, 1K, 1:1, pixel, transparent, 2 variations, size hint 200 × 200, billed 2 × (8 + 3 × 8) = 64 (the edited image and two style images). Animations: pixel-engine v1.1, pixel mode, 8 frames, spritesheet, edge margin 15, Basic background removal, auto-enhance off, 20 each. Both picked stills were square and under 256 px, so they were animated as they are (no padding or uploads).
+
+**1. Mr. Sells's still** (job `1393ff74-abcc-483f-a02f-c49343e98d99`, **64 credits**): `edit_asset_id` A13's front concept 2 (`ecf84f12-cb9b-41f9-9c07-3baec104598f`); `style_asset_ids` A19z's trophy upload (`eb729854-6a2b-4859-9e4b-1ac9d558266d`) and Coach Zain's A19z still (`2e069b34-bc8a-485a-a148-c63d5d353e1d`), for the pose.
+- **Prompt:** A19z's ("The same squash player as the edited sprite, seen directly from the front … holds the gold trophy from the first style image up high above his head with both hands …"), with "in the same pose as the coach in the second style image", "No racket, no trombone, nothing else in his hands", and his own build, face and tee from A13 (short heavy build, round belly; dark rectangular glasses, a short greying beard and moustache; the bright red crew-neck tee with the HOGG boar print).
+
+| File (`art/spritecook/a19/`) | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `sells-still-1.png` | `76b332cf6080` | `7ae86ca3-3416-4f38-8e10-65372fcf3519` | 142×142 | **picked**: the trophy up in both hands, his build, glasses, beard and HOGG print |
+| `sells-still-2.png` | `4aa69819b667` | `5a87abe8-85e8-4c38-a578-7b50bb9b50e4` | 102×102 | small; the face a smudge |
+
+**2. Mr. Alvarado's still, first try** (job `830c5de9-55a8-4874-9590-1a31839ef861`, **64 credits**, not used): as 1, editing A17's front concept 2 (`4290c4ff-e2f5-4f25-97a4-c2bcf083a940`), "No racket, no football", with his cap, polo, glasses, moustache and goatee from A17.
+
+| File (`art/spritecook/a19/`) | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `alvarado-still-1.png` | `28d688476759` | `87fecfc9-e55c-4a14-a66f-dafd10eb2446` | 184×184 | Coach Zain's tall slim body from the pose image, not his; the cap and plinth muddled together |
+| `alvarado-still-2.png` | `9f679919d955` | `04064c93-d517-4c21-b63f-35fc369d6d40` | 168×168 | taller and slimmer still, the trophy tiny |
+
+**3. Mr. Alvarado's still, the re-run** (job `f1c7a9b7-9dfb-47e6-95cb-ab11695077ab`, **64 credits**, the reserve): the pose image changed to Mr. Sells's picked still (`7ae86ca3-…`, a short build), the trophy upload kept. **Prompt:** as 2, with "in exactly the same pose, body size and proportions as the short man in the second style image", "the whole trophy is above his cap and his cap is clearly visible under it" and "He keeps his own short average build, the same short legs and height as the edited sprite, not tall and not slim".
+
+| File (`art/spritecook/a19/`) | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `alvarado-still-3.png` | `fbab38967f2f` | `136455a9-25cc-4ebb-8427-246f150ae8a8` | 38×38 | broken: shrunk to a 38 px smudge (as A19z's variation 1) |
+| `alvarado-still-4.png` | `a6aeb3fe87e8` | `e3b535a3-d981-4a36-98f1-34ca6b85e74b` | 234×234 | **picked**: his short build, the cap under the trophy, the polo and chest print, moustache and goatee (no glasses: stamped in the cleanup, as A18) |
+
+**4. The animations** (A19z's prompt with each one's description; negative prompt A19z's plus "trombone" / "football", and "cap disappearing" for him):
+
+| File (`art/spritecook/a19/`) | sha12 | Asset ID | Job | Source | Frames | Used in the sheet |
+|---|---|---|---|---|---|---|
+| `sells-trophy.png` | `2b04efd6d923` | `053ea679-d7b6-4ea6-a768-99cb53b63a93` | `ac3e0678-899f-483d-a05d-2e84cfb82bc7` | `7ae86ca3-…` | 8 (186 px cells) | `trophy`: 1–8, frame 1's trophy and hands stamped into every frame (frames 4–8 draw a faint second cup above the trophy) |
+| `alvarado-trophy.png` | `4dd53f4ae08d` | `b4ed1465-6d7c-4ebd-ac33-c0e83c6424a5` | `5906e91e-f065-4dea-b828-a496d85a978c` | `e3b535a3-…` | 8 (256 px cells) | `trophy`: 1–8, the same |
+
+- **Mr. Sells's prompt:** "The short, heavy-set man with glasses and a greying beard, in a red short-sleeve T-shirt, black shorts, white socks and white shoes, is seen from the front, facing the camera, celebrating a win. He holds the gold trophy up above his head with both hands the whole time …" (the rest as A19z).
+- **Mr. Alvarado's:** "The short coach with a black and red baseball cap, a dark moustache and goatee, in a red short-sleeve polo shirt, black shorts, white socks and white shoes, is seen from the front …" (the rest as A19z).
+
+**Cleaned** by `art/tools/a14-build.lua` and `art/tools/a18-build.lua` (the `trophy` tag, after `front_ready`) into `art/character/sells.aseprite` and `alvarado.aseprite`, exported by `a14-export.sh` and `a18-export.sh`. Previews: `art/mockups/a19-trophy.png`, `a19-sells-trophy-p1.gif`, `-p2.gif`, `a19-alvarado-trophy-p1.gif`, `-p2.gif` (`art/tools/a19-preview.lua`).
+
+**A19 total: 232 of the 252 approved credits** (three still rounds, one of them the reserve re-run; two animations; no animation re-runs). Account after A19: 1,456 credits.

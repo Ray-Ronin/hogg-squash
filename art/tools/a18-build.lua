@@ -1,5 +1,5 @@
 -- A18 build: Mr. Alvarado's full sheet, with his American football, from the SpriteCook animations
--- (art/spritecook/a18/), to player-100's contract plus an 8-frame front_ready. Writes art/character/alvarado.aseprite
+-- (art/spritecook/a18/), to player-100's contract plus an 8-frame front_ready and (A19) an 8-frame trophy. Writes art/character/alvarado.aseprite
 -- (replacing A17's two-frame concept; its prints and glasses live on in art/tools/a18-print.lua); export with
 -- art/tools/a18-export.sh, previews with art/tools/a18-preview.lua.
 -- Run: Aseprite -b --script "C:/Hogg Squash/hogg-squash/art/tools/a18-build.lua"
@@ -155,7 +155,26 @@ local TAGS = {
   { name = "dive", f = seq("dive", { 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }),
     ms = { 40, 40, 42, 100, 230, 230, 230, 230, 230, 231, 100, 100, 100, 100 }, contact = 4, once = true, dive = true },
   { name = "front_ready", f = seq("front_ready", { 1, 2, 3, 4, 5, 6, 7, 8 }), ms = { 125 }, view = "front" },
+  -- A19: holding A12's trophy up, from the front (art/spritecook/a19/alvarado-trophy.png), as Coach Zain's A19z tag.
+  -- Last, so frames 0-80 keep their places. The trophy and hands of frame TROPHY_KEY are stamped into every frame.
+  { name = "trophy", f = seq("trophy", { 1, 2, 3, 4, 5, 6, 7, 8 }), ms = { 125 }, view = "front", trophy = true },
 }
+local TROPHY_KEY = 1
+local FILE_PATH = { trophy = "a19/alvarado-trophy" }
+-- Above the plinth's bottom the trophy may use A12's gold (as a8z-build.lua) besides the character colours.
+local GOLD = {}
+for k, v in pairs(ALLOW) do GOLD[k] = v end
+for _, n in ipairs({ "flash", "flash shade", "hair blond (S15)", "hair blond dark (S15)", "hair auburn dark (S15)" }) do
+  GOLD[I(n)] = true
+end
+-- The top of his cap in the trophy file's frame 1, in source pixels (read off the frame: the plinth's bottom is row 74
+-- and touches the cap in some frames, so a8z-build.lua's gap search can't find it). He is scaled head to soles from it.
+local HEAD_SRC = { trophy = 76 }
+-- The head's top in a cleaned trophy frame, from its soles (frames are 96 px head to soles, give or take the bob).
+local function headFromSoles(q)
+  local _, _, _, soles = L.bounds(q)
+  return soles - HEIGHT + 1
+end
 
 -- Hand fixes: tag -> tag frame (1-based) -> rectangles to erase, in frame pixels { x0, y0, x1, y1 }.
 local ERASE = {}
@@ -164,17 +183,19 @@ local ERASE = {}
 local FILES = {}
 local function fileInfo(name)
   if FILES[name] then return FILES[name] end
-  local img = Image { fromFile = R .. "art/spritecook/a18/" .. name .. ".png" }
-  local info = { img = img, cell = img.height, cache = {} }
+  local img = Image { fromFile = R .. "art/spritecook/" .. (FILE_PATH[name] or ("a18/" .. name)) .. ".png" }
+  local info = { img = img, cell = img.height, cache = {}, trophy = name == "trophy" }
   -- head to soles in the source pose (frame 1: the ball is beside his chest, below the cap's top)
   local src = L.loadCell(img, 0, info.cell, info.cell)
   local y0, y1 = src.h, -1
   for y = 0, src.h - 1 do for x = 0, src.w - 1 do
     if src.px[y][x][4] >= 128 then y0 = math.min(y0, y); y1 = math.max(y1, y) end
   end end
+  if info.trophy then y0 = HEAD_SRC[name] end   -- head to soles, not trophy to soles
   info.scale = HEIGHT / (y1 - y0 + 1)
   local list
-  info.seeds, list = seedColours(src, name == "front_ready" and "front" or "back")
+  if info.trophy then info.seeds, list = {}, "(none: no football)"
+  else info.seeds, list = seedColours(src, name == "front_ready" and "front" or "back") end
   print(string.format("%-11s ball colours: %s", name, list))
   FILES[name] = info
   return info
@@ -190,6 +211,10 @@ local function cleanFrame(name, f)
   SEEDS = info.seeds
   local box = ballBox(src)
   local k = info.scale
+  if info.trophy then   -- the trophy is everything above his cap
+    local gold = L.quantize(pal, scaled, 0.5, GOLD)
+    for y = 0, math.min(q.h - 1, headFromSoles(q) - 2) do q.px[y] = gold.px[y] end
+  end
   if box then
     for y = math.max(0, math.floor(box[2] * k)), math.min(q.h - 1, math.ceil(box[4] * k)) do
       for x = math.max(0, math.floor(box[1] * k)), math.min(q.w - 1, math.ceil(box[3] * k)) do
@@ -259,12 +284,13 @@ end
 
 -- The polo: every red patch of 40 px or more above the shoes (the biggest one always), but not the cap: a patch whose
 -- middle is in the top 14 rows of the figure (his head; the brim and its boar on the front view) stays standard red.
-local function shirt(q, isDive)
+local function shirt(q, isDive, head)
   local _, top, _, soles = L.bounds(q)
+  if head then top = head end   -- a trophy frame: the sprite's top is the trophy, whose reds stay standard
   local comps = components(q, function(x, y) return S.toShirt[q.px[y][x]] end)
   local n = 0
   for i, c in ipairs(comps) do
-    local cap = not isDive and c.y < top + 14
+    local cap = not isDive and c.y < top + 14 or (head and c.y < head)
     if not cap and (i == 1 or (#c.list >= 40 and (isDive or c.y < soles - 30))) then
       for _, p in ipairs(c.list) do q.px[p[2]][p[1]] = S.toShirt[q.px[p[2]][p[1]]] end
       n = n + #c.list
@@ -316,8 +342,10 @@ for _, t in ipairs(TAGS) do
   for n, spec in ipairs(t.f) do
     local name, f = spec[1], spec[2]
     local q = copy(cleanFrame(name, f))
-    local racket = findRacket(q)
-    local tee = shirt(q, t.dive)
+    local head
+    if t.trophy then head = headFromSoles(q) end
+    local racket = not t.trophy and findRacket(q) or nil
+    local tee = shirt(q, t.dive, head)
     local ax, ay = A.anchor(q, S)
     if ax and not t.dive then
       stamp(q, racket, PRINT[view], ax, ay)
@@ -356,7 +384,7 @@ for _, t in ipairs(TAGS) do
       if ax then dx = dx + anchors[name] - ax end
     end
     local dy = PIVOT_Y - soles
-    frames[#frames + 1] = { q = q, dx = dx, dy = dy, ms = t.ms[n] or t.ms[#t.ms], tag = t.name, n = n }
+    frames[#frames + 1] = { q = q, dx = dx, dy = dy, ms = t.ms[n] or t.ms[#t.ms], tag = t.name, n = n, ax = ax, ay = ay }
     if t.contact == n then
       racketPoints[t.name] = racket and { math.floor(racket.x + dx + 0.5), math.floor(racket.y + dy + 0.5) } or nil
     end
@@ -366,6 +394,33 @@ for _, t in ipairs(TAGS) do
         #racket.list) or "none"))
   end
   t.last = #frames
+end
+
+-- A19: one trophy (and the hands holding it) for every trophy frame, from frame TROPHY_KEY, as a8z-build.lua, but
+-- lined up on the polo's anchor (the bob moves the collar and the head together) instead of the plinth's bottom.
+local TROPHY_HALF = 26   -- columns either side of the centre line taken as trophy and hands
+for _, t in ipairs(TAGS) do
+  if t.trophy then
+    local K = frames[t.first + TROPHY_KEY - 1]
+    local khead = headFromSoles(K.q)
+    for i = t.first, t.last do
+      local fr = frames[i]
+      local ox, oy = fr.ax - K.ax, fr.ay - K.ay
+      if i ~= t.first + TROPHY_KEY - 1 then
+        local q = fr.q
+        for y = 0, khead + oy - 1 do for x = K.ax + ox - TROPHY_HALF, K.ax + ox + TROPHY_HALF do
+          if x >= 0 and x < q.w and y >= 0 then q.px[y][x] = 0 end
+        end end
+        for y = 0, khead - 1 do for x = K.ax - TROPHY_HALF, K.ax + TROPHY_HALF do
+          local c = L.at(K.q, x, y)
+          local tx, ty = x + ox, y + oy
+          if c ~= 0 and tx >= 0 and ty >= 0 and tx < q.w and ty < q.h then q.px[ty][tx] = c end
+        end end
+      end
+      print(string.format("trophy %d  anchor %d,%d  offset %d,%d  head top (frame y) %d", i - t.first + 1, fr.ax + fr.dx,
+        fr.ay + fr.dy, ox, oy, khead + oy + fr.dy))
+    end
+  end
 end
 
 local spr = Sprite(FRAME, FRAME, ColorMode.INDEXED)

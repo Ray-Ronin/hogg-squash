@@ -41,8 +41,8 @@ Lines marked *(you)* are things the owner does. Lines marked 💳 are SpriteCook
 - [x] **S19b** Mr. Alvarado's name on two lines: "Mr." over "Alvarado" on the score panel and under his card *(added 2026-11-30, the owner's call in A18; 2026-12-01, 2.19.1)*
 
 **The trophy and the release**
-- [ ] 💳 Approve SpriteCook spend for A19 *(you)*
-- [ ] **A19** Art: the trophy pose for the other three characters, matching Zain's (A19z)
+- [x] 💳 Approve SpriteCook spend for A19 *(you)* *(up to 252, approved 2026-12-01)*
+- [x] **A19** Art: the trophy pose for Mr. Alvarado and Mr. Sells, matching Zain's (A19z) *(2026-12-01; Adam is a placeholder for Mr. Canales, who is on hold, so he gets none; Mr. Canales gets his when A15 / A16 come back)*
 - [ ] **S20** The trophy pose on the champion screen; the recolour code's leftovers tidied
 - [ ] **CP-K** Play-test 7 and go-live *(you)*: the four characters, version 2.20.0
 
@@ -286,18 +286,20 @@ No game code changes (the roster entry is allowed). Finish with "Done when", tic
 
 ---
 
-## A19: Art: the trophy pose for the other three characters
+## A19: Art: the trophy pose for Mr. Alvarado and Mr. Sells
 
-**Goal:** the other three characters each holding A12's gold trophy, matching Zain's pose from A19z (`assets/tournament.png`, `trophy`), for the champion screen.
+**Scope changed (2026-12-01, the owner's call):** only **Mr. Alvarado and Mr. Sells**. Adam is a placeholder for Mr. Canales, who is on hold (A15, A16), so Adam gets no pose; **Mr. Canales gets his when A15 / A16 come back** (in A16, or a small art session after it, the same recipe: a still edit of his front concept holding the trophy, then one animation). P3 was still unticked only because Mr. Canales's photo hasn't come; the owner said to go ahead.
+
+**Goal:** the other characters each holding A12's gold trophy, matching Zain's pose from A19z (`assets/tournament.png`, `trophy`), for the champion screen.
 
 **In scope**
 - **Spend gate** as above: one animation per character, with the trophy and Zain's A19z pose as references. Use the tag A19z settled (its name, frames and pivot).
 - Clean each to that tag in its own sheet, with the trophy's colours from the palette. Re-export the three sheets.
-- Previews: all four together, with Zain's from A19z, in both kits (`art/mockups/a19-trophy.png`).
+- Previews: all of them together, with Zain's from A19z, in both kits (`art/mockups/a19-trophy.png`).
 
 **Not in scope:** game code (S20 uses the tag).
 
-**Done when…** the owner has approved the four poses; every sheet still passes `sheetProblems`; `npm test` passes; the manifest is up to date.
+**Done when…** the owner has approved the poses (Mr. Alvarado's and Mr. Sells's, beside Zain's); every sheet still passes `sheetProblems`; `npm test` passes; the manifest is up to date.
 
 **Starter prompt**
 ```text
@@ -421,3 +423,9 @@ Each session adds a few lines here: date, what changed, numbers measured, anythi
   - **Tests:** `test/roster.test.js`'s exemption for him is gone: every roster name's card lines fit inside a picked card's frame and end above it, the big figure's name fits one line, and his side is named (on two lines) instead of P1; a new test covers `nameLines`, `fitsTwoLines` and `sideNames` with two lines (as P1 and P2, a short name first, a mirror match). `test/screens.test.js` checks his round-card lines (it now loads the real font metrics for them). `npm test` (214 unit tests) and `npm run typecheck` pass.
   - **Checked in the browser:** the characters screen in 1P (him chosen and in a mirror pick with the CPU, P2's inner frame above his name) and 2P (him as P2); a 1P mirror match (P1 / CPU); 1P as him against Mr. Sells (his panel "Mr." over "Alvarado" in white on red, "Mr. Alvarado to serve" on the wall); 2P with Coach Zain against him (his panel red on white). No console messages. **Not checked in the browser:** the result screen and the tournament screens (unit tests cover their widths), a 2P mirror match (unit-tested), a phone or a gamepad.
   - **Next:** 💳 approve A19's spend, then A19 (Mr. Canales still waits for his photo).
+- 2026-12-01, A19: **the trophy pose for Mr. Alvarado and Mr. Sells**, approved by the owner in both kits: the optional `trophy` tag (frames 81–88: front view, 8 × 125 ms, looping, the `feet` pivot), as Coach Zain's from A19z. **Scope (the owner's call):** Adam is a placeholder for Mr. Canales, who is on hold, so he gets none; Mr. Canales gets his when A15 / A16 come back. P3 is still unticked only for Mr. Canales's photo; the owner said to go ahead. No game code changed; the version stays 2.19.1.
+  - **Credits:** 232 of the 252 approved: Mr. Sells's still 64 and animation 20; Mr. Alvarado's first still round 64 (unusable: both variations took Coach Zain's tall slim body from the pose image), the reserve re-run 64 (with Mr. Sells's new still as the pose image instead, which kept his short build) and animation 20; no animation re-runs. Account: 1,688 before, 1,456 after. Prompts, asset IDs and hashes are in the manifest.
+  - **Cleanup** (in `a14-build.lua` and `a18-build.lua`, so each whole sheet still comes from one script): A19z's recipe, with frame 1's trophy and hands stamped into every frame (Mr. Sells's frames 4–8 drew a faint second cup above the trophy), the trophy on A12's gold above the head, and its reds kept out of the shirt entries (the cap's too, as before). Two changes from A19z: each is scaled from **his head's top in the source pose, read off the frame** (Mr. Sells row 81, Mr. Alvarado row 76: his plinth touches his cap in some frames, so A19z's gap search found a gap inside the trophy instead), and the trophy is lined up on **the shirt's anchor** (the collar), not the plinth's bottom. Mr. Alvarado's glasses and both chest prints are stamped as in their other front frames. Frames 0–80 of both sheets are unchanged pixel for pixel (checked against the committed sheets).
+  - **Checks:** `sheetProblems` finds nothing on the three sheets; `npm test` (214 unit tests) passes; the preview script (`art/tools/a19-preview.lua`) finds no shirt entries above the head or on the legs, so the P2 / CPU kit changes only the shirt; the game loads all three sheets with no console messages (an extra tag is ignored until S20). Previews: `art/mockups/a19-trophy.png` (the three beside A12's trophy as the champion screen draws it, and every frame in both kits) and a GIF per character and kit.
+  - **For later:** the held trophies are about 28 px (Mr. Alvarado), 32 (Mr. Sells) and 31 (Coach Zain) tall, the generator's cups rather than A12's exact drawing, as Zain's; Mr. Sells's cup is a little wider than the others. Whether the champion screen still shows the standing trophy beside a champion holding one is S20's call (as A19z noted).
+  - **Next:** S20 (the trophy pose on the champion screen). Mr. Canales (A15, A16, and his trophy pose) still waits for his photo.
