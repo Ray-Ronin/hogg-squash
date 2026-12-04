@@ -16,7 +16,7 @@ Lines marked *(you)* are things the owner does. Lines marked 💳 are SpriteCook
 
 **Ready for more characters**
 - [x] **S19** The select screen in two rows past four characters, the "?" card always last (built now, tested with a longer test roster); a saved pick of a character who has left the roster falls back safely
-- [ ] **P3** Prerequisites *(you)*: who the two new characters are, their agreement and photos; SpriteCook credits (about 400 per character)
+- [x] **P3** Prerequisites *(you)*: who the two new characters are, their agreement and photos; SpriteCook credits (about 400 per character) *(2026-12-03, with Mr. Canales's photo)*
 
 **New character 1: Mr. Sells** *(replaces Ben)*
 - [x] **L1** Agree Mr. Sells's look *(you, planning only)* *(2026-11-17; his shirt is still to come, see A13)*
@@ -26,11 +26,11 @@ Lines marked *(you)* are things the owner does. Lines marked 💳 are SpriteCook
 - [x] **A14** Art: Mr. Sells, every animation and the front-view idle; replaces Ben in the roster *(2026-11-23)*
 
 **New character 2: Mr. Canales** *(replaces Adam)*
-- [x] **L2** Agree Mr. Canales's look *(you, planning only)* *(2026-11-23; his skin and hair are still to come, from his photo, see A15)*
-- [-] 💳 Approve SpriteCook spend for A15 (Mr. Canales) *(you)* *(on hold 2026-11-24, the owner's call: waiting for his photo)*
-- [-] **A15** Art: Mr. Canales's concept, from the back and the front, in both kits, holding his keyboard *(on hold 2026-11-24: his photo hasn't come yet)*
-- [-] 💳 Approve SpriteCook spend for A16 (Mr. Canales) *(you)* *(on hold with A15)*
-- [-] **A16** Art: Mr. Canales, every animation and the front-view idle; replaces Adam in the roster *(on hold with A15)*
+- [x] **L2** Agree Mr. Canales's look *(you, planning only)* *(2026-11-23; his skin and hair agreed from his photo 2026-12-03, see A15)*
+- [ ] 💳 Approve SpriteCook spend for A15 (Mr. Canales) *(you)* *(on hold 2026-11-24 for his photo; back 2026-12-03)*
+- [ ] **A15** Art: Mr. Canales's concept, from the back and the front, in both kits, holding his keyboard
+- [ ] 💳 Approve SpriteCook spend for A16 (Mr. Canales) *(you)*
+- [ ] **A16** Art: Mr. Canales, every animation and the front-view idle, and his trophy pose (A19's recipe); replaces Adam in the roster
 
 **New character 3: Mr. Alvarado** *(replaces Ronin)*
 - [x] **L3** Decide: Ronin with his own sheet, or a new character in his place; then agree the look *(you, planning only)* *(2026-11-25: a new character, Mr. Alvarado; his skin, hair and cap agreed from his photo the same day, see A17)*
@@ -196,13 +196,14 @@ Ask me the template's step-1 questions, write the answers into A13's "Agreed wit
 - **Who:** Mr. Canales, a real person who has agreed to be in the game. Id: `canales` (the owner's pick). His photos go in `C:\Hogg Squash\Character References\canales\`, outside the repo.
 - **Name:** "Mr. Canales" on the select screen. A15 measures it in `large-white`; if it's wider than the 62 px name slot (Mr. Sells's was 80 px, so it very likely is), **ask the owner for a short name** for the score panel before A16 adds the roster entry.
 - **Body:** average height and build, the standard 100 px head to soles.
-- **Skin and hair:** **still to come**, from the owner's photo (not sent yet). Agreed and written here when it arrives, before A15's spend gate.
+- **Skin and hair** (from the owner's photo, agreed 2026-12-03): **a warm light-medium tan, skin 2–6** (the original player's ramp, as Mr. Alvarado's: the photo's forehead and cheeks measure about 185, 134, 107, between skin 4 and 5, its shadows skin 3–4), so no new skin tones. **A shaved head**, drawn in his skin tones with a highlight on top, no hair colour. **A full short dark beard and moustache** (hair dark, hair). **No glasses.** A big friendly smile. Beside Mr. Alvarado (the same skin, a dark beard) the shaved head with no cap, no glasses, the fuller beard, the red kit and the keyboard tell them apart.
 - **Kit:** the standard Hogg red and black (the standard swap, so no `kit` entry in the roster).
 - **His racket is a computer keyboard** (the owner's call), swung like a racket: looks only, as Mr. Sells's trombone. **Unlike Mr. Sells, he holds it from the concept on** (A15's back and front views), so A16 animates him with it in one round, with no second round of still edits and animations (that cost Mr. Sells 264 extra credits). The `racket <tag>` slices go on the keyboard's centre. A plain dark keyboard with light keys, kept simple so it reads at the 100 px scale; its colours come from the palette's existing greys and blacks if they fit.
-- **Photos to use:** the owner's photo of him (the face, and the whole body if there is one). **Still to come.**
-- **Replaces:** Adam, so the roster becomes Ronin, Mr. Canales, Mr. Sells, Coach Zain.
-- **Before A15 starts:** his photo is in the `canales` folder, and his skin and hair are agreed here.
-- **On hold (2026-11-24, the owner's call):** A15 was started, but the `canales` folder didn't exist yet, so A15 and A16 wait for the photo; L3 and Mr. Alvarado go first. When it comes, A15 restarts from its starter prompt.
+- **Photos to use:** `group-photo-1.jpg` in the `canales` folder (the owner's, 2026-12-03): a phone photo of a printed group picture, him in the middle holding a sign, head and shoulders. It's pixelated and tinted yellow-green by the green shirts around him, so it's a loose likeness reference (crop it to him before uploading); the written description above leads. He wears a green T-shirt there, not his game kit.
+- **Replaces:** Adam, so the roster becomes Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain.
+- **Before A15 starts:** done (2026-12-03): his photo is in the `canales` folder, and his skin and hair are agreed here.
+- **On hold (2026-11-24, the owner's call):** A15 was started, but the `canales` folder didn't exist yet, so A15 and A16 waited for the photo; L3 and Mr. Alvarado went first. **Off hold (2026-12-03, the owner's call):** the photo came; A15 restarts from its starter prompt.
+- **His trophy pose** (A19 left him out while he was on hold): in A16, after his sheet, with A19's recipe (a still edit of his picked front concept holding the trophy, with A19z's trophy upload and Mr. Sells's A19 still as style images, then one animation; about 84 credits), into the same `trophy` tag.
 
 **A17, Mr. Alvarado (L3, 2026-11-25)**
 - **L3's call (the owner's):** **a new character in Ronin's place**, so Ronin leaves the game when A18 puts Mr. Alvarado in the roster. (Ronin is the roster's first entry and P1's starting pick, so Mr. Alvarado becomes P1's starting pick.)
@@ -429,3 +430,6 @@ Each session adds a few lines here: date, what changed, numbers measured, anythi
   - **Checks:** `sheetProblems` finds nothing on the three sheets; `npm test` (214 unit tests) passes; the preview script (`art/tools/a19-preview.lua`) finds no shirt entries above the head or on the legs, so the P2 / CPU kit changes only the shirt; the game loads all three sheets with no console messages (an extra tag is ignored until S20). Previews: `art/mockups/a19-trophy.png` (the three beside A12's trophy as the champion screen draws it, and every frame in both kits) and a GIF per character and kit.
   - **For later:** the held trophies are about 28 px (Mr. Alvarado), 32 (Mr. Sells) and 31 (Coach Zain) tall, the generator's cups rather than A12's exact drawing, as Zain's; Mr. Sells's cup is a little wider than the others. Whether the champion screen still shows the standing trophy beside a champion holding one is S20's call (as A19z noted).
   - **Next:** S20 (the trophy pose on the champion screen). Mr. Canales (A15, A16, and his trophy pose) still waits for his photo.
+- 2026-12-03, planning: **Mr. Canales's photo came and he is off hold** (the owner's call). The photo (a phone shot of a printed group picture, him in the middle) is `group-photo-1.jpg` in `C:\Hogg Squash\Character References\canales\`, outside the repo. Agreed from it and written into A15: **skin 2–6** (his face measures between skin 4 and 5, as Mr. Alvarado's did, so no new tones), **a shaved head**, **a full short dark beard and moustache**, **no glasses**. A15, A16 and their 💳 lines are back (`[ ]`), and A16 now also makes his trophy pose with A19's recipe. **P3 is ticked:** his photo was the last thing missing.
+  - **SpriteCook:** 1,456 credits (after A19).
+  - **Next:** 💳 approve A15's spend (Mr. Alvarado's concept cost 192), then A15; then A16; then S20.
