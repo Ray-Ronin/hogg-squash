@@ -107,16 +107,18 @@ function M.gridBounds(g)
 end
 
 -- Area-average resize by an exact factor s (< 1), the same for every frame (A2). Output is
--- ceil(w * s) × ceil(h * s); premultiplied alpha, like areaResize.
-function M.areaScale(g, s)
-  local w, h = math.ceil(g.w * s), math.ceil(g.h * s)
-  local k = 1 / s
+-- ceil(w * s) × ceil(h * s); premultiplied alpha, like areaResize. An optional sy scales height apart from
+-- width (A16: s is then the width factor).
+function M.areaScale(g, s, sy)
+  sy = sy or s
+  local w, h = math.ceil(g.w * s), math.ceil(g.h * sy)
+  local kx, ky = 1 / s, 1 / sy
   local out = { w = w, h = h, px = {} }
   for ty = 0, h - 1 do
     out.px[ty] = {}
-    local y0, y1 = ty * k, math.min(g.h, (ty + 1) * k)
+    local y0, y1 = ty * ky, math.min(g.h, (ty + 1) * ky)
     for tx = 0, w - 1 do
-      local x0, x1 = tx * k, math.min(g.w, (tx + 1) * k)
+      local x0, x1 = tx * kx, math.min(g.w, (tx + 1) * kx)
       local r, gg, b, a, area = 0, 0, 0, 0, 0
       for yy = math.floor(y0), math.min(g.h - 1, math.ceil(y1) - 1) do
         local wy = math.min(y1, yy + 1) - math.max(y0, yy)

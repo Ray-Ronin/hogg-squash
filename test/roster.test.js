@@ -25,11 +25,11 @@ const RONIN = parseRoster({ characters: [{
   hair: [['#3b261c', '#8a4a24'], ['#1e1410', '#5c2e18']],
 }] }).characters[0];
 
-test('the roster: Mr. Alvarado, Adam, Mr. Sells and Coach Zain, in that order, none left out', () => {
+test('the roster: Mr. Alvarado, Mr. Canales, Mr. Sells and Coach Zain, in that order, none left out', () => {
   const { characters, problems } = parseRoster(rosterJson);
   assert.deepEqual(problems, []);
   assert.deepEqual(characters.map(c => [c.id, c.name, c.sheet]),
-    [['alvarado', 'Mr. Alvarado', 'alvarado-100'], ['adam', 'Adam', 'player-100'], ['sells', 'Mr. Sells', 'sells-100'], ['zain', 'Coach Zain', 'zain-100']]);
+    [['alvarado', 'Mr. Alvarado', 'alvarado-100'], ['canales', 'Mr. Canales', 'canales-100'], ['sells', 'Mr. Sells', 'sells-100'], ['zain', 'Coach Zain', 'zain-100']]);
   const alvarado = characters[0];
   assert.equal(alvarado.short, null, 'no short name (the owner\'s call in A18: his name goes on two lines, S19b)');
   assert.deepEqual(alvarado.kit, [['#960e1e', '#252429'], ['#d21a28', '#3a3940'], ['#f04842', '#5a5962']], 'Mr. Sells\'s swap');
@@ -37,7 +37,9 @@ test('the roster: Mr. Alvarado, Adam, Mr. Sells and Coach Zain, in that order, n
   const sells = characters[2];
   assert.equal(sells.short, 'Sells');
   assert.deepEqual(sells.kit, [['#960e1e', '#252429'], ['#d21a28', '#3a3940'], ['#f04842', '#5a5962']], 'A13\'s swap');
-  assert.deepEqual(characters[1].skin, [], 'Adam is the sheet as drawn');
+  const canales = characters[1];
+  assert.deepEqual([canales.short, canales.kit, canales.skin, canales.hair], [null, null, [], []],
+    'the standard kit and no short name (the owner\'s calls in A15: his name goes on two lines)');
   assert.deepEqual(characters[1].hair, []);
   const zain = characters[3];
   assert.equal(zain.short, 'Zain');
@@ -121,7 +123,7 @@ test('a broken entry is left out with a reason, and the rest are kept', () => {
     { id: 'shortempty', name: 'K', short: ' ', sheet: 'player-100' },
     { id: 'shortnumber', name: 'K', short: 5, sheet: 'player-100' },
   ] });
-  assert.deepEqual(characters.map(c => c.id), ['adam', 'ok2']);
+  assert.deepEqual(characters.map(c => c.id), ['canales', 'ok2']);
   assert.equal(problems.length, 12);
   assert.match(problems[0], /used twice/);
   assert.match(problems[1], /lower-case/);
@@ -154,12 +156,12 @@ test('player-100 keeps the sheet contract; a sheet that breaks it says how', () 
 });
 
 test('a character\'s own kit replaces the standard swap, for the P2 / CPU kit only', () => {
-  const [, adam, , zain] = parseRoster(rosterJson).characters;
+  const [, canales, , zain] = parseRoster(rosterJson).characters;
   const ronin = RONIN;
   assert.deepEqual(colouring(zain, 0).swap, [], 'kit 0 is his sheet as drawn');
   assert.deepEqual(colouring(zain, 1).swap, zain.kit, 'kit 1 is his own swap');
-  assert.deepEqual(colouring(adam, 0).swap, []);
-  assert.equal(colouring(adam, 1).swap, KIT_SWAP, 'no kit: the standard swap');
+  assert.deepEqual(colouring(canales, 0).swap, []);
+  assert.equal(colouring(canales, 1).swap, KIT_SWAP, 'no kit: the standard swap');
   assert.equal(colouring(ronin, 1).swap, KIT_SWAP, 'the recolours are unchanged');
   assert.deepEqual(colouring(ronin, 1).skin, ronin.skin);
   const { characters, problems } = parseRoster({ characters: [

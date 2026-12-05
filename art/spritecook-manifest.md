@@ -516,3 +516,42 @@ Both picks have a wider stance than the first edits (88 px wide from the front a
 **Cleaned** by `art/tools/a15-build.lua` into `art/character/canales.aseprite` (`ready` from the back, `front_ready` from the front, 100 px head to soles, the standard kit): the keyboard redrawn by hand in blacks and greys, CODING restamped in black 3×5 capitals, the back view's ears recoloured from dark brown to skin. Previews: `art/mockups/a15-canales.png`, `art/mockups/a15-closeup.png`.
 
 **A15 total: 384 of the 384 approved credits.** Account after A15: 1,072 credits.
+
+## A16: Mr. Canales, every animation (with his keyboard) and his trophy pose
+
+**Approved spend:** up to 428 credits (10 animations at 20, his trophy still 64 and animation 20, and re-runs in reserve), 2026-12-05. Account before A16: 1,072 credits. No uploads and no photos of anyone were used in this session.
+
+Animations: pixel-engine v1.1, pixel mode, Basic background removal, auto-enhance off, spritesheet output, 20 credits each. Edge margin 6 for `ready`, the runs and `front_ready`, 15 for `serve`, `forehand`, `backhand` and `trophy`, 25 for `overhead` and `dive`. **Sources, animated as they are** (under the animator's 256 px limit): A15's back-edit-5 (`7c31ff74-14f9-4c84-84e3-29441a2c6314`, 232 px) for the nine back tags, front-edit-4 (`55b479d8-c63b-4e09-994f-1e1cb4613447`, 246 px) for `front_ready`. He holds the keyboard from the concept on, so one round.
+
+**Prompts:** A18's, each beginning "The squash player in a bright red short-sleeve T-shirt with the word CODING in black on the back, short dark hair, black shorts, white socks and white shoes, who plays with a black computer keyboard instead of a racket,", with "the football" as "the keyboard" and "like a racket" in the strokes. Negative prompts: "keyboard disappearing, keyboard in left hand, turning around, face visible, racket", plus "two keyboards, throwing the keyboard" for the strokes, "jumping" for the serve and overhead. `front_ready`: "The squash player with short dark hair, a full short dark beard and a closed-mouth smile, in a bright red short-sleeve T-shirt … who holds a black computer keyboard instead of a racket, is seen from the front …", negative prompt as A18's with "keyboard" and "teeth".
+
+| File (`art/spritecook/a16/`) | sha12 | Asset ID | Job | Frames | Used in the sheet |
+|---|---|---|---|---|---|
+| `ready.png` | `171f62ab5c4f` | `d9bc3694-b4f5-47a4-8572-1545b65e0eca` | `0a0839f5-f484-4dac-8905-ee26d7df9d8d` | 8 | `ready`: 1–8 |
+| `run_side.png` | `c917a8d070d6` | `f1730295-4e0f-4059-b031-e42a4f2e075a` | `286208ec-d762-48e8-b66b-652a9c195a3c` | 8 | `run_side`: 2–8 |
+| `run_up.png` | `a902b14e3b3b` | `ad163078-ad7c-4ad0-a112-885da788669e` | `d33aba3f-9c58-44ea-8f1c-668bfcf6f618` | 8 | `run_up`: 2–8 |
+| `run_down.png` | `8c48a87427d2` | `7d50a67a-3a0b-49f1-bec4-21e3df5dfe56` | `23810a74-3b52-470e-8f7f-161f5e77b39c` | 8 | `run_down`: 2–8 |
+| `serve.png` | `5667130be305` | `6db7bff2-cdb6-49fb-b0bc-aafeb9234402` | `6f890408-7e7a-442e-b9c0-33df31a6e6c2` | 12 | `serve`: 3, 5, 6, 8 (contact), 12, 1 |
+| `forehand.png` | `8e7cae6fc817` | `a12105e9-6d2e-499f-946d-c94df4169d6b` | `8610e1df-1656-48e8-b83a-4d773ff32bc9` | 12 | `forehand`: 3, 4, 5, 7 (contact), 8, 9, 12, 1 |
+| `backhand.png` | `dfaba0657fe8` | `809fbd3e-884a-4820-84c8-83d9a92afdec` | `96e3f652-4005-435f-bf42-1d3f2469b9bc` | 12 | `backhand`: 4, 5, 6, 7 (contact), 9, 10, 11, 12 |
+| `overhead.png` | `fdd280ec7343` | `6f8f3753-d4b5-4596-aeaa-08aeaa12a085` | `65d78ed8-ec40-4b5e-83a8-8011b6cdaf28` | 12 | `overhead`: 1, 2, 3, 4 (contact), 5, 6, 8, 12 |
+| `dive-try1.png` | `5c89c3f76255` | `05cc4611-1919-4453-8130-45a6c5d942ae` | `51280e51-e819-485b-b9ef-e664f1b108ab` | 16 | not used: he dives forward, away from the camera |
+| `dive.png` | `6b3c9cf9934b` | `7208f4b7-15c7-477e-8b90-25b81f63d58c` | `ba16f959-2602-45cd-b237-9596e05ccd63` | 16 | `dive`: 3, 4, 6, 8 (contact), 9, 10, 9, 10, 9, 10, 11, 13, 15, 16 |
+| `front_ready.png` | `0d5a481d10dd` | `11a577dc-591c-45d8-9876-d4d7c3818fd9` | `dfe15a75-6a8c-4466-808c-e11b015be2d2` | 8 | `front_ready`: 1–8 |
+
+- **The dive re-run** (the reserve): "like a goalkeeper diving to his right … lands on his right side", with "diving forward, diving away from the camera, lying face down toward the front wall, legs toward the camera, both arms spread out, flying like superman" added to the negative prompt.
+- **Frames left out:** the keyboard is edge-on or smeared in some stroke frames (the build couldn't find it to redraw it), so those are skipped; the dive's lying frames (9, 10) repeat to fill the contract's long hold. The rest only to fit the contract's frame counts.
+
+**His trophy pose** (A19's recipe):
+- **Still** (job `e64e1648-db89-4a1a-8bc2-cbda1a2fcd18`, **64 credits**): gpt-image-2.5-flare, medium, 1K, 1:1, pixel, transparent, 2 variations, size hint 200 × 200; `edit_asset_id` front-edit-4; `style_asset_ids` A19z's trophy upload (`eb729854-6a2b-4859-9e4b-1ac9d558266d`) and Mr. Sells's A19 still (`7ae86ca3-3416-4f38-8e10-65372fcf3519`) for the pose. Prompt: A19's, with "No keyboard, no racket", "a big happy closed-mouth smile", and his face from A15 (short dark hair, full short dark beard and moustache, small round ears, plain red tee).
+- **Animation** (job `d77fa49a-b090-4e09-9d99-4c39e7d1983c`, **20 credits**, edge margin 15, 8 frames): A19's prompt with "The squash player with short dark hair and a full short dark beard, in a bright red short-sleeve T-shirt …" and "smiling at the camera with his mouth closed"; negative prompt A19's plus "keyboard, teeth".
+
+| File (`art/spritecook/a16/`) | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `trophy-still-1.png` | `449ccdae414c` | `2615aaaa-fb45-4886-acbf-342df31a03f9` | 162×162 | not used |
+| `trophy-still-2.png` | `4e67c7250c5b` | `dee703e4-7431-4afb-be22-94ccd5133ae7` | 172×172 | **picked**, animated as it is |
+| `trophy.png` | `966718fcdc25` | `8593eb07-fd7e-47ce-bec8-a584a5aba9e0` | 8 × 224 px cells | `trophy`: 1–8, frame 1's trophy and hands stamped into every frame |
+
+**Cleaned** by `art/tools/a16-build.lua` into `art/character/canales.aseprite` (A15's two concept frames replaced), exported by `art/tools/a16-export.sh` to `public/hogg-squash/assets/canales-100.png` + `.json`. **The owner's calls after the first build:** a little skinnier and a little shorter, so he is built at **95 px head to soles and 85% width** (`HEIGHT` and `SLIM` in the build; the sheet keeps its `canales-100` name). Previews: `art/mockups/a16-strips.png`, `a16-<tag>-p1.gif` and `-p2.gif` (`art/tools/a16-preview.lua`).
+
+**A16 total: 304 of the 428 approved credits** (10 animations 200, one dive re-run 20, the trophy still 64 and animation 20). Account after A16: 768 credits.
