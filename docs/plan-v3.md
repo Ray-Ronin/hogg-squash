@@ -27,8 +27,8 @@ Lines marked *(you)* are things the owner does. Lines marked 💳 are SpriteCook
 
 **New character 2: Mr. Canales** *(replaces Adam)*
 - [x] **L2** Agree Mr. Canales's look *(you, planning only)* *(2026-11-23; his skin and hair agreed from his photo 2026-12-03, see A15)*
-- [ ] 💳 Approve SpriteCook spend for A15 (Mr. Canales) *(you)* *(on hold 2026-11-24 for his photo; back 2026-12-03)*
-- [ ] **A15** Art: Mr. Canales's concept, from the back and the front, in both kits, holding his keyboard
+- [x] 💳 Approve SpriteCook spend for A15 (Mr. Canales) *(you)* *(on hold 2026-11-24 for his photo; back 2026-12-03; 384 approved in four steps, 2026-12-03 to 2026-12-04)*
+- [x] **A15** Art: Mr. Canales's concept, from the back and the front, in both kits, holding his keyboard *(2026-12-04)*
 - [ ] 💳 Approve SpriteCook spend for A16 (Mr. Canales) *(you)*
 - [ ] **A16** Art: Mr. Canales, every animation and the front-view idle, and his trophy pose (A19's recipe); replaces Adam in the roster
 
@@ -204,6 +204,15 @@ Ask me the template's step-1 questions, write the answers into A13's "Agreed wit
 - **Before A15 starts:** done (2026-12-03): his photo is in the `canales` folder, and his skin and hair are agreed here.
 - **On hold (2026-11-24, the owner's call):** A15 was started, but the `canales` folder didn't exist yet, so A15 and A16 waited for the photo; L3 and Mr. Alvarado went first. **Off hold (2026-12-03, the owner's call):** the photo came; A15 restarts from its starter prompt.
 - **His trophy pose** (A19 left him out while he was on hold): in A16, after his sheet, with A19's recipe (a still edit of his picked front concept holding the trophy, with A19z's trophy upload and Mr. Sells's A19 still as style images, then one animation; about 84 credits), into the same `trophy` tag.
+- **As made (A15, 2026-12-04, the owner's calls after seeing the concepts):**
+  - **Short dark hair**, not the shaved head (hair dark, hair).
+  - **His hand around the keyboard itself**, with no stick or handle (the first concepts drew one), and **held up beside his shoulder** (the first edits held it at chest height).
+  - **CODING on the back** of the red tee, in black 3 × 5 capitals across the shoulders: black kit isn't in the swap, so it reads on the white P2 / CPU tee too.
+  - **No teeth:** a closed smile (front-edit-4 draws it, so A16 has nothing to stamp).
+  - **Small round ears** (the first edits' ears stuck out like an elf's; from the back they came out dark brown and are recoloured to skin).
+  - **Name on two lines** like Mr. Alvarado's ("Mr." over "Canales"), no short name: "Mr. Canales" is 110 px in `large-white`, "Canales" 78, both wider than the 62 px slot; S19b's code already does it for a name with a space and no `short`. A16's entry: `{ "id": "canales", "name": "Mr. Canales", "sheet": "canales-100" }`.
+  - **Wider than the others:** the picked images have a broad stance, 78 px wide from the back and 88 from the front (keyboard included) at 100 tall; Mr. Alvarado is 61 from the front. The owner approved it as it is.
+  - **For A16:** animate back-edit-5 and front-edit-4 as they are (232 and 246 px, under 256); redraw CODING and the keyboard in every frame (as A18 stamped COACH) and recolour the back view's ears. Details in `art-style-guide.md`, "Characters", and the manifest's A15.
 
 **A17, Mr. Alvarado (L3, 2026-11-25)**
 - **L3's call (the owner's):** **a new character in Ronin's place**, so Ronin leaves the game when A18 puts Mr. Alvarado in the roster. (Ronin is the roster's first entry and P1's starting pick, so Mr. Alvarado becomes P1's starting pick.)
@@ -433,3 +442,10 @@ Each session adds a few lines here: date, what changed, numbers measured, anythi
 - 2026-12-03, planning: **Mr. Canales's photo came and he is off hold** (the owner's call). The photo (a phone shot of a printed group picture, him in the middle) is `group-photo-1.jpg` in `C:\Hogg Squash\Character References\canales\`, outside the repo. Agreed from it and written into A15: **skin 2–6** (his face measures between skin 4 and 5, as Mr. Alvarado's did, so no new tones), **a shaved head**, **a full short dark beard and moustache**, **no glasses**. A15, A16 and their 💳 lines are back (`[ ]`), and A16 now also makes his trophy pose with A19's recipe. **P3 is ticked:** his photo was the last thing missing.
   - **SpriteCook:** 1,456 credits (after A19).
   - **Next:** 💳 approve A15's spend (Mr. Alvarado's concept cost 192), then A15; then A16; then S20.
+- 2026-12-04, A15: **Mr. Canales's concept**, approved by the owner in both kits: `art/character/canales.aseprite` (`ready` from the back, `front_ready` from the front, 100 px head to soles, the standard kit), holding a computer keyboard. No game code changed; the version stays 2.19.1.
+  - **The owner's changes from the plan:** short dark hair instead of the shaved head; his hand around the keyboard itself (no stick), held up beside his shoulder; CODING on the back in black; a closed smile, no teeth; small round ears (the first edits looked like an elf's); his name on two lines like Mr. Alvarado's, no short name. All in A15's "As made".
+  - **Credits:** 384, approved in four steps (192, 80, 48, 64): the back round 128 and the front round 64 (as A17), then still edits of the picked concepts for the changes: hair and grip 32 (back, unused: a drop shadow) and 48 (front), the back again with CODING 48, and the keyboard higher with smaller ears 64 (back and front). Account: 1,456 before, 1,072 after. Prompts, asset IDs and hashes are in the manifest; the photo and its crop stay outside the repo.
+  - **Cleanup** (`art/tools/a15-build.lua`): quantized to the palette at 100 px (no new entries); the keyboard redrawn by hand in outline, black kit and grey (none in the swap, so it's the same in both kits); CODING restamped in black kit 3 × 5 capitals (the generator's lettering cleared first); the back view's dark-brown ears recoloured to skin; skin specks at the shirt's shoulders turned red so the white kit is clean.
+  - **Checks:** previews `art/mockups/a15-closeup.png` (4×, both kits) and `a15-canales.png` (on the court beside Coach Zain, Mr. Alvarado and Mr. Sells, both kits); `npm test` passes.
+  - **For later:** he is broader than the others (78 px wide from the back, 88 from the front, against Mr. Alvarado's 61), from the edits' wider stance; the owner approved it. The racket slices go on the keyboard's centre in A16.
+  - **Next:** 💳 approve A16's spend (A18 cost 200, plus about 84 for his trophy pose; 1,072 on the account), then A16.

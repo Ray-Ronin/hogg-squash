@@ -437,3 +437,82 @@ As A19z: a still edit of the character's front concept holding the trophy, then 
 **Cleaned** by `art/tools/a14-build.lua` and `art/tools/a18-build.lua` (the `trophy` tag, after `front_ready`) into `art/character/sells.aseprite` and `alvarado.aseprite`, exported by `a14-export.sh` and `a18-export.sh`. Previews: `art/mockups/a19-trophy.png`, `a19-sells-trophy-p1.gif`, `-p2.gif`, `a19-alvarado-trophy-p1.gif`, `-p2.gif` (`art/tools/a19-preview.lua`).
 
 **A19 total: 232 of the 252 approved credits** (three still rounds, one of them the reserve re-run; two animations; no animation re-runs). Account after A19: 1,456 credits.
+
+## A15: Mr. Canales's concept (back and front, holding a computer keyboard)
+
+**Approved spend:** 384 credits in four steps (192 for the two concept rounds, then 80, 48 and 64 for still edits after the owner's look changes), 2026-12-03 to 2026-12-04. Account before A15: 1,456 credits.
+
+**Reference upload** (no credits): the owner's group photo of Mr. Canales, who has agreed to be in the game, cropped to him (he's the man in the middle). Both the photo and the crop stay outside the repo (`C:\Hogg Squash\Character References\canales\`) and are never committed.
+
+| Photo | sha12 | Asset ID |
+|---|---|---|
+| `canales-crop.png` (480×560, from `group-photo-1.jpg`) | `3d3c1f8bcea5` | `16943389-7ffb-4d28-8a67-c2373072d5b5` |
+
+### Back round (job `a07e99c6-a78c-4aa5-9438-c1ae2037d191`): 128 credits
+
+- **Model:** GPT 2.5 Flare (`gpt-image-2.5-flare`), quality medium, 1K square, pixel art, transparent background, 4 variations, size hint 128×128, smart crop tightest, outline repair on.
+- **References (3):** `reference_asset_id` the photo crop; `style_asset_ids` A1 concept 4 (`db1eb2a8-…`) and Coach Zain's picked back concept 3 (`e60bd106-…`). Billed 4 × (8 + 3 × 8) = 128.
+- **Prompt:** Full-body adult male squash player seen directly from behind (back view, we see his back and the back of his head, not his face), in a ready stance waiting for the ball: knees bent, feet shoulder-width apart, weight forward. Instead of a racket he holds a plain dark grey computer keyboard with light grey keys in his right hand, gripped by one short end and held up in front of the body like a racket; the keyboard is drawn about the size of a racket, simple and readable. Average height and average build, normal proportions. Warm light-medium tan skin. A completely shaved bald head with a soft highlight on top, no hair; the edge of a short dark beard is just visible along his jaw from behind. He wears a bright red short-sleeve sports shirt with a round neck, black shorts, white socks and white court shoes. Single character, centred, whole body visible from head to feet.
+- **Style:** clean 16-bit sports game sprite, bold readable shapes, dark outline, limited palette, bright even lighting, matching the style guide sprites
+- **Theme:** indoor squash court sports game, school colours red, black and white
+
+| File (`art/spritecook/a15/`) | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `back-1.png` | `bdc6c6ddf669` | `891cd25d-efce-4810-94b5-bd4c32060da7` | 134×134 | |
+| `back-2.png` | `58e255841655` | `c0d6c154-e3e1-400c-a9ed-1d0cafb6efa0` | 124×124 | |
+| `back-3.png` | `31f8fdb3a42d` | `ffad2767-164e-4f8e-8997-fae0e433b85c` | 278×278 | **picked** as the base for the edits and the front round |
+| `back-4.png` | `90e71a663574` | `daf5f80c-905f-45bc-9dec-ba165a1bfb2d` | 118×118 | |
+
+### Front round (job `602a42ff-da40-45c8-9b08-25b8bc358ec6`): 64 credits
+
+- **Settings:** as the back round, 2 variations.
+- **References (3):** `reference_asset_id` back concept 3 (`ffad2767-…`); `style_asset_ids` Coach Zain's picked front concept 1 (`f5b47d79-…`) and the photo crop. Billed 2 × (8 + 3 × 8) = 64.
+- **Prompt:** The same squash player as the reference sprite, now seen directly from the front (front view, facing the camera, we see his face), in the same ready stance waiting for the ball: knees bent, feet shoulder-width apart, weight forward, holding the same plain dark grey computer keyboard with light grey keys up in his right hand in front of the body (on the left side of the picture), gripped by one short end where a racket would be. Same average build, same pixel art style, same proportions and size. His face, like the face photo: warm light-medium tan skin, a completely shaved bald head with a highlight on top, a full short dark beard and moustache, no glasses, a big friendly open smile. He wears the same bright red short-sleeve sports shirt with a round neck, black shorts, white socks and white court shoes. Single character, centred, whole body visible from head to feet.
+- **Style:** as the back round, "matching the reference sprite exactly".
+
+| File (`art/spritecook/a15/`) | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `front-1.png` | `7677cbf7edf4` | `6656cd13-d679-407b-9cfb-1b0e5dea3a54` | 246×246 | the base for the front edit |
+| `front-2.png` | `0c32f5973a01` | `e095e20b-8f2e-4a12-9a2e-0d86e1bb3109` | 164×164 | |
+
+### The owner's look changes: still edits
+
+The owner asked for short dark hair instead of the shaved head, his hand around the keyboard itself (the concepts drew a stick or handle under it), CODING on the back of the shirt and no teeth (a closed smile); then, after seeing those, the keyboard held higher and smaller ears (the first edits' ears stuck out like an elf's). All edits: as the rounds' settings, 2 variations; the edited image counts as a reference.
+
+**1. Back edit** (job `43f160b0-328c-4a07-a034-9e712a0d442e`, **32 credits**, not used): `edit_asset_id` back-3. Prompt: the same player from behind, "Two changes only": short dark close-cropped hair, and his right hand wrapped around the keyboard's bottom end "with no handle, no stick and no grip below it", the keyboard held up beside his right shoulder.
+
+| File | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `back-edit-1.png` | `4ecaacd75d94` | `d8ad2010-db00-44b5-96a6-72022827e971` | 168×168 | an opaque dark-brown drop shadow, the hair's colour |
+| `back-edit-2.png` | `6364c43396c7` | `16164524-cc2b-4ed7-93ec-54eeaa696f49` | 154×154 | the same shadow |
+
+**2. Front edit** (job `ade669f1-a678-4c0d-98e4-6ff3ee6a2bf6`, **48 credits**): `edit_asset_id` front-1, `style_asset_ids` back-edit-2. Prompt: the same two changes from the front, "No drop shadow".
+
+| File | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `front-edit-1.png` | `cfa86f186d8a` | `eaf7d9f6-7a3d-454e-9d1d-168532004db1` | 210×210 | the base for the last front edit |
+| `front-edit-2.png` | `40b04a379a59` | `88f06bc2-69ea-4e8e-9cb3-514edc5aef0f` | 200×200 | a drop shadow |
+
+**3. Back edit, again** (job `f05e5cb1-ce72-4e2b-95b0-851e094af0f7`, **48 credits**): `edit_asset_id` back-3, `style_asset_ids` front-edit-1. Prompt: as 1, plus "a clean dark outline all the way around the whole body and the head", "the word CODING in bold black block capital letters across the shoulders" and "No drop shadow, no cast shadow, nothing behind the character".
+
+| File | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `back-edit-3.png` | `cc0887bc379a` | `b543f895-f227-4536-8e75-c13c4c2f046e` | 200×200 | the base for the last back edit |
+| `back-edit-4.png` | `755065be3ced` | `debdda21-df9d-414a-8a38-11d4f498f341` | 228×228 | an odd neck |
+
+**4. Keyboard higher, smaller ears** (**64 credits**, two jobs of 32; no style or theme text, no style images, so 2 × (8 + 8) each):
+- Back, job `c99b28ac-616e-4626-b7f2-370796ebb9ac`, `edit_asset_id` back-edit-3. **Prompt:** Same man, same pose, same art style, same red Hogg t-shirt with CODING printed in black on the back, short dark hair. Change only two things: 1) he holds the black computer keyboard higher, raised up with his hand near shoulder height, his hand gripped around the keyboard's lower end, keyboard pointing up; 2) small, rounded human ears close to the head, not pointed. No drop shadow, clean dark outline around the whole figure including the head.
+- Front, job `d99908fa-c160-42ba-8c40-4dc116e16a22`, `edit_asset_id` front-edit-1. **Prompt:** Same man, same pose, same art style, same red t-shirt, black shorts, short dark hair and full dark beard, closed-mouth smile. Change only two things: (the same two). No drop shadow, clean dark outline around the whole figure.
+
+| File | sha12 | Asset ID | Size | Notes |
+|---|---|---|---|---|
+| `back-edit-5.png` | `c76351a02892` | `7c31ff74-14f9-4c84-84e3-29441a2c6314` | 232×232 | **picked** (the back): the keyboard up at his shoulder, CODING, short hair; under 256 px, so A16 can animate it as it is |
+| `back-edit-6.png` | `76315e0022c4` | `808520c9-0705-4115-84ff-83250f871a3b` | 154×154 | a drop shadow |
+| `front-edit-3.png` | `19d77ffb53e2` | `6083cd1a-d0ed-4f73-beda-af1c0427dd1f` | 314×314 | broken: a thin body, the face lost |
+| `front-edit-4.png` | `9a0ffcc5d98c` | `55b479d8-c63b-4e09-994f-1e1cb4613447` | 246×246 | **picked** (the front): the keyboard up, small round ears, a closed smile; under 256 px |
+
+Both picks have a wider stance than the first edits (88 px wide from the front and 78 from the back at 100 tall, against Mr. Alvarado's 61 from the front); the owner approved the look as it is.
+
+**Cleaned** by `art/tools/a15-build.lua` into `art/character/canales.aseprite` (`ready` from the back, `front_ready` from the front, 100 px head to soles, the standard kit): the keyboard redrawn by hand in blacks and greys, CODING restamped in black 3×5 capitals, the back view's ears recoloured from dark brown to skin. Previews: `art/mockups/a15-canales.png`, `art/mockups/a15-closeup.png`.
+
+**A15 total: 384 of the 384 approved credits.** Account after A15: 1,072 credits.

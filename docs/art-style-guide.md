@@ -145,6 +145,8 @@ Also needed: the ball + shadow, landing marker, front-wall impact ring, the cour
 **After A17 (2026-11-25):** 1,828 credits (172 before A17, topped up to 2,020, now the Adventurer tier; A17 spent 192).
 **After A18 (2026-11-30):** 1,688 credits (1,888 before A18; A18 spent 200, no re-runs). A 250 px concept animates as it is.
 **After A19z (2026-11-17):** 28 credits (A19z spent 68). Animation sources must also be between 1:2 and 2:1 (a tall, narrow still is refused at no charge: pad it to a square). An edit (`edit_asset_id`) can't take a `reference_asset_id` too; pass the reference as a style image, billed the same.
+**After A19 (2026-12-01):** 1,456 credits (A19 spent 232).
+**After A15 (2026-12-04):** 1,072 credits (A15 spent 384: two concept rounds, 192, and four rounds of still edits for the owner's look changes, 192). A still edit bills the edited image as a reference: 2 × (8 + 8) = 32 with no style images.
 
 ## Characters (S15)
 The roster is `public/hogg-squash/assets/characters.json`, in order: since A18 Mr. Alvarado (in Ronin's place), Adam (a recolour of `player-100`, as drawn), Mr. Sells (in Ben's place) and Coach Zain, the three on their own sheets (from S15b to A14 the third was Ben, a recolour; until A18 the first was Ronin, a recolour) (A7–A10 stay on hold; new bodies come one at a time as finalized characters). A recolour is a list of [from, to] palette colours: **skin** applies everywhere, **hair** only to the head (the largest blob of the sheet's two hair colours in each frame, which are also the shorts' shading). The white kit is the kit swap above, on top. A recolour must not use the kit's reds. Preview: `art/mockups/s15-roster.png` (both kits, ready, forehand contact, dive).
@@ -238,6 +240,23 @@ The roster is `public/hogg-squash/assets/characters.json`, in order: since A18 M
 | `racket backhand` | 43, 88 | out on his left, arm extended |
 | `racket overhead` | 81, 58 | coming over his right shoulder beside his head |
 | `racket dive` | 101, 121 | on the floor at the end of the right arm |
+
+**Mr. Canales (A15, 2026-12-04), the fourth finalized character** (`plan-v3.md`, A15): his own body and art, replacing Adam in A16. The concept is `art/character/canales.aseprite` (built by `art/tools/a15-build.lua` from SpriteCook still edits back-edit-5 and front-edit-4, `art/spritecook-manifest.md`), 150 × 150 frames with the `feet` pivot at 73, 148 like `player-100`: frame 1 `ready` (from the back), frame 2 `front_ready` (from the front). **He holds a computer keyboard instead of a racket**, his hand around its lower end (no stick or handle), held up beside his shoulder. The owner's changes from his photo: short dark hair instead of the shaved head, CODING on the back, a closed smile (no teeth), the keyboard held high, small round ears. Previews: `art/mockups/a15-closeup.png` (the top half at 4×, both kits), `art/mockups/a15-canales.png` (beside Coach Zain, Mr. Alvarado and Mr. Sells on the court, both kits).
+
+| | |
+|---|---|
+| Height | 100 px head to soles, a broad, wide stance: 78 px wide from the back, 88 from the front (keyboard included; the owner approved it) |
+| Skin | skin 2, 3, 4, 5, 6 (warm light-medium tan, like Mr. Alvarado's), drawn in; no recolour |
+| Hair and beard | hair dark, hair (short dark hair; a full short beard and moustache, seen from the front) |
+| P1 shirt | the **standard kit**: a plain red Hogg tee in the kit reds, so no `kit` entry: the standard swap turns it white for P2 / CPU |
+| Print, back | CODING in black kit 3 × 5 capitals across the shoulders (the I one column, the N four wide so it doesn't read as M); black kit isn't in the swap, so it reads on the red shirt and the white one, with no ring |
+| Print, front | none |
+| Keyboard | redrawn by hand: an outline edge, a black kit frame, grey 3 keys on black kit light every other pixel; none of these are in the swap, so it's the same in both kits |
+| Shorts, socks, shoes | black kit, white, as everyone's |
+
+**Name:** "Mr. Canales" is 110 px in `large-white` ("Canales" 78), wider than the 62 px name slot. **The owner's call (A15): no short name, on two lines like Mr. Alvarado's** ("Mr." over "Canales" in `small`, 12 and 38 px), which S19b's code already does for any name with a space and no short name.
+
+**For A16:** animate back-edit-5 (`7c31ff74-…`, 232 px) for the nine back tags and front-edit-4 (`55b479d8-…`, 246 px) for `front_ready`, as they are (both under 256 px). CODING (at the shirt's top centre) and the keyboard are redrawn in every frame, as A18 stamped COACH; the back view's ears go from dark brown to skin. The closed smile is in the source, so nothing to stamp. His roster entry: `{ "id": "canales", "name": "Mr. Canales", "sheet": "canales-100" }` in Adam's place, no `kit`, no `short`.
 
 A new sheet must keep player-100's contract (§3; `SHEET_CONTRACT` in `js/render/roster.js`), or the game leaves its characters out with a console warning.
 
