@@ -1,12 +1,14 @@
 // @ts-check
 // The roster (S15; docs/decisions.md, "Characters"): assets/characters.json lists the characters players can pick, each
-// a name, a sheet and optional skin and hair recolours (sprites.js, Colouring). A finalized character (S15b) has a sheet
-// of its own and may also have its own P2 / CPU kit swap (`kit`), a shorter name for tight places (`short`) and, in its
-// sheet, a front view for the select screen (the `front_ready` tag). Characters are looks only: the sim never sees
+// a name, a sheet and optional skin and hair recolours (sprites.js, Colouring; no character in the roster uses them
+// since A16, but a later one may, and test/roster.test.js keeps a test entry on them). A finalized character (S15b) has
+// a sheet of its own and may also have its own P2 / CPU kit swap (`kit`), a shorter name for tight places (`short`)
+// and, in its sheet, a front view for the select screen (the `front_ready` tag) and a pose holding the trophy for the
+// champion screen (the `trophy` tag, S20). Characters are looks only: the sim never sees
 // them. A sheet must keep player-100's contract (docs/art-style-guide.md §3: the same tags, frame counts and contact
 // frames, the feet slice and the racket slices), so any character's sheet can be swapped in; a character whose entry
 // or sheet breaks it is left out with a console warning, and the rest still play.
-// Node can import this file: only atlasOf and previewOf touch a canvas, and only when called.
+// Node can import this file: only atlasOf, previewOf and trophyOf touch a canvas, and only when called.
 import { parseSheet, buildAtlas, KIT_SWAP } from './sprites.js';
 
 /**
@@ -29,6 +31,11 @@ export const SHEET_CONTRACT = {
 
 /** An optional tag: the character from the front, for the select screen (loops, the same feet pivot; S15b). */
 const FRONT_TAG = 'front_ready';
+/** An optional tag: the character from the front holding the trophy, for the champion screen (loops, the same feet
+ * pivot; A19z, S20). */
+export const TROPHY_TAG = 'trophy';
+/** The optional tags: checked when a sheet has them (they must loop and have frames), never required. */
+export const OPTIONAL_TAGS = [FRONT_TAG, TROPHY_TAG];
 
 /**
  * One roster entry, as characters.json gives it (the colours are checked by parseRoster).
@@ -73,9 +80,12 @@ export function sheetProblems(json) {
     if (t.contact !== want.contact) out.push(`${name}'s contact frame is ${t.contact}, not ${want.contact}`);
     if (!t.racket) out.push(`no "racket ${name}" slice`);
   }
-  const front = sheet.tags[FRONT_TAG];
-  if (front?.once) out.push(`${FRONT_TAG} should loop`);
-  if (front && front.length < 1) out.push(`${FRONT_TAG} has no frames`);
+  for (const name of OPTIONAL_TAGS) {
+    const t = sheet.tags[name];
+    if (!t) continue;
+    if (t.once) out.push(`${name} should loop`);
+    if (t.count < 1 || t.length < 1) out.push(`${name} has no frames`);
+  }
   return out;
 }
 
@@ -197,11 +207,13 @@ export function fitsTwoLines(name, measure) {
 
 /**
  * A character ready to draw: its entry, its sheet and image, and its atlases (built when first needed: a full one per
- * kit for a match, a one-tag one per kit for the select screen). Kit 0 is P1's Hogg red, kit 1 P2 / the CPU's white. A
+ * kit for a match, a one-tag one per kit for the select screen, and one of the trophy pose per kit for the champion
+ * screen). Kit 0 is P1's Hogg red, kit 1 P2 / the CPU's white. A
  * full atlas is about 7.6 MB of canvas (1232 × 1540 px; 8.3 MB with a front_ready tag, 1232 × 1694), a one-tag one
  * 0.76 MB, so only the match's two full ones are kept (keepFor).
  * @typedef {Character & { sheetOf: import('./sprites.js').Sheet, image: HTMLImageElement,
- *   atlases: (import('./sprites.js').Atlas | undefined)[], previews: (import('./sprites.js').Atlas | undefined)[] }} Loaded
+ *   atlases: (import('./sprites.js').Atlas | undefined)[], previews: (import('./sprites.js').Atlas | undefined)[],
+ *   trophies: (import('./sprites.js').Atlas | undefined)[] }} Loaded
  */
 
 /**
@@ -223,9 +235,26 @@ export function atlasOf(ch, kit) {
 
 /** A character's previewTag loop in a kit, for the select screen (built and kept on first use). @param {Loaded} ch @param {number} kit */
 export function previewOf(ch, kit) {
-  const t = ch.sheetOf.tags[previewTag(ch.sheetOf)];
-  return (ch.previews[kit] ??= buildAtlas(ch.image, ch.sheetOf, colouring(ch, kit),
-    Array.from({ length: t.count }, (_, i) => t.from + i)));
+  return (ch.previews[kit] ??= tagAtlas(ch, previewTag(ch.sheetOf), kit));
+}
+
+/** One tag's frames of a character in a kit. @param {Loaded} ch @param {string} tag @param {number} kit */
+function tagAtlas(ch, tag, kit) {
+  const t = ch.sheetOf.tags[tag];
+  return buildAtlas(ch.image, ch.sheetOf, colouring(ch, kit), Array.from({ length: t.count }, (_, i) => t.from + i));
+}
+
+/** The sheet has the trophy pose (S20). @param {import('./sprites.js').Sheet} sheet */
+export const hasTrophy = sheet => !!sheet.tags[TROPHY_TAG];
+
+/**
+ * A character's trophy pose in a kit, for the champion screen (built and kept on first use; 8 frames, about 0.76 MB),
+ * or null when the sheet has none (they stand beside the trophy).
+ * @param {Loaded} ch @param {number} kit
+ */
+export function trophyOf(ch, kit) {
+  if (!hasTrophy(ch.sheetOf)) return null;
+  return (ch.trophies[kit] ??= tagAtlas(ch, TROPHY_TAG, kit));
 }
 
 /**

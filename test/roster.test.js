@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseRoster, sheetProblems, sideNames, nameLines, fitsTwoLines, colouring, previewTag, NAME_SLOT, SHEET_CONTRACT } from '../public/hogg-squash/js/render/roster.js';
+import { parseRoster, sheetProblems, sideNames, nameLines, fitsTwoLines, colouring, previewTag, hasTrophy, NAME_SLOT, SHEET_CONTRACT, TROPHY_TAG } from '../public/hogg-squash/js/render/roster.js';
 import { recolour, hairMask, parseSheet, KIT_SWAP } from '../public/hogg-squash/js/render/sprites.js';
 import { parseFonts, measureWith, glyphFor } from '../public/hogg-squash/js/render/text.js';
 import { SELECT_LAYOUT, cardName, CARD_FRAME } from '../public/hogg-squash/js/ui/select.js';
@@ -302,4 +302,29 @@ test('names: the character\'s, else its short one, or P1 / P2 / CPU without a ro
   assert.deepEqual(sideNames([ch('Coach Zain', 'Coach Z.'), ch('Ben')], [false, true], fits), ['P1', 'CPU'], 'neither fits');
   assert.deepEqual(sideNames([ch('Coach Zain', 'Zain'), ch('Coach Zain', 'Zain')], [false, true], fits), ['P1', 'CPU'], 'a Zain mirror match');
   assert.deepEqual(sideNames([ch('Coach Zain', 'Ben'), ch('Ben')], [false, false], fits), ['P1', 'P2'], 'two characters who would read the same');
+});
+
+test('S20: trophy is optional: every roster character has it (8 looping frames, from the front), a sheet without it still plays, a broken one says how', () => {
+  for (const c of parseRoster(rosterJson).characters) {
+    const json = read(`${c.sheet}.json`), sheet = parseSheet(json);
+    assert.deepEqual(sheetProblems(json), [], `${c.id}: the sheet passes`);
+    assert.ok(hasTrophy(sheet), `${c.id} holds the trophy`);
+    const t = sheet.tags[TROPHY_TAG];
+    assert.deepEqual([t.from, t.count, t.once], [81, 8, false], `${c.id}: frames 81–88, looping`);
+  }
+  assert.equal(hasTrophy(parseSheet(sheetJson)), false, 'player-100 has none: the character stands beside the trophy');
+  assert.deepEqual(sheetProblems(sheetJson), [], 'and still plays');
+  const tagOf = (/** @type {any} */ j) => j.meta.frameTags.find((/** @type {any} */ t) => t.name === TROPHY_TAG);
+  const once = structuredClone(zainJson);
+  tagOf(once).repeat = '1';
+  assert.deepEqual(sheetProblems(once), ['trophy should loop']);
+  const empty = structuredClone(zainJson);
+  tagOf(empty).to = tagOf(empty).from - 1;
+  assert.deepEqual(sheetProblems(empty), ['trophy has no frames']);
+  const still = structuredClone(zainJson);
+  for (let i = tagOf(still).from; i <= tagOf(still).to; i++) still.frames[i].duration = 0;
+  assert.deepEqual(sheetProblems(still), ['trophy has no frames'], 'frames with no time: nothing to show');
+  const outside = structuredClone(zainJson);
+  tagOf(outside).to = 999;
+  assert.match(sheetProblems(outside)[0], /can't be read/);
 });

@@ -217,7 +217,7 @@ export function setTournament(ui, t) {
 }
 
 /**
- * A saved tournament's entrants whose character has left the roster (S19: Ben, Adam and maybe Ronin are replaced in
+ * A saved tournament's entrants whose character has left the roster (S19: Ben, Adam and Ronin were replaced in
  * plan-v3) get a random one instead, chosen from the tournament's seed and the entrant, so it's the same however
  * often the page loads; it's saved with the next result. Without a roster (or a tournament) there's nothing to do.
  * @param {Ui} ui

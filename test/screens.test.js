@@ -1266,3 +1266,75 @@ test('S19: the test roster (?roster, ?drop)', () => {
   const fonts = parseFonts(JSON.parse(fs.readFileSync('public/hogg-squash/assets/font.json', 'utf8')));
   assert.ok(measureWith(fonts, 'small', 'Ronin 3') <= SELECT_LAYOUT.CARD_W - 4, 'a copy\'s name fits its card');
 });
+
+// --- S20: the trophy pose on the champion screen ---
+import { championPose, drawChampion } from '../public/hogg-squash/js/ui/tournament.js';
+import { parseSheet } from '../public/hogg-squash/js/render/sprites.js';
+
+test('S20: a champion with the trophy pose holds it in the middle of the line, in their kit; one without stands beside the trophy', () => {
+  const L = CHAMPION_LAYOUT;
+  const sheetOf = (/** @type {string} */ f) => parseSheet(JSON.parse(fs.readFileSync(`public/hogg-squash/assets/${f}.json`, 'utf8')));
+  /** A character whose atlases say which tag and kit they are. @param {string} f */
+  const charOf = f => {
+    const sheet = sheetOf(f);
+    const atlas = (/** @type {string} */ what, /** @type {number} */ kit) => /** @type {any} */ ({ what, kit, canvas: { what, kit }, cells: sheet.frames.map(() => ({ x: 0, y: 0 })) });
+    return { name: f, sheet, preview: (/** @type {number} */ kit) => atlas('preview', kit),
+      trophy: (/** @type {number} */ kit) => (sheet.tags.trophy ? atlas('trophy', kit) : null) };
+  };
+  for (const f of ['alvarado-100', 'canales-100', 'sells-100', 'zain-100']) {
+    for (const kit of [0, 1]) {
+      const p = championPose(charOf(f), kit);
+      assert.deepEqual([p.standing, p.tag, p.x, /** @type {any} */ (p.atlas).what, /** @type {any} */ (p.atlas).kit],
+        [false, 'trophy', L.NAME_X, 'trophy', kit], `${f}, kit ${kit}: holding the trophy`);
+    }
+  }
+  const plain = championPose(charOf('player-100'), 1);
+  assert.deepEqual([plain.standing, plain.tag, plain.x, /** @type {any} */ (plain.atlas).what, /** @type {any} */ (plain.atlas).kit],
+    [true, 'ready', L.FIG_X, 'preview', 1], 'no pose: beside the trophy, as before');
+  const old = { ...charOf('zain-100'), trophy: undefined };
+  assert.equal(championPose(old, 0).tag, 'front_ready', 'a view with no trophy at all: the select screen\'s figure');
+  assert.deepEqual(championPose(undefined, 0), { standing: true, tag: 'ready', x: L.FIG_X, atlas: null }, 'no sprites: the trophy alone');
+
+  // drawn: the champion's pose by the sheet's feet pivot on the line (Mr. Canales is 95 px tall in the same frame and
+  // pivot, so his soles meet the line as everyone's do), for a human champion (red) and a bot champion (white)
+  /** A tournament played to its champion: the human wins every match, or loses the first. @param {boolean} humanWins */
+  const toChampion = humanWins => {
+    const ui = toSetup();
+    setRow(ui, 0, 4);
+    startIt(ui);
+    const t = /** @type {any} */ (ui.tour.t);
+    if (humanWins) {
+      for (let n = 0; n < 10 && nextMatch(t); n++) { toBotsMatch(ui); if (nextMatch(t)) { ui.sel = 1; run(ui, ['ok']); } }
+    } else {
+      while (!nextMatch(t)?.mustPlay) { ui.sel = 1; run(ui, ['ok']); }
+      ui.sel = 0;
+      run(ui, ['ok', 'ok', 'ok']);
+      matchOver(ui, { winner: 1, scores: [2, 5] });
+      run(ui, ['ok']);
+      if (nextMatch(t)) { ui.sel = bracketItems(ui).indexOf(SKIP_BOTS); run(ui, ['ok']); }
+    }
+    assert.equal(nextMatch(t), null);
+    ui.sel = 0;
+    run(ui, ['ok']);
+    assert.equal(ui.screen, 'champion');
+    return ui;
+  };
+  for (const humanWins of [true, false]) {
+    const ui = toChampion(humanWins), kit = humanWins ? 0 : 1;
+    assert.equal(champion(/** @type {any} */ (ui.tour.t)) === 0, humanWins);
+    for (const f of ['alvarado-100', 'canales-100', 'sells-100', 'zain-100', 'player-100']) {
+      /** @type {any[][]} */
+      const drawn = [];
+      const rec = /** @type {any} */ (new Proxy({}, { get: (_, k) => (k === 'canvas' ? { width: 640, height: 360 }
+        : k === 'drawImage' ? (/** @type {any[]} */ ...a) => drawn.push(a) : () => ({})), set: () => true }));
+      const ch = charOf(f);
+      drawChampion(rec, ui, { name: () => f, char: () => ch, t: 0 });
+      const fig = drawn.filter(a => a[0]?.what);
+      assert.equal(fig.length, 1, `${f}: one figure`);
+      const holds = f !== 'player-100', x = holds ? L.NAME_X : L.FIG_X;
+      assert.deepEqual([fig[0][0].what, fig[0][0].kit], [holds ? 'trophy' : 'preview', kit], `${f}: the pose, in the champion's kit`);
+      assert.deepEqual([fig[0][5], fig[0][6]], [Math.round(x - ch.sheet.pivot.x), Math.round(L.FLOOR - ch.sheet.pivot.y)],
+        `${f}: placed by the feet pivot on the line`);
+    }
+  }
+});

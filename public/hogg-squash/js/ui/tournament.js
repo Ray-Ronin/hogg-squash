@@ -10,13 +10,14 @@
 //    match framed in red and named under it, with PLAY, or WATCH, SKIP and SKIP BOT MATCHES (and NEW DRAW until the
 //    first result, S18b: five items go in two columns);
 //  - the round title card over the court before a played or watched match;
-//  - the champion: the gold trophy, the champion (a human or a bot) beside it, each human's wins and where they went out.
+//  - the champion: holding the trophy if their sheet has the pose (S20), else beside the gold trophy; each human's wins
+//    and where they went out.
 // The moves are screens.js's; this file only draws (and records what can be tapped).
 import { WIDTH } from '../engine/screen.js';
 import { drawText, textWidth } from '../render/text.js';
 import { drawPanel } from '../render/ui.js';
 import { createAnimator, drawSprite, ART_HEIGHT } from '../render/sprites.js';
-import { previewTag, nameLines } from '../render/roster.js';
+import { previewTag, nameLines, TROPHY_TAG } from '../render/roster.js';
 import { drawList, drawHighlight, drawCursor, hits, BAR } from './menu.js';
 import { drawTitleBack, MENU } from './title.js';
 import { TMENU_ITEMS, TCONFIRM_ITEMS, TSETUP_ROWS, MODE_LABELS, CHAMPION_ITEMS, TSELECT_START, TSELECT_NEXT,
@@ -448,6 +449,20 @@ export function humanLine(t, h, name, short = false) {
 export const CHAMPION_LAYOUT = { HEAD_Y: 14, FLOOR: 262, LINE_X: 56, LINE_W: 200, TROPHY_X: 112, FIG_X: 196, NAME_X: 156,
   LIST_X: 330, LIST_X2: 478, LIST_Y: 70, BIG_ROW: 34, BIG_MAX: 6, ROW: 12, ONE_COL: 16, MENU_X: 470, MENU_Y: 312 };
 
+/**
+ * How the champion is shown (S20): holding the trophy (their sheet's `trophy` tag, in the middle of the red line, with
+ * no standing trophy), or, without the tag, the select screen's figure beside the standing trophy, as S18 drew it.
+ * In their kit: 0 red for a human, 1 white for a bot. No character (the sprites didn't load): the standing trophy alone.
+ * @param {import('./select.js').SelectCharacter | undefined} ch @param {number} kit
+ * @returns {{ standing: boolean, tag: string, x: number, atlas: import('../render/sprites.js').Atlas | null }}
+ */
+export function championPose(ch, kit) {
+  const L = CHAMPION_LAYOUT;
+  const held = ch?.trophy?.(kit) ?? null;
+  if (ch && held) return { standing: false, tag: TROPHY_TAG, x: L.NAME_X, atlas: held };
+  return { standing: true, tag: ch ? previewTag(ch.sheet) : 'ready', x: L.FIG_X, atlas: ch ? ch.preview(kit) : null };
+}
+
 /** @param {CanvasRenderingContext2D} ctx @param {import('./screens.js').Ui} ui @param {TourView} view */
 export function drawChampion(ctx, ui, view) {
   const t = ui.tour.t, L = CHAMPION_LAYOUT, P = TOUR_PANEL;
@@ -457,17 +472,16 @@ export function drawChampion(ctx, ui, view) {
   drawPanel(ctx, 'panel dark', P.x, P.y, P.w, P.h);
   drawText(ctx, 'huge-red', TOUR_TEXT.champion, cx, L.HEAD_Y, 'center');
   if (champ !== null) {
-    // a red line, the trophy on it, the champion beside it (the select screen's figure, in their kit)
+    // a red line, the champion on it holding the trophy (S20), or beside the trophy without the pose, in their kit
     ctx.fillStyle = C.red2;
     ctx.fillRect(L.LINE_X, L.FLOOR, L.LINE_W, 3);
     ctx.fillStyle = C.hogg;
     ctx.fillRect(L.LINE_X, L.FLOOR, L.LINE_W, 1);
-    piece(ctx, 'trophy', L.TROPHY_X, L.FLOOR);
     const id = s.chars[champ], ch = view.char?.(id), human = isHuman(s, champ);
-    if (ch) {
-      drawSprite(ctx, ch.sheet, ch.preview(human ? 0 : 1), { ...createAnimator(), tag: previewTag(ch.sheet), t: view.t },
-        L.FIG_X, L.FLOOR, ART_HEIGHT);
-    }
+    const pose = championPose(ch, human ? 0 : 1);
+    if (pose.standing) piece(ctx, 'trophy', L.TROPHY_X, L.FLOOR);
+    // placed by the sheet's feet pivot at 1:1, so a shorter character (Mr. Canales, 95 px) stands on the line too
+    if (ch && pose.atlas) drawSprite(ctx, ch.sheet, pose.atlas, { ...createAnimator(), tag: pose.tag, t: view.t }, pose.x, L.FLOOR, ART_HEIGHT);
     drawText(ctx, human ? 'large-red' : 'large-white', entrantLine(s, champ, view.name(id)), L.NAME_X, L.FLOOR + 12, 'center');
     drawText(ctx, 'small-grey', `WON THE ${s.size}-PLAYER TOURNAMENT`, L.NAME_X, L.FLOOR + 32, 'center');
   }

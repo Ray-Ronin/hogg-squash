@@ -21,9 +21,11 @@ import { SELECT_REROLL } from './screens.js';
 import { modeLine } from './setup.js';
 
 /**
- * What the screen draws of each character: its name and its preview loop (previewTag) in a kit (0 red, 1 white).
+ * What the screen draws of each character: its name and its preview loop (previewTag) in a kit (0 red, 1 white), and
+ * (for the champion screen, S20) its trophy pose in a kit, or null when its sheet has none.
  * @typedef {{ name: string, sheet: import('../render/sprites.js').Sheet,
- *   preview: (kit: number) => import('../render/sprites.js').Atlas }} SelectCharacter
+ *   preview: (kit: number) => import('../render/sprites.js').Atlas,
+ *   trophy?: (kit: number) => import('../render/sprites.js').Atlas | null }} SelectCharacter
  */
 
 export const SELECT_TEXT = {

@@ -4,7 +4,7 @@ A local-play browser squash game (1P vs CPU, or 2P on one keyboard / two gamepad
 
 **Play:** open the page, pick 1 PLAYER or 2 PLAYERS, a match length and (1P) a level, then your characters. P1 moves with W A S D and hits with F (HARD) and G (SOFT); P2 uses the arrows with Numpad 0 / Numpad . (OPTIONS remaps any key). Gamepads join with any button. On a phone, turn it sideways and use the on-screen stick and buttons. Esc pauses.
 
-- **Characters:** Ronin, Adam, Ben and Coach Zain, each with their own look (P2 and the CPU wear the white kit).
+- **Characters:** Mr. Alvarado, Mr. Canales, Mr. Sells and Coach Zain, each with their own look (P2 and the CPU wear the white kit); a tournament's champion holds up the trophy.
 - **Sound:** hits, bounces, the tin, callouts and menu sounds, silent until your first key, click or tap. The Effects level is in OPTIONS; Sound on/off is in the pause menu and on the speaker button.
 - **Tournament:** a knockout bracket of 2, 4, 8 or 16 players, as many of them people as you like (the rest are bots at one level, 1–9). Same or rising match lengths, a round title card before each match you play or watch, SKIP or SKIP BOT MATCHES for the bots' matches, a gold trophy for the champion. A human who loses to a bot plays that match again; the tournament is saved in the browser after every match, so you can continue it later.
 

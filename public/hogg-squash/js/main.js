@@ -39,12 +39,13 @@
 // ?scale=int whole-number scaling only (default: fill the window),
 // ?slow=<n> slow motion (the sim runs n times slower), ?dev exposes the game as window.hogg for testing,
 // ?court=code|lines starts on that court view, ?logo=on shows the logo slot (LOGO in render/hud.js) for testing.
-// ?roster=<n> a test roster of n characters (copies of the real ones, S19) and ?drop=ben,adam one without those, for the
+// ?roster=<n> a test roster of n characters (copies of the real ones, S19) and ?drop=sells,zain one without those, for the
 // characters screens (a pick of a copy falls back to the real roster on the next normal visit).
 // The players are the animated sprites of the characters they picked (S15: assets/characters.json, the roster; each
-// character's sheet, e.g. player-100.png + .json, loaded before the game starts, recoloured for its skin and hair, P2 /
-// the CPU in the swapped kit, the character's own swap if it has one, S15b). A roster entry or sheet that breaks the
-// contract is left out with a warning (roster.js).
+// character's sheet, e.g. zain-100.png + .json, loaded before the game starts, recoloured for its skin and hair if it has
+// recolours (none do since A16; the support stays for a later character), P2 / the CPU in the swapped kit, the
+// character's own swap if it has one, S15b; the champion screen plays its trophy pose if its sheet has one, S20).
+// A roster entry or sheet that breaks the contract is left out with a warning (roster.js).
 // The score panels, the wall and the result name each side by its character. Characters are looks only: the sim never
 // sees them. \ or ?boxes shows the placeholder boxes instead (debug); they're also the fallback if loading fails.
 // The court, ball, effects, font, HUD pieces and title (A4, A5) load alongside; without them the code court and
@@ -68,7 +69,7 @@ import { drawCourt, useCourt, COURT_VIEWS } from './render/court.js';
 import { drawActors, heights, shifts } from './render/actors.js';
 import { loadAssets } from './engine/assets.js';
 import { parseSheet, createAnimator, stepAnimator, frameAt, RACKET } from './render/sprites.js';
-import { parseRoster, testRoster, sheetProblems, sideNames, fitsTwoLines, atlasOf, previewOf, keepFor, NAME_SLOT } from './render/roster.js';
+import { parseRoster, testRoster, sheetProblems, sideNames, fitsTwoLines, atlasOf, previewOf, trophyOf, keepFor, NAME_SLOT } from './render/roster.js';
 import { createEffects } from './render/effects.js';
 import { drawHud, loadLogo, LOGO } from './render/hud.js';
 import { useFont, drawText, lineHeight, textWidth } from './render/text.js';
@@ -528,14 +529,15 @@ function drawMatch() {
   });
 }
 
-/** What the tournament's screens draw of the characters: names by id, and their previews once loaded. @returns {import('./ui/tournament.js').TourView} */
+/** What the tournament's screens draw of the characters: names by id, and their previews and trophy poses once loaded. @returns {import('./ui/tournament.js').TourView} */
 function tourView() {
   const byId = (/** @type {string} */ id) => roster.find(c => c.id === id);
   return {
     name: id => byId(id)?.name ?? id, short: id => byId(id)?.short ?? null, t: stepCount,
     char: id => {
       const c = byId(id);
-      return c && { name: c.name, sheet: c.sheetOf, preview: (/** @type {number} */ kit) => previewOf(c, kit) };
+      return c && { name: c.name, sheet: c.sheetOf, preview: (/** @type {number} */ kit) => previewOf(c, kit),
+        trophy: (/** @type {number} */ kit) => trophyOf(c, kit) };
     },
   };
 }
@@ -684,7 +686,7 @@ try {
   const ok = (await Promise.all(sheets)).filter(x => x !== null);
   roster = characters.flatMap(c => {
     const sh = ok.find(x => x?.name === c.sheet);
-    return sh ? [{ ...c, sheetOf: sh.sheet, image: sh.image, atlases: [], previews: [] }] : [];
+    return sh ? [{ ...c, sheetOf: sh.sheet, image: sh.image, atlases: [], previews: [], trophies: [] }] : [];
   });
   if (!roster.length) throw new Error('no character can be played');
   setRoster(ui, roster.map(c => c.id));
