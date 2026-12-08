@@ -371,4 +371,5 @@ Replaces the plan's starting defaults (a five-round 1P ladder against the charac
 Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 
 ## After v3 (2026-12-08, CP-K)
-- **v3 is released as 2.20.0:** play-test 7 found nothing to fix. What comes next (a fifth character, music or the crowd, or stop) is not decided yet.
+- **v3 is released as 2.20.0:** play-test 7 found nothing to fix.
+- **Next is character stats, then abilities** (the owner's calls, 2026-12-08): `docs/plan-v4.md`. Each character gets speed, reach, power and dive as percentages of today's values, with noticeable differences (about ±15–20%); the CPU uses its character's stats on top of its level; stat bars show on the characters screens. Abilities are planned after the stats are play-tested.
