@@ -369,3 +369,6 @@ Replaces the plan's starting defaults (a five-round 1P ladder against the charac
 
 ## Still open
 Nothing blocking. Details for the plan to settle are in `open-questions.md`.
+
+## After v3 (2026-12-08, CP-K)
+- **v3 is released as 2.20.0:** play-test 7 found nothing to fix. What comes next (a fifth character, music or the crowd, or stop) is not decided yet.

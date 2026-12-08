@@ -44,7 +44,7 @@ Lines marked *(you)* are things the owner does. Lines marked 💳 are SpriteCook
 - [x] 💳 Approve SpriteCook spend for A19 *(you)* *(up to 252, approved 2026-12-01)*
 - [x] **A19** Art: the trophy pose for Mr. Alvarado and Mr. Sells, matching Zain's (A19z) *(2026-12-01; Adam is a placeholder for Mr. Canales, who is on hold, so he gets none; Mr. Canales gets his when A15 / A16 come back)*
 - [x] **S20** The trophy pose on the champion screen; the recolour code's leftovers tidied *(2026-12-05, 2.20.0)*
-- [ ] **CP-K** Play-test 7 and go-live *(you)*: the four characters, version 2.20.0
+- [x] **CP-K** Play-test 7 and go-live *(you)*: the four characters, version 2.20.0 *(2026-12-08, nothing to fix)*
 
 ---
 
@@ -467,3 +467,4 @@ Each session adds a few lines here: date, what changed, numbers measured, anythi
   - **Docs:** `decisions.md` ("Characters (v3)", "Tournament": as built), `art-style-guide.md` (§3's `trophy`, "The tournament (A12)", "Characters"), `README.md`'s characters line, `CLAUDE.md`'s status line.
   - **For later:** Mr. Canales reads noticeably smaller than the others on the champion screen (95 px and 85% width, the owner's calls in A16), as he does on court.
   - **Next:** CP-K (play-test 7 and go-live, the owner's): the four characters, version 2.20.0.
+- 2026-12-08, CP-K: **play-test 7 found nothing to fix; v3 is released as 2.20.0.** CP-K is ticked; the push and the check at https://roninray.com/hogg-squash/ wait for the owner's go-ahead. What comes next (a fifth character, music or the crowd, or stop) is still the owner's call.
