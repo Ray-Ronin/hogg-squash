@@ -5,7 +5,7 @@
 v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. **Special abilities come after**, as a second phase planned once the stats have been play-tested.
 
 **Stats**
-- [ ] **L4** Agree each character's stats *(you, planning only)*
+- [ ] **L4** Agree each character's stats *(you, planning only)* *(numbers agreed 2026-12-08; the bars' look and the spread are left)*
 - [ ] **S21** Per-character stats in the game, for humans and the CPU
 - [ ] **S22** Stat bars on the characters screens
 - [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats, version 2.22.0 (or a fix after it)
@@ -49,14 +49,14 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 - **Reach:** the size of the hit zones in every direction (scales `HUMAN_REACH`'s shares; the CPU's `cpuReach` still applies on top).
 - **Power:** how hard and far shots go (`powerMult` / `latMult`).
 
-**Draft to react to** (each character's three stats add up to 15, so no one is simply best; the owner changes any of it):
+**Agreed with the owner (2026-12-08):** each character's three stats add up to 15, so no one is simply best.
 
 | | Speed | Reach | Power | Idea |
 |---|---|---|---|---|
-| Mr. Alvarado | 4 | 4 | 7 | Football coach: hits hardest, heavier on his feet |
-| Mr. Canales | 8 | 3 | 4 | Smallest: quickest, shortest reach |
-| Mr. Sells | 3 | 8 | 4 | Trombone: longest reach, slowest |
-| Coach Zain | 5 | 5 | 5 | The coach: all-round, plays as everyone does today |
+| Mr. Alvarado | 5 | 3 | 7 | Football coach: hits hardest, short reach |
+| Mr. Canales | 5 | 5 | 5 | All-round: plays as everyone does today |
+| Mr. Sells | 3 | 7 | 5 | Trombone: long reach, slowest |
+| Coach Zain | 7 | 5 | 3 | The coach: quickest, softest hitter |
 
 **Also settle:** the stat bars' look (3 bars of 10 pips, or the number); whether the add-up-to-15 rule holds; whether 4% a point is the right spread; whether `?stats=` should let the owner try values in the browser before they're fixed.
 
@@ -72,7 +72,7 @@ Read docs/plan-v4.md (rules, decisions, L4). Interview me about each character's
 
 **Goal:** each character's speed, reach and power come from their roster entry, for humans and the CPU, in single matches and tournaments.
 
-**Agreed with the owner:** *(filled in by L4)*
+**Agreed with the owner (2026-12-08, before L4):** Mr. Alvarado speed 5, reach 3, power 7; Coach Zain 7, 5, 3; Mr. Sells 3, 7, 5; Mr. Canales 5, 5, 5 (each adds up to 15; 5 = today, 4% a point). L4 settles the rest (the bars' look, the 4% spread, `?stats=`).
 
 **In scope**
 - A `stats` object per character in `assets/characters.json` (`speed`, `reach`, `power`, whole numbers 1–10; missing = 5), parsed and checked in `js/render/roster.js` (out of range or not whole → warn and use 5).
@@ -142,3 +142,5 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
 
 - 2026-12-08, plan written after CP-K (v3 released as 2.20.0). The owner's calls: stats first and abilities later, three stats (speed, reach, power) from 1 to 10 with noticeable differences, the CPU uses them, stat bars on the characters screens.
   - **Next:** L4 (agree each character's stats).
+- 2026-12-08, the owner gave each character's stats (before L4): Mr. Alvarado 5 / 3 / 7, Coach Zain 7 / 5 / 3, Mr. Sells 3 / 7 / 5, Mr. Canales 5 / 5 / 5 (speed / reach / power). Written into L4's table and S21.
+  - **Next:** L4 for what's left (the stat bars' look, the 4% spread, `?stats=`), or fold those into S21 / S22 with their defaults.
