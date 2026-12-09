@@ -114,11 +114,23 @@ export function makePlayer(x, z) {
 }
 
 /**
+ * The share of the arcade's lift a shot keeps at a power (whole-number percent of it). Below 5 it is the power's own
+ * share, so the height speed (lift ÷ power) is as at 5 (S21). Above 5 it is half the extra (S21b, the owner's call:
+ * "when you have more power, you hit the ball lower, so it's less likely to go out the back"): the harder hitter's ball
+ * leaves lower, its height speed (100 + pct) ÷ (2 × pct) of 5's: 95% at 7, 90% at 10. Lowering it for low power too
+ * sent their slower, higher shots out (measured: power 3 lost 18% of points out); lowering it more for high power
+ * (lift kept at the arcade's) sent more into the tin and made power too strong.
+ * @param {number} pct  statPct of the power stat
+ * @returns {number}  percent (may be a half, e.g. 102.5; the entry rounds)
+ */
+export const liftPct = pct => (pct > 100 ? (100 + pct) / 2 : pct);
+
+/**
  * The shot-table entry a contact plays: the arcade's, scaled by the hitter's power (S21: `pct` percent of its depth
- * power, sideways speed and lift, so the ball goes harder and further at the same height speed, as a bigger powerMult
- * and latMult would; whole numbers, rounded), except that a SOFT in the FRONT zone is capped to a short drop (DROP),
- * overheads apart. A capped drop is the arcade's row capped, whatever the power, so it is the same drop for everyone
- * (every FRONT SOFT row is above the caps, even at power 1's 80%).
+ * power and sideways speed, as a bigger powerMult and latMult would, and liftPct of its lift, so a harder hitter's ball
+ * also leaves a little lower; whole numbers, rounded), except that a SOFT in the FRONT zone is capped to a short drop
+ * (DROP), overheads apart. A capped drop is the arcade's row capped, whatever the power, so it is the same drop for
+ * everyone (every FRONT SOFT row is above the caps, even at power 1's 80%).
  * @param {'FRONT' | 'MID' | 'BACK'} zone
  * @param {'hard' | 'soft'} button
  * @param {number} index  contact type 0..11
@@ -127,7 +139,7 @@ export function makePlayer(x, z) {
  */
 export function shotFor(zone, button, index, pct = 100) {
   const a = shotEntry(SHOT_TABLES[zone][button][index]);
-  const e = pct === 100 ? a : { lift: Math.round(a.lift * pct / 100), side: Math.round(a.side * pct / 100),
+  const e = pct === 100 ? a : { lift: Math.round(a.lift * liftPct(pct) / 100), side: Math.round(a.side * pct / 100),
     power: Math.round(a.power * pct / 100) };
   if (zone !== 'FRONT' || button !== 'soft' || OVERHEAD.includes(index)) return e;
   return { lift: Math.min(a.lift, DROP.LIFT_MAX), side: a.side, power: Math.min(a.power, DROP.POWER_MAX) };
