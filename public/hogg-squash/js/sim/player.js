@@ -14,7 +14,10 @@
 // special contact that left the player down for 143–153 frames (shortened to 115 at CP-B). The art in A3 matches these constants.
 // SOFT from the front court is a short drop (CP-C): shotFor caps its power and lift (DROP). This departs from the
 // arcade's tables on purpose; SHOT_TABLES and the physics file stay as they are.
+// Character stats (S21, stats.js): each player's speed scales their run speed, reach their hit zones and power their
+// shots. At 5, 5, 5 nothing changes (the same integers and the same shares).
 import { FP, PLAYER, movePlayer, classifyContact, SHOT_TABLES, shotEntry, applyShot, aimFromTiming } from '../squash-physics.js';
+import { BASE_STATS, statPct } from './stats.js';
 
 export const SWING = {
   CONTACT: 7,          // frames from the press to the racket meeting the ball (the classifier's look-ahead)
@@ -53,6 +56,13 @@ export const DIVE_FLAG = 0x10;
 
 /** Where a player's feet may go, in game units: about a body's half-width from the side walls, and up to the glass. */
 export const PLAYER_LIMITS = { xMin: -134, xMax: 134, zMin: 12, zMax: 179 };
+
+/**
+ * A player's run speed (16.16) for their speed stat (S21): `pct` percent of the arcade's PLAYER.RUN_SPEED, a whole
+ * number for every stat (the run speed is 20 × 4096).
+ * @param {number} [pct]  statPct of the speed stat (100 = the arcade's)
+ */
+export const runSpeed = (pct = 100) => Math.round(PLAYER.RUN_SPEED * pct / 100);
 
 /**
  * Per-player actions for one sim step. hard/soft are true only on the step the button was pressed.
@@ -104,17 +114,23 @@ export function makePlayer(x, z) {
 }
 
 /**
- * The shot-table entry a contact plays: the arcade's, except that a SOFT in the FRONT zone is capped to a short drop
- * (DROP), overheads apart.
+ * The shot-table entry a contact plays: the arcade's, scaled by the hitter's power (S21: `pct` percent of its depth
+ * power, sideways speed and lift, so the ball goes harder and further at the same height speed, as a bigger powerMult
+ * and latMult would; whole numbers, rounded), except that a SOFT in the FRONT zone is capped to a short drop (DROP),
+ * overheads apart. A capped drop is the arcade's row capped, whatever the power, so it is the same drop for everyone
+ * (every FRONT SOFT row is above the caps, even at power 1's 80%).
  * @param {'FRONT' | 'MID' | 'BACK'} zone
  * @param {'hard' | 'soft'} button
  * @param {number} index  contact type 0..11
+ * @param {number} [pct]  the hitter's power as a percentage (statPct; 100 = the arcade's entry)
  * @returns {import('../squash-physics.js').ShotEntry}
  */
-export function shotFor(zone, button, index) {
-  const e = shotEntry(SHOT_TABLES[zone][button][index]);
+export function shotFor(zone, button, index, pct = 100) {
+  const a = shotEntry(SHOT_TABLES[zone][button][index]);
+  const e = pct === 100 ? a : { lift: Math.round(a.lift * pct / 100), side: Math.round(a.side * pct / 100),
+    power: Math.round(a.power * pct / 100) };
   if (zone !== 'FRONT' || button !== 'soft' || OVERHEAD.includes(index)) return e;
-  return { lift: Math.min(e.lift, DROP.LIFT_MAX), side: e.side, power: Math.min(e.power, DROP.POWER_MAX) };
+  return { lift: Math.min(a.lift, DROP.LIFT_MAX), side: a.side, power: Math.min(a.power, DROP.POWER_MAX) };
 }
 
 /**
@@ -280,9 +296,12 @@ export function swingPhase(pl) {
  * @param {number} frame  sim frame counter (the shot's random number)
  * @param {{ isP1: boolean, turnIsP1: boolean, mayStrike: boolean }} [turn]  whose turn it is (the classifier's
  *   special flag needs it). A press while mayStrike is false is a miss, like a press with the ball out of reach.
+ * @param {import('./stats.js').Stats} [stats]  the player's character's stats (S21; default 5, 5, 5: as before):
+ *   speed scales the run speed, reach every hit zone (on top of a CPU's cpuReach), power the shot (shotFor)
  * @returns {SwingEvent | null}
  */
-export function stepPlayer(pl, act, ball, p, frame, turn = { isP1: true, turnIsP1: true, mayStrike: true }) {
+export function stepPlayer(pl, act, ball, p, frame, turn = { isP1: true, turnIsP1: true, mayStrike: true },
+  stats = BASE_STATS) {
   /** @type {SwingEvent | null} */
   let event = null;
   const s = pl.swing;
@@ -293,7 +312,7 @@ export function stepPlayer(pl, act, ball, p, frame, turn = { isP1: true, turnIsP
       const c = s.contact;
       const timed = aimFromTiming(ball.z, pl.z);
       const aim = s.cramped ? crampedAim(timed, frame) : timed;
-      const e = shotFor(c.zone, s.button, c.index);
+      const e = shotFor(c.zone, s.button, c.index, statPct(stats.power));
       // power sets the depth pace; the height speed is lift ÷ power, so lift is cut by the same share to keep it
       const entry = s.cramped ? { ...e, lift: Math.round(e.lift * CRAMP.POWER), power: Math.round(e.power * CRAMP.POWER) } : e;
       applyShot(ball, entry, aim, { z: pl.z, flags1b: c.flags, isCpu: !!(pl.flags1b & 0x40) }, frame, p);
@@ -305,8 +324,9 @@ export function stepPlayer(pl, act, ball, p, frame, turn = { isP1: true, turnIsP
     const button = act.hard ? 'hard' : 'soft';
     const opts = { isP1: turn.isP1, turnIsP1: turn.turnIsP1 };
     const c0 = classifyContact(ball, pl, p, opts);
-    // a human's reach (S12b, by direction since S12c), and a CPU's as its share of that
-    const r = toReach(p.humanReach), k = pl.flags1b & 0x40 ? p.cpuReach : 1;
+    // a human's reach (S12b, by direction since S12c), and a CPU's as its share of that; both scaled by the reach
+    // stat (S21: × 1 exactly at 5, so a 5 is as before)
+    const r = toReach(p.humanReach), k = (pl.flags1b & 0x40 ? p.cpuReach : 1) * (statPct(stats.reach) / 100);
     const share = { front: r.front * k, behind: r.behind * k, fore: r.fore * k, back: r.back * k, even: r.even, oval: r.oval,
                     dive: (r.dive ?? 0) * k };
     const c = share.even || share.oval || share.dive || [share.front, share.behind, share.fore, share.back].some(v => v !== 1)
@@ -320,7 +340,7 @@ export function stepPlayer(pl, act, ball, p, frame, turn = { isP1: true, turnIsP
   }
 
   const sw = pl.swing;
-  movePlayer(pl, act, sw ? timing(sw.kind).MOVE_SPEED : PLAYER.RUN_SPEED);
+  movePlayer(pl, act, sw ? timing(sw.kind).MOVE_SPEED : runSpeed(statPct(stats.speed)));
   const L = PLAYER_LIMITS;
   pl.x = Math.max(L.xMin * FP, Math.min(L.xMax * FP, pl.x));
   pl.z = Math.max(L.zMin * FP, Math.min(L.zMax * FP, pl.z));

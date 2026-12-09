@@ -1,17 +1,23 @@
 {
-  "note": "The roster (S15, S15b, A14, A18, A16; docs/art-style-guide.md, \"Characters\"). Each character: id, name, sheet (assets/<sheet>.png + .json), and optional: short (for the score panel's 62 px name slot and the result, when name doesn't fit), skin and hair recolours as [from, to] palette colours (skin everywhere, hair only on the head), kit as [from, to] palette colours (the P2 / CPU kit, in place of the standard swap). The game reads the order as listed; P1 starts on the first, P2 on the second.",
+  "note": "The roster (S15, S15b, A14, A18, A16; docs/art-style-guide.md, \"Characters\"). Each character: id, name, sheet (assets/<sheet>.png + .json), and optional: short (for the score panel's 62 px name slot and the result, when name doesn't fit), skin and hair recolours as [from, to] palette colours (skin everywhere, hair only on the head), kit as [from, to] palette colours (the P2 / CPU kit, in place of the standard swap), and stats (S21, docs/plan-v4.md): speed, reach and power, each a whole number from 1 to 10 (5 = as everyone played before, 5% a point; a missing one is 5). The game reads the order as listed; P1 starts on the first, P2 on the second.",
   "characters": [
     {
       "id": "alvarado", "name": "Mr. Alvarado", "sheet": "alvarado-100",
+      "stats": { "speed": 5, "reach": 3, "power": 7 },
       "kit": [["#960e1e", "#252429"], ["#d21a28", "#3a3940"], ["#f04842", "#5a5962"]]
     },
-    { "id": "canales", "name": "Mr. Canales", "sheet": "canales-100" },
+    {
+      "id": "canales", "name": "Mr. Canales", "sheet": "canales-100",
+      "stats": { "speed": 5, "reach": 5, "power": 5 }
+    },
     {
       "id": "sells", "name": "Mr. Sells", "short": "Sells", "sheet": "sells-100",
+      "stats": { "speed": 3, "reach": 7, "power": 5 },
       "kit": [["#960e1e", "#252429"], ["#d21a28", "#3a3940"], ["#f04842", "#5a5962"]]
     },
     {
       "id": "zain", "name": "Coach Zain", "short": "Zain", "sheet": "zain-100",
+      "stats": { "speed": 7, "reach": 5, "power": 3 },
       "kit": [["#26252a", "#e6e6ea"], ["#3b3a41", "#ffffff"], ["#dcdce0", "#252429"]]
     }
   ]

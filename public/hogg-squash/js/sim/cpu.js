@@ -23,8 +23,13 @@
 // Its skill comes from the world's params (difficulty.js): reaction delay, error step, shot sense, and (since S6b)
 // shot quality: timing error, aim jitter, how often it drops, and whether it volleys. It reads them again at the start
 // of each rally, so a level changed between rallies takes effect on the next one.
+// Its character's stats (S21, the world's `stats`) count on top of the level: the player moves at its speed and hits
+// with its reach and power (player.js), and the CPU plans with them too: it times its runs at its own speed (so a slow
+// one doesn't count on balls it can't get to), and stands SIDE_OFFSET scaled by its reach from the contact, so the ball
+// meets the same part of its (smaller or bigger) hit zone.
 import { FP, PLAYER, predict } from '../squash-physics.js';
-import { SWING, PLAYER_LIMITS } from './player.js';
+import { SWING, PLAYER_LIMITS, runSpeed } from './player.js';
+import { BASE_STATS, statPct } from './stats.js';
 import { SERVE_SPOT, serverArea, serveTarget } from './world.js';
 
 /** Tunables (game units and frames). The arcade's are marked; the rest are ours, for CP-C. */
@@ -61,9 +66,14 @@ export const CPU = {
   UP_Z: 100,
 };
 
-/** Run speeds, units per frame. */
-const RUN_X = PLAYER.RUN_SPEED * PLAYER.X_FACTOR / FP;     // 2.5
-const RUN_Z = PLAYER.RUN_SPEED * PLAYER.Z_FACTOR / FP;     // 1.25
+/**
+ * Run speeds across and in depth, units per frame, for a speed stat's percentage (S21): 2.5 and 1.25 at 100.
+ * @param {number} pct  statPct of the speed stat
+ */
+const runOf = pct => {
+  const s = runSpeed(pct);
+  return { x: s * PLAYER.X_FACTOR / FP, z: s * PLAYER.Z_FACTOR / FP };
+};
 
 /** @typedef {import('./world.js').World} World */
 /** @typedef {import('./player.js').Actions} Actions */
@@ -98,6 +108,8 @@ const RUN_Z = PLAYER.RUN_SPEED * PLAYER.Z_FACTOR / FP;     // 1.25
  * @property {number} aimJitter  how far off square it may stand (params.cpuAimJitter)
  * @property {number} softScale  scales its plain SOFT chances (params.cpuSoftScale)
  * @property {boolean} volley    it takes the earliest contact, volleys too (params.cpuVolley)
+ * @property {number} speed      its character's speed stat as a percentage (S21: statPct, 100 at 5)
+ * @property {number} reach      …and its reach stat
  * @property {CpuState} state
  * @property {number} delay      reaction frames left
  * @property {boolean} mine      it was the CPU's turn last step
@@ -136,19 +148,22 @@ export function cpuRandom(...ints) {
 export function makeCpu(w, side) {
   /** @type {Cpu} */
   const cpu = {
-    side, reaction: 0, errorStep: 0, sense: 0, timing: 0, aimJitter: 0, softScale: 1, volley: true,
+    side, reaction: 0, errorStep: 0, sense: 0, timing: 0, aimJitter: 0, softScale: 1, volley: true, speed: 100, reach: 100,
     state: 'wait', delay: 0, mine: false, rally: null, home: { x: CPU.T_X, z: CPU.T_Z }, plan: null, serve: null,
   };
-  readSkill(cpu, w.params);
+  readSkill(cpu, w);
   return cpu;
 }
 
 /**
- * The level's CPU skill, from the world's params.
+ * The level's CPU skill, from the world's params, and its character's speed and reach (S21).
  * @param {Cpu} cpu
- * @param {World['params']} p
+ * @param {World} w
  */
-function readSkill(cpu, p) {
+function readSkill(cpu, w) {
+  const p = w.params, st = w.stats?.[cpu.side] ?? BASE_STATS;
+  cpu.speed = statPct(st.speed);
+  cpu.reach = statPct(st.reach);
   cpu.reaction = p.cpuReaction;
   cpu.errorStep = p.cpuErrorStep;
   cpu.sense = p.cpuSense;
@@ -180,10 +195,10 @@ export function cpuActions(cpu, w) {
   if (!mine) {
     cpu.plan = null;
     cpu.state = me.swing ? 'swing' : 'recover';
-    return moveToward(me, cpu.home.x, cpu.home.z);
+    return moveToward(me, cpu.home.x, cpu.home.z, cpu.speed);
   }
   if (cpu.state === 'react') {
-    if (cpu.delay > 0) { cpu.delay--; return moveToward(me, cpu.home.x, cpu.home.z); }
+    if (cpu.delay > 0) { cpu.delay--; return moveToward(me, cpu.home.x, cpu.home.z, cpu.speed); }
     cpu.state = 'chase';
   }
   if (cpu.state === 'swing') {
@@ -193,12 +208,12 @@ export function cpuActions(cpu, w) {
   }
   if (!cpu.plan || cpu.plan.press < w.frame) cpu.plan = planContact(w, cpu.side);
   const plan = cpu.plan;
-  if (!plan) return moveToward(me, cpu.home.x, cpu.home.z);    // nothing playable (it will be down or out)
+  if (!plan) return moveToward(me, cpu.home.x, cpu.home.z, cpu.speed);    // nothing playable (it will be down or out)
   if (w.frame === plan.press) {
     cpu.state = 'swing';
     return { ...NONE, [plan.button]: true };
   }
-  return moveToward(me, plan.stand.x, plan.stand.z);
+  return moveToward(me, plan.stand.x, plan.stand.z, cpu.speed);
 }
 
 /**
@@ -207,7 +222,7 @@ export function cpuActions(cpu, w) {
  * @param {World} w
  */
 function newRally(cpu, w) {
-  readSkill(cpu, w.params);
+  readSkill(cpu, w);
   const n = w.matchNo * 1024 + w.match.scores[0] + w.match.scores[1];
   const e = cpu.errorStep;
   cpu.home = {
@@ -226,34 +241,39 @@ function newRally(cpu, w) {
  * @param {Player} me
  * @param {number} x  game units
  * @param {number} z
+ * @param {number} [speed]  its speed stat as a percentage (S21; a step is shorter for a slower runner)
  * @returns {Actions}
  */
-export function moveToward(me, x, z) {
-  const dx = x - me.x / FP, dz = z - me.z / FP;
-  return { ...NONE, left: dx < -RUN_X / 2, right: dx > RUN_X / 2, up: dz < -RUN_Z / 2, down: dz > RUN_Z / 2 };
+export function moveToward(me, x, z, speed = 100) {
+  const dx = x - me.x / FP, dz = z - me.z / FP, run = runOf(speed);
+  return { ...NONE, left: dx < -run.x / 2, right: dx > run.x / 2, up: dz < -run.z / 2, down: dz > run.z / 2 };
 }
 
 /**
  * Frames to run from one spot to another (both axes at once, each at its own speed), to within half a step.
  * @param {number} dx  game units
  * @param {number} dz
+ * @param {number} [speed]  the runner's speed stat as a percentage (S21)
  */
-export function runFrames(dx, dz) {
-  const fx = Math.max(0, Math.abs(dx) - RUN_X / 2) / RUN_X, fz = Math.max(0, Math.abs(dz) - RUN_Z / 2) / RUN_Z;
+export function runFrames(dx, dz, speed = 100) {
+  const run = runOf(speed);
+  const fx = Math.max(0, Math.abs(dx) - run.x / 2) / run.x, fz = Math.max(0, Math.abs(dz) - run.z / 2) / run.z;
   return Math.ceil(Math.max(fx, fz));
 }
 
 /**
- * Where to stand for a contact with the ball at (x, z): SIDE_OFFSET to its left, `aimDz` behind it, in the limits.
+ * Where to stand for a contact with the ball at (x, z): SIDE_OFFSET (scaled by its reach) to its left, `aimDz` behind
+ * it, in the limits.
  * @param {number} x
  * @param {number} z
  * @param {number} aimDz
+ * @param {number} [reach]  its reach stat as a percentage (S21)
  */
-function standFor(x, z, aimDz) {
+function standFor(x, z, aimDz, reach = 100) {
   const L = PLAYER_LIMITS;
   const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, v));
   return {
-    x: clamp(x - CPU.SIDE_OFFSET, Math.max(CPU.X_MIN, L.xMin), Math.min(CPU.X_MAX, L.xMax)),
+    x: clamp(x - CPU.SIDE_OFFSET * reach / 100, Math.max(CPU.X_MIN, L.xMin), Math.min(CPU.X_MAX, L.xMax)),
     z: clamp(z + aimDz, Math.max(CPU.Z_MIN, L.zMin), Math.min(CPU.Z_MAX, L.zMax)),
   };
 }
@@ -269,7 +289,8 @@ function standFor(x, z, aimDz) {
  * @returns {Plan | null}
  */
 export function planContact(w, side) {
-  const r = w.rally, me = w.players[side], P = w.params;
+  const r = w.rally, me = w.players[side], P = w.params, st = w.stats?.[side] ?? BASE_STATS;
+  const speed = statPct(st.speed), reach = statPct(st.reach);     // S21: its own run speed and reach
   const path = predict(w.ball, P);
   const aimDz = (2 * cpuRandom(w.seed, side, SALT.AIM, w.frame) - 1) * P.cpuAimJitter;
   let front = !r.needFront, frontAt = front ? 0 : Infinity, floors = r.bounces;
@@ -294,8 +315,8 @@ export function planContact(w, side) {
     // S6b Session log).
     if (ball.y <= 0 && floors >= 1) break;
     if (ball.y > CPU.CONTACT_Y_MAX) continue;
-    const stand = standFor(ball.x, ball.z, aimDz);
-    const late = Math.max(0, runFrames(stand.x - me.x / FP, stand.z - me.z / FP) - j);
+    const stand = standFor(ball.x, ball.z, aimDz, reach);
+    const late = Math.max(0, runFrames(stand.x - me.x / FP, stand.z - me.z / FP, speed) - j);
     const pick = { press: w.frame + j, contact: w.frame + i, ball, stand, late };
     if (!best || late < best.late) best = pick;
     if (P.cpuVolley > 0) { if (late === 0) break; continue; }
@@ -363,7 +384,7 @@ export function chooseServe(w, side) {
 function serveActions(cpu, w, me) {
   if (w.windup) return NONE;                   // pressed: the serve's wind-up plays out
   const s = cpu.serve ??= chooseServe(w, cpu.side);
-  const move = moveToward(me, s.x, s.z);
+  const move = moveToward(me, s.x, s.z, cpu.speed);
   if (move.left || move.right || move.up || move.down) return move;
   if (++s.waited < CPU.SERVE_WAIT) return NONE;
   return { ...NONE, [s.button]: true };

@@ -41,13 +41,15 @@
 // ?court=code|lines starts on that court view, ?logo=on shows the logo slot (LOGO in render/hud.js) for testing.
 // ?roster=<n> a test roster of n characters (copies of the real ones, S19) and ?drop=sells,zain one without those, for the
 // characters screens (a pick of a copy falls back to the real roster on the next normal visit).
+// ?stats=<id>:<speed>,<reach>,<power> tries a character's stats (S21; 1–10 each; several joined by ;), never saved.
 // The players are the animated sprites of the characters they picked (S15: assets/characters.json, the roster; each
 // character's sheet, e.g. zain-100.png + .json, loaded before the game starts, recoloured for its skin and hair if it has
 // recolours (none do since A16; the support stays for a later character), P2 / the CPU in the swapped kit, the
 // character's own swap if it has one, S15b; the champion screen plays its trophy pose if its sheet has one, S20).
 // A roster entry or sheet that breaks the contract is left out with a warning (roster.js).
-// The score panels, the wall and the result name each side by its character. Characters are looks only: the sim never
-// sees them. \ or ?boxes shows the placeholder boxes instead (debug); they're also the fallback if loading fails.
+// The score panels, the wall and the result name each side by its character. The sim never sees the characters, only
+// each side's stats (S21: speed, reach and power from the roster, for humans and the CPU alike; sim/stats.js).
+// \ or ?boxes shows the placeholder boxes instead (debug); they're also the fallback if loading fails.
 // The court, ball, effects, font, HUD pieces and title (A4, A5) load alongside; without them the code court and
 // shapes are drawn, with plain canvas text.
 import { startLoop, SIM_HZ } from './engine/loop.js';
@@ -62,6 +64,7 @@ import { browserStore, loadLayouts, saveLayouts, helpLines, seatLabel, TOUCH_HEL
 import { makeWorld, stepWorld } from './sim/world.js';
 import { makeCpu, cpuActions } from './sim/cpu.js';
 import { paramsFor, toLevel } from './sim/difficulty.js';
+import { BASE_STATS, parseStatsQuery } from './sim/stats.js';
 import { MATCH_LENGTHS } from './sim/match.js';
 import { loadTournament, saveTournament, clearTournament, playOut, entrantLabel } from './sim/tournament.js';
 import { useCamera } from './render/projection.js';
@@ -127,6 +130,9 @@ const REACH_TRY = (() => {
   const v = parts.filter(s => /^[\d.]+$/.test(s)).map(s => Math.min(1.25, Math.max(0.5, Number(s) || 1)));
   return v.length === 4 ? { front: v[0], behind: v[1], fore: v[2], back: v[3], even, oval, dive } : v[0];
 })();
+/** ?stats=<id>:s,r,p (S21): stats to try in place of the roster's, by character id. */
+const STATS_TRY = parseStatsQuery(query.getAll('stats'));
+for (const p of STATS_TRY.problems) console.warn(`Hogg Squash: ${p}`);
 /** ?mode, ?level or ?to: straight into that match, skipping the menus. */
 const SHORTCUT = query.has('mode') || query.has('level') || query.has('to');
 /** Steps that GAME shows on the wall before the result screen comes up (0.7 s). */
@@ -193,7 +199,7 @@ function newMatch(s) {
   matchSeed = tm ? tm.seed : s;
   const params = paramsFor(tm ? tm.level : set.level, two);
   if (REACH_TRY !== null) params.humanReach = REACH_TRY;
-  world = makeWorld({ target: tm ? tm.length : set.target, seed: matchSeed, params, cpu });
+  world = makeWorld({ target: tm ? tm.length : set.target, seed: matchSeed, params, cpu, stats: matchStats() });
   cpus = world.cpu.map((on, i) => (on ? makeCpu(world, /** @type {0 | 1} */ (i)) : null));
   effects = createEffects();
   matchSprites();
@@ -209,6 +215,15 @@ newMatch(nextSeed++);
 /** P1's and P2's characters (the settings' picks, else the roster's first two); empty without a roster. */
 function matchCharacters() {
   return roster.length ? pickIndices({ ...ui.settings, picks: matchPicks(ui) }, ui.roster).map(i => roster[i]) : [];
+}
+
+/**
+ * Each side's stats (S21): its character's (with ?stats= tried on them), 5, 5, 5 without a roster.
+ * @returns {[import('./sim/stats.js').Stats, import('./sim/stats.js').Stats]}
+ */
+function matchStats() {
+  const chars = matchCharacters();
+  return [chars[0]?.stats ?? BASE_STATS, chars[1]?.stats ?? BASE_STATS];
 }
 
 /** The match's sprites: each player's character in their kit (P1 red, P2 / CPU white), built now if not kept. */
@@ -671,6 +686,12 @@ try {
   const characters = testRoster(parsed.characters, Number(query.get('roster')) || 0,
     (query.get('drop') ?? '').split(',').filter(Boolean));
   for (const p of problems) console.warn(`Hogg Squash: left out of the roster: ${p}`);
+  for (const p of parsed.warnings) console.warn(`Hogg Squash: the roster's stats: ${p}`);
+  // ?stats=: tried in place of the roster's (a test roster's copies keep the stats of the one they copy)
+  for (const c of characters) c.stats = STATS_TRY.stats[c.id] ?? c.stats;
+  for (const id of Object.keys(STATS_TRY.stats)) {
+    if (!characters.some(c => c.id === id)) console.warn(`Hogg Squash: ?stats= names ${id}, who isn't in the roster`);
+  }
   const sheets = [...new Set(characters.map(c => c.sheet))].map(name => {
     const load = loadAssets({ json: { kind: 'json', url: `assets/${name}.json` }, image: { kind: 'image', url: `assets/${name}.png` } });
     sheetLoads.push(load.state);
@@ -689,8 +710,9 @@ try {
     return sh ? [{ ...c, sheetOf: sh.sheet, image: sh.image, atlases: [], previews: [], trophies: [] }] : [];
   });
   if (!roster.length) throw new Error('no character can be played');
-  setRoster(ui, roster.map(c => c.id));
+  setRoster(ui, roster.map(c => c.id), Object.fromEntries(roster.map(c => [c.id, c.stats])));
   matchSprites();
+  world.stats = matchStats();       // a match already started (the URL shortcuts) plays with its characters' stats
 } catch (e) {
   console.warn('Hogg Squash: the character sprites did not load, so the players are drawn as boxes.', e);
 }

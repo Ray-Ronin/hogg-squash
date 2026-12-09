@@ -19,6 +19,7 @@ import { makeWorld, stepWorld } from './world.js';
 import { makeCpu, cpuActions, cpuRandom } from './cpu.js';
 import { paramsFor, LEVELS, DEFAULT_LEVEL } from './difficulty.js';
 import { MATCH_LENGTHS } from './match.js';
+import { BASE_STATS } from './stats.js';
 
 /** The bracket sizes a tournament can have (a 32 saved before S18 still loads and plays to its end). */
 export const SIZES = [2, 4, 8, 16, 32];
@@ -38,6 +39,14 @@ export const TOURNAMENT_VERSION = 1;
 const MAX_FRAMES = 2_000_000;
 /** Random-number purposes. */
 const SALT = { DRAW: 101, MATCH: 102 };
+
+/**
+ * A character's stats by id (S21: the roster's, main.js; an id it doesn't know plays 5, 5, 5). The tournament keeps
+ * only ids, so skipping a match is told the stats, as a watched one is.
+ * @typedef {(id: string) => import('./stats.js').Stats} StatsOf
+ */
+/** @type {StatsOf} */
+const baseStatsOf = () => BASE_STATS;
 
 /** @typedef {'same' | 'rising'} LengthMode */
 /**
@@ -222,11 +231,21 @@ export function recordResult(t, winnerSide, scores, skipped = false) {
 }
 
 /**
+ * Each side's stats in a match (S21): its entrant's character's.
+ * @param {Tournament} t @param {MatchInfo} info @param {StatsOf} [statsOf]
+ * @returns {[import('./stats.js').Stats, import('./stats.js').Stats]}
+ */
+export function matchStats(t, info, statsOf = baseStatsOf) {
+  return [statsOf(t.setup.chars[info.sides[0]]), statsOf(t.setup.chars[info.sides[1]])];
+}
+
+/**
  * The world a match plays in (main.js builds the same one, with its own params when ?reach is tried).
  * @param {MatchInfo} info @param {ReturnType<typeof paramsFor>} [params]
+ * @param {[import('./stats.js').Stats, import('./stats.js').Stats]} [stats]  each side's (matchStats; default 5s)
  */
-export function matchWorld(info, params = paramsFor(info.level, !info.cpu[0] && !info.cpu[1])) {
-  return makeWorld({ target: info.length, seed: info.seed, params, cpu: info.cpu });
+export function matchWorld(info, params = paramsFor(info.level, !info.cpu[0] && !info.cpu[1]), stats = undefined) {
+  return makeWorld({ target: info.length, seed: info.seed, params, cpu: info.cpu, stats });
 }
 
 /**
@@ -246,12 +265,13 @@ export function playOut(w, cpus) {
 
 /**
  * Skip the next match (two bots): play it instantly with the real sim and record it.
- * @param {Tournament} t @returns {MatchInfo} the match that was skipped
+ * @param {Tournament} t @param {StatsOf} [statsOf]  the characters' stats (S21)
+ * @returns {MatchInfo} the match that was skipped
  */
-export function skipMatch(t) {
+export function skipMatch(t, statsOf = baseStatsOf) {
   const info = nextMatch(t);
   if (!info || info.mustPlay) throw new RangeError('only a match between two bots can be skipped');
-  const w = matchWorld(info);
+  const w = matchWorld(info, undefined, matchStats(t, info, statsOf));
   const m = playOut(w, [makeCpu(w, 0), makeCpu(w, 1)]);
   recordResult(t, /** @type {0 | 1} */ (m.winner), [m.scores[0], m.scores[1]], true);
   return info;
@@ -261,12 +281,13 @@ export function skipMatch(t) {
  * SKIP BOT MATCHES (A12): skip every bots' match in bracket order up to the next match with a human in it (or the
  * end: with every human out, S18b, that is the champion), each exactly as skipMatch does it (the real sim, its own seed), so the bracket is the same as skipping them
  * one by one.
- * @param {Tournament} t @returns {MatchInfo[]} the matches skipped, in order
+ * @param {Tournament} t @param {StatsOf} [statsOf]  the characters' stats (S21)
+ * @returns {MatchInfo[]} the matches skipped, in order
  */
-export function skipBotMatches(t) {
+export function skipBotMatches(t, statsOf = baseStatsOf) {
   /** @type {MatchInfo[]} */
   const done = [];
-  for (let m = nextMatch(t); m && !m.mustPlay; m = nextMatch(t)) done.push(skipMatch(t));
+  for (let m = nextMatch(t); m && !m.mustPlay; m = nextMatch(t)) done.push(skipMatch(t, statsOf));
   return done;
 }
 

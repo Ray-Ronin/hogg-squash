@@ -32,6 +32,7 @@ import { SETUP_SIZES, TOURNAMENT_DEFAULTS, makeTournament, nextMatch, recordResu
 import { ACTIONS, defaultLayouts, refusal, duplicateNote, keyLabel, resetLayouts, laptopPreset } from '../input/keymap.js';
 import { defaultSound, SOUND_LEVELS } from '../audio/audio.js';
 import { cardBelow } from './cards.js';
+import { BASE_STATS } from '../sim/stats.js';
 
 /**
  * @typedef {'title' | 'length' | 'level' | 'select' | 'assign' | 'match' | 'pause' | 'result' | 'options' | 'keytest' |
@@ -91,6 +92,8 @@ import { cardBelow } from './cards.js';
  * @property {import('../audio/audio.js').SoundSettings} sound  the Effects level (the options) and Sound on/off (the
  *   pause menu; the speaker button changes it too)
  * @property {string[]} roster   the characters' ids, in the roster's order (empty until loaded, or if it failed)
+ * @property {Record<string, import('../sim/stats.js').Stats>} stats  each character's stats by id (S21; one missing
+ *   plays 5, 5, 5): a skipped tournament match plays with them, as a watched one does
  * @property {{ at: number[], locked: boolean[], rolled: boolean[] }} pick  the characters screen: each side's
  *   character (an index into roster; roster.length is the "?" card), whether it's picked (in 1P the CPU's side is
  *   always picked), and whether the pick was rolled from "?" (undo goes back to it)
@@ -205,7 +208,7 @@ export function setTouch(ui, on) {
  */
 export function makeUi(settings = {}, screen = 'title', keys = defaultLayouts(), sound = defaultSound()) {
   return { screen, settings: { ...DEFAULT_SETTINGS, picks: [], ...settings }, sel: 0, inMatch: false, keys, listen: false,
-    note: '', touch: false, sound, roster: [], pick: { at: [0, 0], locked: [false, false], rolled: [false, false] },
+    note: '', touch: false, sound, roster: [], stats: {}, pick: { at: [0, 0], locked: [false, false], rolled: [false, false] },
     rand: Math.random,
     tour: { draft: { ...TOURNAMENT_DEFAULTS }, chars: [], t: null, match: null, watch: false, skipping: false, last: null } };
 }
@@ -238,11 +241,18 @@ export function matchPicks(ui) {
   return tm && t ? tm.sides.map(e => t.setup.chars[e]) : ui.settings.picks;
 }
 
-/** The roster has loaded: its characters' ids, in order (main.js). @param {Ui} ui @param {string[]} ids */
-export function setRoster(ui, ids) {
+/**
+ * The roster has loaded: its characters' ids, in order, and their stats (main.js).
+ * @param {Ui} ui @param {string[]} ids @param {Record<string, import('../sim/stats.js').Stats>} [stats]
+ */
+export function setRoster(ui, ids, stats = {}) {
   ui.roster = ids;
+  ui.stats = stats;
   replaceGone(ui);
 }
+
+/** A character's stats by id (S21): the roster's, else 5, 5, 5. @param {Ui} ui @returns {(id: string) => import('../sim/stats.js').Stats} */
+export const statsOf = ui => id => ui.stats[id] ?? BASE_STATS;
 
 /**
  * Each side's character as an index into the roster: the settings' picks, else P1 the first and P2 the second.
@@ -576,12 +586,12 @@ function bracket(ui, nav) {
   } else if (nav === 'back' || (isOk(nav) && item === 'QUIT TO TITLE')) go(ui, 'title', TOURNAMENT);
   else if (isOk(nav) && item === 'SEE THE CHAMPION') go(ui, 'champion');
   else if (isOk(nav) && item === 'SKIP') {
-    skipMatch(t);
+    skipMatch(t, statsOf(ui));
     toBracket(ui);
     ui.sel = Math.max(0, bracketItems(ui).indexOf('SKIP'));   // stay on SKIP while bots' matches follow
     return 'tsave';
   } else if (isOk(nav) && item === SKIP_BOTS) {
-    skipBotMatches(t);
+    skipBotMatches(t, statsOf(ui));
     toBracket(ui);                                         // on PLAY (or SEE THE CHAMPION)
     return 'tsave';
   } else if (isOk(nav)) {

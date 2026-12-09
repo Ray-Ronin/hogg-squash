@@ -5,8 +5,8 @@
 v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. **Special abilities come after**, as a second phase planned once the stats have been play-tested.
 
 **Stats**
-- [ ] **L4** Agree each character's stats *(you, planning only)* *(numbers agreed 2026-12-08; the bars' look and `?stats=` are left)*
-- [ ] **S21** Per-character stats in the game, for humans and the CPU
+- [x] **L4** Agree each character's stats *(you, planning only)* *(2026-12-08: the numbers; the bars and `?stats=` at their defaults)*
+- [x] **S21** Per-character stats in the game, for humans and the CPU *(2.21.0, 2026-12-08)*
 - [ ] **S22** Stat bars on the characters screens
 - [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats, version 2.22.0 (or a fix after it)
 
@@ -60,6 +60,8 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 
 **Also settle:** the stat bars' look (3 bars of 10 pips, or the number); whether the add-up-to-15 rule holds; whether `?stats=` should let the owner try values in the browser before they're fixed.
 
+**Settled (2026-12-08, the owner's call: the defaults):** **three stat bars of 10 pips** (S22), and **the `?stats=` dev hook is in** (S21). The add-up-to-15 rule holds for the four characters.
+
 **Starter prompt** (planning-only session)
 ```text
 Planning only: change no files except docs/plan-v4.md, docs/decisions.md and CLAUDE.md's status line.
@@ -72,7 +74,7 @@ Read docs/plan-v4.md (rules, decisions, L4). Interview me about each character's
 
 **Goal:** each character's speed, reach and power come from their roster entry, for humans and the CPU, in single matches and tournaments.
 
-**Agreed with the owner (2026-12-08, before L4):** Mr. Alvarado speed 5, reach 3, power 7; Coach Zain 7, 5, 3; Mr. Sells 3, 7, 5; Mr. Canales 5, 5, 5 (each adds up to 15; 5 = today, 5% a point: 3 = 90%, 7 = 110%). L4 settles the rest (the bars' look, `?stats=`).
+**Agreed with the owner (2026-12-08, before L4):** Mr. Alvarado speed 5, reach 3, power 7; Coach Zain 7, 5, 3; Mr. Sells 3, 7, 5; Mr. Canales 5, 5, 5 (each adds up to 15; 5 = today, 5% a point: 3 = 90%, 7 = 110%). L4 (the defaults): the `?stats=` dev hook is in.
 
 **In scope**
 - A `stats` object per character in `assets/characters.json` (`speed`, `reach`, `power`, whole numbers 1–10; missing = 5), parsed and checked in `js/render/roster.js` (out of range or not whole → warn and use 5).
@@ -95,9 +97,9 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S21). B
 
 ## S22: Stat bars on the characters screens
 
-**Goal:** each card on the characters screens (single match and tournament) shows the character's four stats, so a player can choose by them.
+**Goal:** each card on the characters screens (single match and tournament) shows the character's three stats, so a player can choose by them.
 
-**Agreed with the owner:** *(the bars' look, filled in by L4)*
+**Agreed with the owner (L4, 2026-12-08, the default):** three bars of 10 pips (filled up to the stat), labelled SPEED / REACH / POWER. S21 already puts each character's stats in `ui.stats` (by id) and on each roster entry's `stats`, with `?stats=` applied.
 
 **In scope**
 - Bars (or pips) under each card's name, in the small font, labelled SPEED / REACH / POWER (or as L4 agrees); read from the roster's `stats`.
@@ -144,3 +146,12 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **Next:** L4 (agree each character's stats).
 - 2026-12-08, the owner gave each character's stats (before L4): Mr. Alvarado 5 / 3 / 7, Coach Zain 7 / 5 / 3, Mr. Sells 3 / 7 / 5, Mr. Canales 5 / 5 / 5 (speed / reach / power). Written into L4's table and S21.
   - **Next:** L4 for what's left (the stat bars' look, `?stats=`), or fold those into S21 / S22 with their defaults.
+- 2026-12-08, **L4 ticked** with its defaults (the owner's call): three stat bars of 10 pips for S22, and the `?stats=` dev hook in S21.
+- 2026-12-08, **S21 built (2.21.0).** Each character's speed, reach and power come from `assets/characters.json` (`stats`; the agreed numbers), for humans and bots, in single matches and tournaments (a skipped match plays with them too, so it ends as a watched one would).
+  - **How each stat works** (`js/sim/stats.js`: a stat is a whole-number percentage, 5 → 100, 5% a point): **speed** scales the run speed (a 16.16 whole number at every stat; 3 runs 2.25 units a frame across, 7 runs 2.75); **reach** scales every hit zone's shares (front, behind, forehand, backhand and the dive's extra width; the CPU's `cpuReach` on top; the 2.4 m top limit stays); **power** scales the shot entry's depth power, sideways speed and lift together (whole numbers, rounded, as a cramped shot does), which is what a bigger `powerMult` and `latMult` would do (the height speed stays). The physics file is untouched.
+  - **Decided here:** a front-court SOFT drop is the same capped drop for everyone (the arcade's row is capped whatever the power), so power doesn't push drops past the short line; the serve is aimed as before for everyone.
+  - **The CPU** plays with its character's stats on top of its level and plans with them: it times its runs at its own speed (`runFrames`, `moveToward`) and stands `SIDE_OFFSET` × its reach from the contact.
+  - **`?stats=<id>:s,r,p`** (several joined by `;`) tries values in the browser, never saved; a bad part warns and is left out. A bad `stats` in the roster warns and that stat is 5.
+  - **Measured** (CPU against CPU, level 5, a few thousand rallies): 2 points of one stat (others at 5) wins about 42% (3) or 55–57% (7) of rallies against all 5s, with no more tins or outs from power. The four characters against each other: 46–56% at level 5, 48–57% at level 1; at level 9 Mr. Sells (the slowest) is the weakest, 40–43% against the others. For CP-L to judge in play.
+  - **Tests:** `test/stats.test.js` (all 5 = 2.20.0's matches hit for hit, recorded before the change; each stat moves only what it should; the slow CPU still rallies; skip = watch with stats) and two in `test/roster.test.js`. Checked in the browser: the stats reach the match from the characters screen (Mr. Sells ran 2.25 a frame, a Coach Zain bot 2.75), `?stats=` and its warning, 2.21.0 in the corner, no other console messages.
+  - **Next:** S22 (the stat bars).

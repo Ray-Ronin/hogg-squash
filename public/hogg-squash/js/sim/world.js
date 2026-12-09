@@ -15,7 +15,10 @@
 //    whose turn it is (canStrike) can make contact; anyone else's swing misses.
 // A slot the computer plays (makeWorld's `cpu`) gets its actions from cpu.js, like keys; here it only gets the arcade's
 // CPU flag on its player, and vs CPU the human serves first.
+// Each slot plays with its character's stats (S21, makeWorld's `stats`; stats.js): stepPlayer applies them. The sim
+// never sees the characters themselves, only these numbers.
 import { FP, makeBall, predict, SERVE } from '../squash-physics.js';
+import { BASE_STATS } from './stats.js';
 import { levelParams, DEFAULT_LEVEL } from './difficulty.js';
 import { serviceBox, LINES } from './court-rules.js';
 import { makeRally, canStrike, rallyStrike, stepBall } from './rally.js';
@@ -74,6 +77,7 @@ export const SERVE_AIM = {
 /** @typedef {import('./match.js').Match} Match */
 /** @typedef {import('./player.js').Player} Player */
 /** @typedef {import('./player.js').Actions} Actions */
+/** @typedef {import('./stats.js').Stats} Stats */
 /** @typedef {ReturnType<typeof makeBall>} Ball */
 /** @typedef {'serve' | 'rally' | 'point' | 'over'} Phase */
 
@@ -82,6 +86,7 @@ export const SERVE_AIM = {
  * @property {ReturnType<typeof defaultParams>} params  physics params
  * @property {number} seed       picks the first server (2P: random from the seed) and seeds the CPU's choices
  * @property {[boolean, boolean]} cpu  which slots the computer plays (their players carry CPU_FLAG)
+ * @property {[Stats, Stats]} stats  each slot's character stats (S21; 5, 5, 5 plays as before)
  * @property {number} matchNo    0 for the first match, +1 for each rematch
  * @property {number} frame      sim frame counter (also the shot RNG)
  * @property {Phase} phase
@@ -132,15 +137,17 @@ function matchServer(cpu, seed) {
 }
 
 /**
- * @param {{ target?: number, seed?: number, params?: ReturnType<typeof defaultParams>, cpu?: [boolean, boolean] }} [o]
- *   cpu: which slots the computer plays (default neither: 2P)
+ * @param {{ target?: number, seed?: number, params?: ReturnType<typeof defaultParams>, cpu?: [boolean, boolean],
+ *   stats?: [Stats, Stats] }} [o]
+ *   cpu: which slots the computer plays (default neither: 2P); stats: each slot's character stats (default 5, 5, 5)
  * @returns {World}
  */
-export function makeWorld({ target = 9, seed = 0, params = defaultParams(), cpu = [false, false] } = {}) {
+export function makeWorld({ target = 9, seed = 0, params = defaultParams(), cpu = [false, false],
+  stats = [BASE_STATS, BASE_STATS] } = {}) {
   const server = matchServer(cpu, seed);
   /** @type {World} */
   const w = {
-    params, seed, cpu: [cpu[0], cpu[1]], matchNo: 0, frame: 0, phase: 'serve', timer: 0,
+    params, seed, cpu: [cpu[0], cpu[1]], stats: [stats[0], stats[1]], matchNo: 0, frame: 0, phase: 'serve', timer: 0,
     match: makeMatch({ target, server }), rally: makeRally(server), ball: makeBall(),
     players: [makePlayer(0, 0), makePlayer(0, 0)], landing: null, serveTarget: null, windup: null, result: null,
     raised: false,
@@ -347,10 +354,10 @@ function stepServe(w, acts, events) {
     const pl = w.players[side];
     if (side === s) {
       stepPlayer(pl, wind ? STILL : { ...acts[side], hard: false, soft: false }, w.ball, w.params, w.frame,
-        turnOf(w, side));
+        turnOf(w, side), w.stats[side]);
       clampToBox(pl, w.match.box);
     } else {
-      const e = stepPlayer(pl, acts[side], w.ball, w.params, w.frame, turnOf(w, side));
+      const e = stepPlayer(pl, acts[side], w.ball, w.params, w.frame, turnOf(w, side), w.stats[side]);
       if (e) events.push({ ...e, side });
     }
   }
@@ -390,7 +397,7 @@ function launchServe(w, button, events) {
 /** @param {World} w @param {[Actions, Actions]} acts @param {WorldEvent[]} events */
 function stepRally(w, acts, events) {
   for (const side of /** @type {Side[]} */ ([0, 1])) {
-    const e = stepPlayer(w.players[side], acts[side], w.ball, w.params, w.frame, turnOf(w, side));
+    const e = stepPlayer(w.players[side], acts[side], w.ball, w.params, w.frame, turnOf(w, side), w.stats[side]);
     if (!e) continue;
     events.push({ ...e, side });
     if (e.type === 'hit' && rallyStrike(w.rally, side, w.ball)) w.landing = landingSpot(w.ball, w.params, true);

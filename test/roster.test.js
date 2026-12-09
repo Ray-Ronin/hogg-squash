@@ -328,3 +328,34 @@ test('S20: trophy is optional: every roster character has it (8 looping frames, 
   tagOf(outside).to = 999;
   assert.match(sheetProblems(outside)[0], /can't be read/);
 });
+
+test('S21: the agreed stats are in the roster (each adds up to 15), and every character reads with no warning', () => {
+  const { characters, warnings } = parseRoster(rosterJson);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(Object.fromEntries(characters.map(c => [c.id, c.stats])), {
+    alvarado: { speed: 5, reach: 3, power: 7 },
+    canales: { speed: 5, reach: 5, power: 5 },
+    sells: { speed: 3, reach: 7, power: 5 },
+    zain: { speed: 7, reach: 5, power: 3 },
+  });
+  for (const c of characters) assert.equal(c.stats.speed + c.stats.reach + c.stats.power, 15, c.id);
+});
+
+test('S21: a missing stat is 5; a bad one warns and is 5, and the character still plays', () => {
+  const { characters, problems, warnings } = parseRoster({ characters: [
+    { id: 'a', name: 'A', sheet: 'player-100' },
+    { id: 'b', name: 'B', sheet: 'player-100', stats: { speed: 9 } },
+    { id: 'c', name: 'C', sheet: 'player-100', stats: { speed: 0, reach: 7.5, power: 10 } },
+    { id: 'd', name: 'D', sheet: 'player-100', stats: 'fast' },
+  ] });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(characters.map(c => c.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(characters.map(c => c.stats), [
+    { speed: 5, reach: 5, power: 5 }, { speed: 9, reach: 5, power: 5 }, { speed: 5, reach: 5, power: 10 },
+    { speed: 5, reach: 5, power: 5 },
+  ]);
+  assert.equal(warnings.length, 3);
+  assert.match(warnings[0], /^c: speed 0 isn't a whole number from 1 to 10, so it is 5$/);
+  assert.match(warnings[1], /^c: reach 7.5 /);
+  assert.match(warnings[2], /^d: stats should be/);
+});

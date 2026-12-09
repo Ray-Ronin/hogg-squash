@@ -373,3 +373,15 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 ## After v3 (2026-12-08, CP-K)
 - **v3 is released as 2.20.0:** play-test 7 found nothing to fix.
 - **Next is character stats, then abilities** (the owner's calls, 2026-12-08): `docs/plan-v4.md`. Each character gets speed, reach and power, each from 1 to 10 (5 = today's value, 5% a point: 1 = 80%, 10 = 125%; no dive stat); the CPU uses its character's stats on top of its level; stat bars show on the characters screens. Abilities are planned after the stats are play-tested.
+
+## Character stats (2026-12-08, L4 and S21, the owner's calls)
+- **Each character has speed, reach and power, each a whole number from 1 to 10** (`stats` in `assets/characters.json`; missing = 5). 5 is how everyone played in 2.20.0, and each point is 5% of it (1 = 80%, 10 = 125%). Each character's three add up to 15, so no one is simply best: **Mr. Alvarado 5 / 3 / 7, Mr. Canales 5 / 5 / 5, Mr. Sells 3 / 7 / 5, Coach Zain 7 / 5 / 3** (speed / reach / power).
+- **L4's open choices took their defaults:** the stat bars (S22) are **three bars of 10 pips**, and the **`?stats=<id>:s,r,p`** dev hook is in.
+- **As built (S21, 2.21.0):** `js/sim/stats.js` turns a stat into a whole-number percentage (`statPct`); the world carries each slot's stats (`makeWorld`'s `stats`) and `stepPlayer` applies them. The sim sees only the numbers, never the characters.
+  - **Speed** scales the run speed (`runSpeed`: a whole 16.16 number at every stat), across and in depth. A swing still plants the player.
+  - **Reach** scales every hit zone's shares in `HUMAN_REACH` (front, behind, forehand, backhand, and the dive's extra width), with a CPU's `cpuReach` on top. The 2.4 m top limit (`REACH_TOP`) and the cramped band don't change.
+  - **Power** scales the shot entry's depth power, sideways speed and lift together (`shotFor`; whole numbers, rounded): the ball goes harder and further at the same height speed, as a bigger `powerMult` / `latMult` would, without touching the physics file. **A front-court SOFT drop is the same capped drop for everyone** (S21's call: the arcade's row is capped whatever the power, so power never pushes a drop past the short line). The serve is aimed as before.
+  - **The CPU** uses its character's stats on top of its level, and plans with them: it times its runs at its own speed and stands `SIDE_OFFSET` × its reach from the contact.
+  - **Tournaments:** a skipped bots' match plays with the characters' stats (`skipMatch(t, statsOf)`), so it ends as a watched one would.
+  - **A bad `stats` value** warns in the console and that stat is 5; the character still plays. `?stats=` is never saved, and a bad part of it warns and is left out.
+  - **Measured** (CPU against CPU, level 5): two points of one stat moves the share of rallies won by about 7–8 points either way (42% at 3, 55–57% at 7, against all 5s), with no more tins or outs from power. The four characters against each other win 46–56% of rallies at level 5; at level 9 Mr. Sells is the weakest (40–43%). For CP-L to judge in play.

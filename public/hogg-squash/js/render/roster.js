@@ -4,12 +4,13 @@
 // since A16, but a later one may, and test/roster.test.js keeps a test entry on them). A finalized character (S15b) has
 // a sheet of its own and may also have its own P2 / CPU kit swap (`kit`), a shorter name for tight places (`short`)
 // and, in its sheet, a front view for the select screen (the `front_ready` tag) and a pose holding the trophy for the
-// champion screen (the `trophy` tag, S20). Characters are looks only: the sim never sees
-// them. A sheet must keep player-100's contract (docs/art-style-guide.md §3: the same tags, frame counts and contact
+// champion screen (the `trophy` tag, S20). Since S21 each character also has stats (speed, reach and power, 1–10;
+// sim/stats.js): main.js hands the match's two to the sim, which sees only those numbers, never the characters. A sheet must keep player-100's contract (docs/art-style-guide.md §3: the same tags, frame counts and contact
 // frames, the feet slice and the racket slices), so any character's sheet can be swapped in; a character whose entry
 // or sheet breaks it is left out with a console warning, and the rest still play.
 // Node can import this file: only atlasOf, previewOf and trophyOf touch a canvas, and only when called.
 import { parseSheet, buildAtlas, KIT_SWAP } from './sprites.js';
+import { readStats } from '../sim/stats.js';
 
 /**
  * The sheet contract: every tag the game plays, its frame count and, for the swings, the contact frame (0-based within
@@ -47,6 +48,7 @@ export const OPTIONAL_TAGS = [FRONT_TAG, TROPHY_TAG];
  * @property {[string, string][]} skin  [from, to] colours, everywhere
  * @property {[string, string][]} hair  [from, to] colours, on the head only
  * @property {[string, string][] | null} kit  [from, to] colours of the P2 / CPU kit, in place of KIT_SWAP (null: KIT_SWAP)
+ * @property {import('../sim/stats.js').Stats} stats  speed, reach and power, 1–10 (S21; a missing or bad one is 5)
  */
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -142,16 +144,19 @@ export function testRoster(characters, count, drop = []) {
 }
 
 /**
- * Read characters.json: the characters that pass, and a line for each one left out.
+ * Read characters.json: the characters that pass, a line for each one left out, and a line for each stat that isn't
+ * a whole number from 1 to 10 (S21: that stat is 5 and the character still plays).
  * @param {any} json
- * @returns {{ characters: Character[], problems: string[] }}
+ * @returns {{ characters: Character[], problems: string[], warnings: string[] }}
  */
 export function parseRoster(json) {
   /** @type {Character[]} */
   const characters = [];
   const problems = [];
+  /** @type {string[]} */
+  const warnings = [];
   const list = json?.characters;
-  if (!Array.isArray(list)) return { characters, problems: ['characters.json has no "characters" list'] };
+  if (!Array.isArray(list)) return { characters, problems: ['characters.json has no "characters" list'], warnings };
   list.forEach((c, i) => {
     const out = [];
     const id = c?.id;
@@ -162,9 +167,13 @@ export function parseRoster(json) {
     if (typeof c?.sheet !== 'string' || !ID.test(c.sheet)) out.push('its sheet should be a file name like player-100');
     const skin = colourPairs(c?.skin, 'skin', out), hair = colourPairs(c?.hair, 'hair', out), kit = kitPairs(c?.kit, out);
     if (out.length) problems.push(`character ${i + 1} (${typeof id === 'string' ? id : '?'}): ${out.join('; ')}`);
-    else characters.push({ id, name: c.name, short: c.short ?? null, sheet: c.sheet, skin, hair, kit });
+    else {
+      const st = readStats(c.stats);
+      for (const w of st.problems) warnings.push(`${id}: ${w}`);
+      characters.push({ id, name: c.name, short: c.short ?? null, sheet: c.sheet, skin, hair, kit, stats: st.stats });
+    }
   });
-  return { characters, problems };
+  return { characters, problems, warnings };
 }
 
 /**
