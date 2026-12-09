@@ -19,8 +19,8 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 
 1. plan-v3's and plan-v2's rules still apply (one session per line, the Session log, tests and typecheck pass, ask before pushing).
 2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 2.22.0, a fix after either bumps the last number. Planning lines (L4, L5) don't change the version.
-3. **The sim stays deterministic.** Stats are whole numbers (percentages of today's values) read from `assets/characters.json`; no floats creep into `js/sim/`.
-4. **Today's values are the baseline.** A character at 100 on every stat plays exactly as everyone does in 2.20.0; a test proves it.
+3. **The sim stays deterministic.** Stats are whole numbers from 1 to 10 read from `assets/characters.json`; each point is a fixed whole-number percentage of today's value (see L4), so no floats creep into `js/sim/`.
+4. **5 is today's value.** A character with 5 in every stat plays exactly as everyone does in 2.20.0; a test proves it.
 
 **Suggested effort**
 
@@ -28,12 +28,13 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 |---|---|
 | `low` | L4, L5, CP-L planning: interviews and plan edits |
 | `medium` | S22: one screen, small drawing code |
-| `high` | S21: touches the sim's speed, reach, power and dive, and the CPU's use of them |
+| `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them |
 
 ## Decisions made while writing this plan (2026-12-08, the owner's calls)
 
 - **Stats first, abilities later.** Stats use the tunables the game already has; abilities need new rules and probably art, so they wait until the stats feel right.
-- **Noticeable differences:** about ±15–20% per stat, so each character plays clearly differently.
+- **Three stats, each from 1 to 10** (the owner's call, 2026-12-08, after the first draft): speed, reach and power. No dive stat; the dive stays as it is for everyone.
+- **Noticeable differences:** 1 to 10 spans about 84% to 120% of today's value, so each character plays clearly differently.
 - **The CPU uses them too:** a bot playing Mr. Sells has Mr. Sells's stats, on top of its difficulty level (stats multiply the level's values).
 - **Stat bars** under each card on the characters screens (single match and tournament).
 
@@ -43,22 +44,21 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 
 **Goal:** a number for each stat for each character, written into S21's "Agreed with the owner".
 
-**The stats** (each a percentage of today's value, 100 = as now):
+**The stats** (each from 1 to 10; 5 = as now, and each point is 4% of today's value: 1 = 84%, 5 = 100%, 10 = 120%):
 - **Speed:** run speed across and in depth (`PLAYER.RUN_SPEED`).
 - **Reach:** the size of the hit zones in every direction (scales `HUMAN_REACH`'s shares; the CPU's `cpuReach` still applies on top).
 - **Power:** how hard and far shots go (`powerMult` / `latMult`).
-- **Dive:** the dive's extra width and how fast they get up (`HUMAN_REACH.dive`, `DIVE.RECOVERY`).
 
-**Draft to react to** (each character's four stats sum to 400, so no one is simply best; the owner changes any of it):
+**Draft to react to** (each character's three stats add up to 15, so no one is simply best; the owner changes any of it):
 
-| | Speed | Reach | Power | Dive | Idea |
-|---|---|---|---|---|---|
-| Mr. Alvarado | 95 | 95 | 120 | 90 | Football coach: hits hardest, heavier on his feet |
-| Mr. Canales | 120 | 85 | 90 | 105 | Smallest: quickest, shortest reach |
-| Mr. Sells | 85 | 120 | 100 | 95 | Trombone: longest reach, slowest |
-| Coach Zain | 100 | 100 | 90 | 110 | The coach: all-round, best diver |
+| | Speed | Reach | Power | Idea |
+|---|---|---|---|---|
+| Mr. Alvarado | 4 | 4 | 7 | Football coach: hits hardest, heavier on his feet |
+| Mr. Canales | 8 | 3 | 4 | Smallest: quickest, shortest reach |
+| Mr. Sells | 3 | 8 | 4 | Trombone: longest reach, slowest |
+| Coach Zain | 5 | 5 | 5 | The coach: all-round, plays as everyone does today |
 
-**Also settle:** the stat bars' look (4 bars, 5 pips each, or a number); whether the draft's sum-to-400 rule holds; whether `?stats=` should let the owner try values in the browser before they're fixed.
+**Also settle:** the stat bars' look (3 bars of 10 pips, or the number); whether the add-up-to-15 rule holds; whether 4% a point is the right spread; whether `?stats=` should let the owner try values in the browser before they're fixed.
 
 **Starter prompt** (planning-only session)
 ```text
@@ -70,21 +70,21 @@ Read docs/plan-v4.md (rules, decisions, L4). Interview me about each character's
 
 ## S21: Per-character stats in the game
 
-**Goal:** each character's speed, reach, power and dive come from their roster entry, for humans and the CPU, in single matches and tournaments.
+**Goal:** each character's speed, reach and power come from their roster entry, for humans and the CPU, in single matches and tournaments.
 
 **Agreed with the owner:** *(filled in by L4)*
 
 **In scope**
-- A `stats` object per character in `assets/characters.json` (`speed`, `reach`, `power`, `dive`, whole percentages; missing = 100), parsed and checked in `js/render/roster.js` (out of range 50–150 → warn and use 100).
-- The match passes each player's stats into the sim; `js/sim/player.js`, `difficulty.js` and `cpu.js` apply them (the CPU's planning uses its own character's speed and reach, so it doesn't chase balls it can't reach).
-- A `?stats=<id>:s,r,p,d` dev hook to try values (if L4 wants it).
-- Tests: all 100 = 2.20.0's behaviour (same rally results on a fixed seed); each stat moves what it should and nothing else; the CPU with a slow character still plays sensibly; bad `stats` values warn.
+- A `stats` object per character in `assets/characters.json` (`speed`, `reach`, `power`, whole numbers 1–10; missing = 5), parsed and checked in `js/render/roster.js` (out of range or not whole → warn and use 5).
+- The match passes each player's stats into the sim; `js/sim/player.js`, `difficulty.js` and `cpu.js` apply them as percentages (5 → 100%, 4% a point) (the CPU's planning uses its own character's speed and reach, so it doesn't chase balls it can't reach).
+- A `?stats=<id>:s,r,p` dev hook to try values (if L4 wants it).
+- Tests: all 5 = 2.20.0's behaviour (same rally results on a fixed seed); each stat moves what it should and nothing else; the CPU with a slow character still plays sensibly; bad `stats` values warn.
 
 **Not in scope:** the stat bars (S22), new art, abilities.
 
 **Main files:** `assets/characters.json`, `js/render/roster.js`, `js/sim/player.js`, `js/sim/difficulty.js`, `js/sim/cpu.js`, `js/main.js`, `test/`, `docs/decisions.md`, `CLAUDE.md`.
 
-**Done when…** the agreed stats are in; `npm test` and `npm run typecheck` pass; in the browser each character plays visibly differently (a run across the court, a far stretch, a hard drive, a dive) as a human and as a bot; no console messages; 2.21.0 in the corner.
+**Done when…** the agreed stats are in; `npm test` and `npm run typecheck` pass; in the browser each character plays visibly differently (a run across the court, a far stretch, a hard drive) as a human and as a bot; no console messages; 2.21.0 in the corner.
 
 **Starter prompt** (suggested effort: high, it touches the sim and the CPU)
 ```text
@@ -100,7 +100,7 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S21). B
 **Agreed with the owner:** *(the bars' look, filled in by L4)*
 
 **In scope**
-- Bars (or pips) under each card's name, in the small font, labelled SPD / REACH / PWR / DIVE (or as L4 agrees); read from the roster's `stats`.
+- Bars (or pips) under each card's name, in the small font, labelled SPEED / REACH / POWER (or as L4 agrees); read from the roster's `stats`.
 - They fit both layouts (one row up to four characters, two rows past four; try `?roster=6`) and a phone screen; the "?" card shows none.
 - Tests in `test/screens.test.js` for the values drawn and the "?" card.
 
@@ -140,5 +140,5 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
 
 ## Session log
 
-- 2026-12-08, plan written after CP-K (v3 released as 2.20.0). The owner's calls: stats first and abilities later, noticeable differences (±15–20%), the CPU uses them, stat bars on the characters screens.
+- 2026-12-08, plan written after CP-K (v3 released as 2.20.0). The owner's calls: stats first and abilities later, three stats (speed, reach, power) from 1 to 10 with noticeable differences, the CPU uses them, stat bars on the characters screens.
   - **Next:** L4 (agree each character's stats).

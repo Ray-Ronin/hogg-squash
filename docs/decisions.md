@@ -372,4 +372,4 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 
 ## After v3 (2026-12-08, CP-K)
 - **v3 is released as 2.20.0:** play-test 7 found nothing to fix.
-- **Next is character stats, then abilities** (the owner's calls, 2026-12-08): `docs/plan-v4.md`. Each character gets speed, reach, power and dive as percentages of today's values, with noticeable differences (about ±15–20%); the CPU uses its character's stats on top of its level; stat bars show on the characters screens. Abilities are planned after the stats are play-tested.
+- **Next is character stats, then abilities** (the owner's calls, 2026-12-08): `docs/plan-v4.md`. Each character gets speed, reach and power, each from 1 to 10 (5 = today's value, 4% a point: 1 = 84%, 10 = 120%; no dive stat); the CPU uses its character's stats on top of its level; stat bars show on the characters screens. Abilities are planned after the stats are play-tested.
