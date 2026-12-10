@@ -551,7 +551,7 @@ function tourView() {
     name: id => byId(id)?.name ?? id, short: id => byId(id)?.short ?? null, t: stepCount,
     char: id => {
       const c = byId(id);
-      return c && { name: c.name, sheet: c.sheetOf, preview: (/** @type {number} */ kit) => previewOf(c, kit),
+      return c && { name: c.name, sheet: c.sheetOf, stats: c.stats, preview: (/** @type {number} */ kit) => previewOf(c, kit),
         trophy: (/** @type {number} */ kit) => trophyOf(c, kit) };
     },
   };
@@ -570,7 +570,7 @@ function render() {
   if (ui.screen === 'title') drawTitle(ctx, ui, padUsed && !audio.unlocked() && ui.sound.on && ui.sound.level > 0);
   else if (ui.screen === 'length' || ui.screen === 'level') drawSetup(ctx, ui);
   else if (ui.screen === 'select') {
-    drawSelect(ctx, ui, { t: stepCount, chars: roster.map(c => ({ name: c.name, sheet: c.sheetOf,
+    drawSelect(ctx, ui, { t: stepCount, chars: roster.map(c => ({ name: c.name, sheet: c.sheetOf, stats: c.stats,
       preview: (/** @type {number} */ kit) => previewOf(c, kit) })) });
   } else if (ui.screen === 'options') drawOptions(ctx, ui);
   else if (ui.screen === 'tmenu' || ui.screen === 'tconfirm') drawTourMenu(ctx, ui);

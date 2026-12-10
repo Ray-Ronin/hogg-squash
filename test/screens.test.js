@@ -474,7 +474,7 @@ test('S15: the characters screen\'s words are in the font and fit its panel', ()
   };
   for (const t of SELECT_TEXT.title) fits('large-red', t, 580);
   for (const l of [SELECT_TEXT.hint1, SELECT_TEXT.hint2, SELECT_TEXT.touchHint]) fits('small', l, 580);
-  fits('small-grey', SELECT_TEXT.same, 580);
+  fits('small-grey', SELECT_TEXT.stats, 580);
   fits('small-grey', '1 PLAYER VS CPU, LEVEL 9, FIRST TO 11', 580);
   for (const l of [...SELECT_TEXT.cpu, ...SELECT_TEXT.cpuTouch, SELECT_TEXT.choose]) fits('small-grey', l, 140);
   fits('small-red', SELECT_TEXT.picked, 140);
@@ -486,7 +486,7 @@ import { TMENU_ITEMS, TCONFIRM_ITEMS, TSETUP_ROWS, BRACKET_ITEMS, RESULT_TOUR_IT
   matchPicks, setTouch, setTournament, setupValues } from '../public/hogg-squash/js/ui/screens.js';
 import { TOUR_TEXT, whoLine, roundsLine, lengthsLine, nextLine, entrantLine, humanLine, recordLine, peopleLine, cardRules,
   bracketGeometry, cardPlayer, CARD_LAYOUT, setupLabel, SETUP_LAYOUT,
-  TSELECT_LAYOUT, BRACKET_LAYOUT, CHAMPION_LAYOUT } from '../public/hogg-squash/js/ui/tournament.js';
+  TSELECT_LAYOUT, BRACKET_LAYOUT, CHAMPION_LAYOUT, drawTourSelect, TOUR_PANEL } from '../public/hogg-squash/js/ui/tournament.js';
 import { tourLine } from '../public/hogg-squash/js/ui/result.js';
 import { nextMatch, champion, makeTournament, roundName, drawFixed, drawOrder } from '../public/hogg-squash/js/sim/tournament.js';
 
@@ -1110,14 +1110,15 @@ test('S19: up to five cards are one row exactly as S18b drew it; six or more are
   for (const count of [2, 3, 4, 5]) {
     for (let i = 0; i < count; i++) {
       const c = cardRect(i, count);
-      assert.deepEqual([c.x, c.top, c.w, c.h, c.feet, c.figure, c.row], [320 + (i - (count - 1) / 2) * 64, 92, 60, 104, 176, 72, 0]);
+      assert.deepEqual([c.x, c.top, c.w, c.h, c.feet, c.figure, c.row], [320 + (i - (count - 1) / 2) * 64, 80, 60, 117, 164, 72, 0]);
     }
   }
   const L = SELECT_LAYOUT;
   const fonts = parseFonts(JSON.parse(fs.readFileSync('public/hogg-squash/assets/font.json', 'utf8')));
   // what's drawn under the big figures (the widest name, the CPU's lines), which the second row sits beside
   const under = [['large-white', 'Coach Zain', L.FEET + 6], ['small-grey', SELECT_TEXT.cpuRows[1], L.FEET + 41],
-    ['small-grey', SELECT_TEXT.choose, L.FEET + 30], ['large-white', SELECT_TEXT.random, L.FEET + 6]]
+    ['small-grey', SELECT_TEXT.choose, L.FEET + 30], ['large-white', SELECT_TEXT.random, L.FEET + 6],
+    ...[0, 10, 20].map(dy => ['small-grey', 'SPEED' + ' '.repeat(18), L.FEET + L.STATS_DY + dy])]
     .map(([f, s, y]) => ({ half: measureWith(fonts, /** @type {any} */ (f), String(s)) / 2, y: Number(y) }));
   for (const chars of [4, 5, 6, 8, 9]) {
     const count = chars + 1, cards = Array.from({ length: count }, (_, i) => cardRect(i, count));
@@ -1129,7 +1130,7 @@ test('S19: up to five cards are one row exactly as S18b drew it; six or more are
     if (second.length) assert.equal(second[0].x + second[second.length - 1].x, 640, 'the second row centred');
     cards.forEach((a, i) => {
       assert.ok(a.left >= L.SIDES[0] + 50 && a.left + a.w <= L.SIDES[1] - 50, `${chars}: card ${i} clear of the big figures`);
-      assert.ok(a.top - 11 >= L.y + 30 + 9 && a.top + a.h <= L.y + L.h - 62 - 2, `${chars}: card ${i} between the title lines and the note`);
+      assert.ok(a.top - 11 >= L.y + 30 + 9 && a.top + a.h <= L.NOTE_Y - 2, `${chars}: card ${i} between the title lines and the note`);
       for (const u of under) {
         if (u.y + 9 > a.top - 11 && u.y < a.top + a.h)
           assert.ok(a.left + a.w < L.SIDES[1] - u.half && a.left > L.SIDES[0] + u.half, `${chars}: card ${i} clear of the lines under the figures`);
@@ -1158,7 +1159,7 @@ test('S19: the tap areas are the cards, and the real four draw as before', () =>
       const c = cardRect(h.sel, n + 1);
       assert.deepEqual([h.x, h.y, h.w, h.h], [c.left, c.top, c.w, c.h], `${n}: card ${h.sel}'s tap area`);
     });
-    if (n === 4) assert.deepEqual(cards.map(h => [h.x, h.y, h.w]), [162, 226, 290, 354, 418].map(x => [x, 92, 60]), 'where S18b drew them');
+    if (n === 4) assert.deepEqual(cards.map(h => [h.x, h.y, h.w]), [162, 226, 290, 354, 418].map(x => [x, 80, 60]), 'where S18b drew them (12 px higher since S23)');
     // a tap on the last character picks them (touch is P1's)
     const t = onSelect(n, 1, [0.5]);
     assert.equal(tap(t, n + 1), null, 'past the "?" card: nothing');
@@ -1346,4 +1347,101 @@ test('S20: a champion with the trophy pose holds it in the middle of the line, i
         `${f}: placed by the feet pivot on the line`);
     }
   }
+});
+
+// --- S23: the stat bars on the characters screens ---
+import { statPips, PIP_COLOURS, STAT_LABELS, BAR_SIZES } from '../public/hogg-squash/js/ui/statbars.js';
+
+/** A canvas that records its filled rectangles (with their colours) and its text, and draws nothing. */
+function recordingCtx() {
+  /** @type {{ x: number, y: number, w: number, h: number, c: string }[]} */
+  const rects = [];
+  const ctx = /** @type {any} */ ({ fillStyle: '', canvas: { width: 640, height: 360 },
+    fillRect(x, y, w, h) { rects.push({ x, y, w, h, c: String(this.fillStyle) }); }, drawImage() {}, save() {}, restore() {},
+    translate() {}, scale() {}, setTransform() {}, getImageData: () => ({ data: [] }) });
+  return { ctx, rects };
+}
+
+/** The filled pips per bar (speed, reach, power) among rects inside a box, counted by each pip's row. */
+function filledPips(rects, box, on = PIP_COLOURS.on) {
+  const pips = rects.filter(r => r.x >= box.x && r.x + r.w <= box.x + box.w && r.y >= box.y && r.y + r.h <= box.y + box.h
+    && (r.c === on || r.c === PIP_COLOURS.off) && r.w <= 4 && r.h <= 5);
+  const rows = [...new Set(pips.map(r => r.y))].sort((a, b) => a - b);
+  return rows.map(y => pips.filter(r => r.y === y && r.c === on).length);
+}
+
+test('S23: the pips are filled up to each stat, three bars of 10, centred and inside the room given', () => {
+  const st = { speed: 7, reach: 5, power: 3 };
+  for (const size of /** @type {const} */ (['small', 'big'])) {
+    const pips = statPips(st, 320, 100, size, 54);
+    assert.equal(pips.length, 30);
+    assert.deepEqual([0, 1, 2].map(i => pips.filter(p => p.stat === i && p.on).length), [7, 5, 3], `${size}: the values`);
+    assert.ok(pips.every(p => p.on === (p.k < [7, 5, 3][p.stat])), `${size}: filled from the left`);
+  }
+  const small = statPips(st, 320, 100, 'small', 54);
+  assert.ok(Math.min(...small.map(p => p.x)) >= 320 - 27 && Math.max(...small.map(p => p.x + p.w)) <= 320 + 27, 'small: inside a card');
+  assert.equal(Math.max(...small.map(p => p.y + p.h)) - 100, 11, 'small: 11 px tall');
+  // a narrow card (past ten cards) gets narrower pips that still fit
+  const narrow = statPips(st, 320, 100, 'small', 20);
+  assert.ok(narrow.every(p => p.w >= 1) && Math.max(...narrow.map(p => p.x + p.w)) - Math.min(...narrow.map(p => p.x)) <= 20);
+  // the big bars' words: in the font and in the room left of the pips
+  const fonts = parseFonts(JSON.parse(fs.readFileSync('public/hogg-squash/assets/font.json', 'utf8')));
+  for (const l of STAT_LABELS) assert.ok(measureWith(fonts, 'small-grey', l) <= BAR_SIZES.big.label, `${l} fits`);
+  // and every stat from 1 to 10
+  for (let v = 1; v <= 10; v++) assert.equal(statPips({ speed: v, reach: v, power: v }, 0, 0, 'small').filter(p => p.on).length, 3 * v);
+});
+
+test('S23: every card shows its character\'s stats under the name, one row and two; the "?" card none', () => {
+  const sheet = /** @type {any} */ ({ tags: { ready: { from: 0, to: 0, loop: true, ms: [100] } }, frameW: 150, frameH: 150, pivot: { x: 75, y: 140 } });
+  const preview = () => /** @type {any} */ ({ cells: [{ x: 0, y: 0 }], canvas: null });
+  const list = [{ speed: 5, reach: 3, power: 7 }, { speed: 5, reach: 5, power: 5 }, { speed: 3, reach: 7, power: 5 }, { speed: 7, reach: 5, power: 3 }];
+  for (const n of [4, 6, 9]) {
+    const ui = onSelect(n);
+    const chars = Array.from({ length: n }, (_, i) => ({ name: 'Coach Zain', sheet, preview, stats: list[i % 4] }));
+    const { ctx, rects } = recordingCtx();
+    clearHits();
+    drawSelect(ctx, ui, { chars, t: 0 });
+    for (let i = 0; i <= n; i++) {
+      const c = cardRect(i, n + 1), under = { x: c.left, y: c.feet + 17, w: c.w, h: c.top + c.h - c.feet - 17 };
+      const got = filledPips(rects, under);
+      if (i === n) assert.deepEqual(got, [], `${n}: the "?" card has no bars`);
+      else assert.deepEqual(got, [list[i % 4].speed, list[i % 4].reach, list[i % 4].power], `${n}: card ${i}'s bars`);
+    }
+    // each side's choice has the big bars under its figure: P1's in red, P2's in white
+    const side = (/** @type {number} */ s) => ({ x: SELECT_LAYOUT.SIDES[s] - 60, y: SELECT_LAYOUT.FEET + 50, w: 120, h: 40 });
+    const want = (/** @type {number} */ i) => { const st = list[i % 4]; return [st.speed, st.reach, st.power]; };
+    assert.deepEqual(filledPips(rects, side(0), PIP_COLOURS.red), want(ui.pick.at[0]), `${n}: P1's big bars`);
+    assert.deepEqual(filledPips(rects, side(1)), want(ui.pick.at[1]), `${n}: P2's big bars`);
+    // with "?" chosen, no big bars on that side
+    ui.pick.at[1] = n;
+    const r2 = recordingCtx();
+    drawSelect(r2.ctx, ui, { chars, t: 0 });
+    assert.deepEqual(filledPips(r2.rects, side(1)), [], `${n}: "?" chosen, no big bars`);
+  }
+  // a character without stats (none passed) draws no bars
+  const ui = onSelect(4), { ctx, rects } = recordingCtx();
+  drawSelect(ctx, ui, { chars: Array(4).fill({ name: 'Coach Zain', sheet, preview }), t: 0 });
+  assert.deepEqual(filledPips(rects, { x: 0, y: 0, w: 640, h: 360 }), []);
+  clearHits();
+});
+
+test('S23: the tournament\'s characters screen shows the selected character\'s bars between their label and figure', () => {
+  const sheet = /** @type {any} */ ({ tags: { ready: { from: 0, to: 0, loop: true, ms: [100] } }, frameW: 150, frameH: 150, pivot: { x: 75, y: 140 } });
+  const ui = makeUi();
+  ui.tour.draft.humans = 1;
+  ui.tour.chars = ['sells', 'zain'];
+  const stats = { sells: { speed: 3, reach: 7, power: 5 }, zain: { speed: 7, reach: 5, power: 3 } };
+  const view = { name: (/** @type {string} */ id) => id, t: 0,
+    char: (/** @type {string} */ id) => ({ name: id, sheet, preview: () => /** @type {any} */ ({ cells: [{ x: 0, y: 0 }], canvas: null }),
+      stats: /** @type {any} */ (stats)[id] }) };
+  const L = TSELECT_LAYOUT, box = { x: L.FIG_X - 60, y: L.STATS_Y, w: 120, h: 30 };
+  for (const [sel, colour, want] of /** @type {const} */ ([[0, PIP_COLOURS.red, [3, 7, 5]], [1, PIP_COLOURS.on, [7, 5, 3]]])) {
+    ui.sel = sel;
+    const { ctx, rects } = recordingCtx();
+    drawTourSelect(ctx, ui, view);
+    assert.deepEqual(filledPips(rects, box, colour), want, `slot ${sel}: its bars (a human's in red)`);
+  }
+  // between the slot label (y + 48, 9 px) and the figure's head (ART_HEIGHT above its feet)
+  assert.ok(L.STATS_Y >= TOUR_PANEL.y + 48 + 9 + 4 && L.STATS_Y + 29 <= L.FIG_FEET - 100 - 4);
+  clearHits();
 });

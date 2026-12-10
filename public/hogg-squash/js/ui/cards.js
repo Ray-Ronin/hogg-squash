@@ -7,13 +7,16 @@ import { nameLines } from '../render/roster.js';
 /**
  * The panel, each side's big figure (centre x, feet y) and its "?" panel's size, and the cards (spacing, feet y, size;
  * one centred row up to ROW_MAX cards, the "?" card last). With more there are two rows, their tops at TOPS2 (S19):
- * the same card size, 3 px between a row's bottom and the next row's P1 / P2 labels.
+ * the same card size, 3 px between a row's bottom and the next row's P1 / P2 labels. Since S23 a card is BARS px taller
+ * for its stat bars (statbars.js), their top BARS_DY under the feet, and the one row starts 12 px higher (its bottom
+ * above the big figures' names); the two rows start at 56 and 184, so the second ends above the note (NOTE_Y). Each
+ * side's big bars, with their words, start STATS_DY under the big figure's feet, under its lines.
  */
 export const SELECT_LAYOUT = {
   x: 16, y: 6, w: 608, h: 348,
   SIDES: [104, 536], FEET: 196, RANDOM_W: 64, RANDOM_H: 96,
-  CARD_STEP: 64, CARD_W: 60, CARD_TOP: 92, CARD_FEET: 176, CARD_H: 72,
-  ROW_MAX: 5, TOPS2: [60, 178],
+  CARD_STEP: 64, CARD_W: 60, CARD_TOP: 80, CARD_FEET: 164, CARD_H: 72,
+  ROW_MAX: 5, TOPS2: [56, 184], BARS: 13, BARS_DY: 18, NOTE_Y: 310, STATS_DY: 56,
 };
 
 /**
@@ -24,7 +27,7 @@ export const SELECT_LAYOUT = {
  * @returns {{ x: number, left: number, top: number, w: number, h: number, feet: number, figure: number, row: number }}
  */
 export function cardRect(i, count) {
-  const L = SELECT_LAYOUT, h = L.CARD_FEET + 20 - L.CARD_TOP;
+  const L = SELECT_LAYOUT, h = L.CARD_FEET + 20 + L.BARS - L.CARD_TOP;
   const cols = count <= L.ROW_MAX ? count : Math.max(L.ROW_MAX, Math.ceil(count / 2));
   const step = Math.min(L.CARD_STEP, Math.floor(L.CARD_STEP * L.ROW_MAX / cols));
   const w = step - (L.CARD_STEP - L.CARD_W), row = i < cols ? 0 : 1;

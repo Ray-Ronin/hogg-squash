@@ -23,6 +23,7 @@ import { drawTitleBack, MENU } from './title.js';
 import { TMENU_ITEMS, TCONFIRM_ITEMS, TSETUP_ROWS, MODE_LABELS, CHAMPION_ITEMS, TSELECT_START, TSELECT_NEXT,
   TSELECT_BOTS, RANDOM_CHAR, BRACKET_COL, bracketItems, setupValue, setupValues, tselectItems } from './screens.js';
 import { drawRandomPanel, SELECT_TEXT } from './select.js';
+import { drawStatBars } from './statbars.js';
 import { roundCount, roundNameOf, lengthsFor, entrantLabel, isHuman, playersOf, nextMatch, champion, humanRecord }
   from '../sim/tournament.js';
 
@@ -162,9 +163,13 @@ export function drawTourSetup(ctx, ui) {
   hintLine(ctx, ui.touch ? TOUR_TEXT.setupTouch : TOUR_TEXT.setupHint);
 }
 
-/** The characters screen's list: the columns' x, the first row's top, the row step, rows per column; the figure. */
+/**
+ * The characters screen's list: the columns' x, the first row's top, the row step, rows per column; the figure; and
+ * (S23) the top of the selected character's stat bars, between its slot label and its figure (under the figure,
+ * RANDOM BOTS and START leave no room).
+ */
 export const TSELECT_LAYOUT = { COLS: [40, 200], TOP: 54, ROW: 11, PER_COL: 16, LABEL_W: 40, COL_W: 152,
-  FIG_X: 500, FIG_FEET: 214, START_Y: 290, ITEM_ROW: 22 };
+  FIG_X: 500, FIG_FEET: 214, START_Y: 290, ITEM_ROW: 22, STATS_Y: 67 };
 
 /** An entrant as listed: "P1 Ronin", "BOT 3 Coach Zain". @param {import('../sim/tournament.js').TournamentSetup | { humans: number }} s @param {number} e @param {string} name */
 export const entrantLine = (s, e, name) => `${entrantLabel(/** @type {any} */ (s), e)} ${name}`;
@@ -191,6 +196,7 @@ export function drawTourSelect(ctx, ui, view) {
     drawText(ctx, human ? 'small-red' : 'small', entrantLabel(/** @type {any} */ (s), e), L.FIG_X, TOUR_PANEL.y + 48, 'center');
     if (id === RANDOM_CHAR) drawRandomPanel(ctx, L.FIG_X, L.FIG_FEET, 64, 96);
     else if (ch) {
+      if (ch.stats) drawStatBars(ctx, ch.stats, L.FIG_X, L.STATS_Y, 'big', { red: human });
       drawSprite(ctx, ch.sheet, ch.preview(human ? 0 : 1), { ...createAnimator(), tag: previewTag(ch.sheet), t: view.t },
         L.FIG_X, L.FIG_FEET, ART_HEIGHT);
     }

@@ -292,7 +292,7 @@ Settled decisions. Newest at the bottom of each section. If something here confl
 
 ## Characters (2026-10-23)
 - **Several new bodies:** three new SpriteCook characters (four in all), each with every animation of `player-100`'s sheet. More can be added later, one art session each.
-- **Looks only:** everyone plays the same (no speed, reach or power differences).
+- **Looks only:** everyone plays the same (no speed, reach or power differences). *(Until S21, 2.21.0: each character now has their own speed, reach and power; see "Character stats".)*
 - **Every character wears the same two kits:** P1 Hogg red and black, P2 / CPU white and black (the existing kit swap), so a mirror match is allowed.
 - **Invented people only,** never real students or staff.
 - **Credits:** 488 on 2026-10-23; the plan needs about 1,000, so a top-up of about 500–600 is needed before the third character's art.
@@ -400,3 +400,8 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
   - **Tournaments:** a skipped bots' match plays with the characters' stats (`skipMatch(t, statsOf)`), so it ends as a watched one would.
   - **A bad `stats` value** warns in the console and that stat is 5; the character still plays. `?stats=` is never saved, and a bad part of it warns and is left out.
   - **Measured** (CPU against CPU, level 5): two points of one stat moves the share of rallies won by about 7–8 points either way (42% at 3, 55–57% at 7, against all 5s), with no more tins or outs from power. The four characters against each other win 46–56% of rallies at level 5; at level 9 Mr. Sells is the weakest (40–43%). For CP-L to judge in play.
+- **The stat bars (S23, 2.23.0)** (`js/ui/statbars.js`): three bars of 10 pips, filled up to the stat, in the order speed, reach, power.
+  - **On every card** of the 1P / 2P characters screen, small (4 px pips, 11 px for the three) under the name, **without words**: a 60 px card has no room for SPEED / REACH / POWER beside 10 pips (decided here). The cards are 13 px taller for them; the one row starts 12 px higher, so it still ends above the big figures' names, and the two rows (`?roster=`) start at 56 and 184. The **"?" card** has none.
+  - **Each side's choice** shows them big, with **SPEED / REACH / POWER** beside them, under its figure's lines (P1's filled in red, P2's or the CPU's in white); none while "?" is chosen.
+  - **The tournament's characters screen** has no cards: the selected slot's character shows the big bars between its label and its figure (a human's in red, a bot's in white), as RANDOM BOTS and START leave no room under it.
+  - The old note "Everyone plays the same: you only choose how you look" is now **"Each player has their own SPEED, REACH and POWER"**.
