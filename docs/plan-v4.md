@@ -7,7 +7,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 **Stats**
 - [x] **L4** Agree each character's stats *(you, planning only)* *(2026-12-08: the numbers; the bars and `?stats=` at their defaults)*
 - [x] **S21** Per-character stats in the game, for humans and the CPU *(2.21.0, 2026-12-08)*
-- [x] **S21b** More power hits the ball a little lower, so fewer shots fly out over the back glass *(2.21.1, 2026-12-09, the owner's request)*
+- [x] **S21b** More power hits the ball a little lower, so fewer shots fly out over the back glass *(2.21.1, 2026-12-09, the owner's request; tuned in 2.21.2)*
 - [ ] **S22** Stat bars on the characters screens
 - [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats, version 2.22.0 (or a fix after it)
 
@@ -161,4 +161,8 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **Tried and measured:** keeping the lift at the arcade's for high power (no glass outs at all, but tins rose from 5.2% to 8.0% of points for a level-9 power-7 bot and power got too strong: 59–63% of rallies won at power 7); lowering it more (tins 12–24%); and lowering low power's shots too, which sent their slower, higher shots out (power 3 lost 18% of points out at level 5). Half the extra was the best balance.
   - **Now:** a level-9 power-7 bot loses 0.6% of its points over the glass (was 2.4%) and power 10 1.1% (was 9.7%); at level 5, none. Tins rose a little (level 9, power 7: 5.2% → 7.2% of points; level 5: 1.7% → 1.9%), and power is a little stronger: a power-7 bot wins 57% of rallies against all 5s at level 5 (was 54%), 61% at level 9 (was 58%). The four characters against each other: 47–54% at level 5; at level 9 Mr. Alvarado now edges Coach Zain (53%, was 44%) and Mr. Sells is still the weakest (40–43%). For CP-L to judge in play.
   - **Tests:** the power test in `test/stats.test.js` now checks the lower height speed above 5 and the same one below it. Tests, typecheck and the page (2.21.1, no console messages) checked.
+  - **Next:** S22 (the stat bars).
+- 2026-12-09, **S21b tuned (2.21.2), the owner's request:** "barely more than the last percent lost over the glass", a little more even. The share of power's extra lift kept above 5 went from a half to **0.65** (`LIFT_SHARE` 13/20 in `js/sim/player.js`; measured 0.5, 0.6, 0.65, 0.7 and 0.75): a power-7 shot's height speed is now 97% of 5's (power 10: 93%).
+  - **Now** (CPU against CPU, about 2,500 points each): a level-9 power-7 bot loses **1.0%** of its points over the back glass (2.21.1: 0.6%; before S21b: 2.4%), and power 10 2.8% (9.7% before S21b); none at level 5. Tins: 6.7% at level 9 (2.21.1: 7.2%), 1.8% at level 5. A power-7 bot wins 58.7% of rallies against all 5s at level 9 (2.21.1: 60.9%; before S21b: 58.1%). The four characters against each other: 46–53% at level 5; at level 9 Mr. Alvarado and Coach Zain are about even (52% / 49%), and Mr. Sells is still the weakest (40–43%).
+  - Tests, typecheck and the page (2.21.2, no console messages) checked.
   - **Next:** S22 (the stat bars).

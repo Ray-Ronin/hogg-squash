@@ -141,15 +141,15 @@ test('power scales the shot (depth and sideways), so the ball goes harder; above
   assert.ok(-lo.vz < -mid.vz && -mid.vz < -hi.vz, `faster to the front wall: ${lo.vz} ${mid.vz} ${hi.vz}`);
   assert.ok(Math.abs(hi.vz / mid.vz - 1.1) < 0.03 && Math.abs(lo.vz / mid.vz - 0.9) < 0.03, 'about ±10%');
   assert.ok(Math.abs(lo.vy - mid.vy) <= 0x200, 'below 5: the same height speed');
-  assert.ok(Math.abs(hi.vy / mid.vy - 0.955) < 0.02, `above 5: lower, about 95% at 7 (${hi.vy} vs ${mid.vy})`);
-  assert.deepEqual([80, 90, 95, 100, 105, 110, 125].map(liftPct), [80, 90, 95, 100, 102.5, 105, 112.5]);
+  assert.ok(hi.vy < mid.vy && Math.abs(hi.vy / mid.vy - 0.968) < 0.015, `above 5: lower, about 97% at 7 (${hi.vy} vs ${mid.vy})`);
+  assert.deepEqual([80, 90, 95, 100, 105, 110, 125].map(liftPct), [80, 90, 95, 100, 103.25, 106.5, 116.25]);
   for (const pct of [105, 110, 125]) {
     const x = shotFor('MID', 'hard', 0, pct), b = shotFor('MID', 'hard', 0);
     assert.ok(x.lift / x.power < b.lift / b.power, `a harder hitter's shot is flatter at ${pct}%`);
   }
   // the entries: whole numbers, scaled; 100 is the arcade's
   const e = shotFor('MID', 'hard', 0, 110), a = shotFor('MID', 'hard', 0);
-  assert.deepEqual(e, { lift: Math.round(a.lift * 1.05), side: Math.round(a.side * 1.1), power: Math.round(a.power * 1.1) });
+  assert.deepEqual(e, { lift: Math.round(a.lift * 1.065), side: Math.round(a.side * 1.1), power: Math.round(a.power * 1.1) });
   const w = shotFor('MID', 'hard', 0, 90);
   assert.deepEqual(w, { lift: Math.round(a.lift * 0.9), side: Math.round(a.side * 0.9), power: Math.round(a.power * 0.9) });
   assert.ok([e.lift, e.side, e.power].every(Number.isInteger));

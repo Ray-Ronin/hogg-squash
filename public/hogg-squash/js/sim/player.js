@@ -115,15 +115,22 @@ export function makePlayer(x, z) {
 
 /**
  * The share of the arcade's lift a shot keeps at a power (whole-number percent of it). Below 5 it is the power's own
- * share, so the height speed (lift ÷ power) is as at 5 (S21). Above 5 it is half the extra (S21b, the owner's call:
- * "when you have more power, you hit the ball lower, so it's less likely to go out the back"): the harder hitter's ball
- * leaves lower, its height speed (100 + pct) ÷ (2 × pct) of 5's: 95% at 7, 90% at 10. Lowering it for low power too
- * sent their slower, higher shots out (measured: power 3 lost 18% of points out); lowering it more for high power
+ * share, so the height speed (lift ÷ power) is as at 5 (S21). Above 5 it is LIFT_SHARE of the extra (S21b, the
+ * owner's call: "when you have more power, you hit the ball lower, so it's less likely to go out the back"): the harder
+ * hitter's ball leaves lower, its height speed about 97% of 5's at power 7 and 93% at 10. Lowering it for low power
+ * too sent their slower, higher shots out (measured: power 3 lost 18% of points out); lowering it more for high power
  * (lift kept at the arcade's) sent more into the tin and made power too strong.
  * @param {number} pct  statPct of the power stat
- * @returns {number}  percent (may be a half, e.g. 102.5; the entry rounds)
+ * @returns {number}  percent (may have a fraction, e.g. 106.5; the entry rounds)
  */
-export const liftPct = pct => (pct > 100 ? (100 + pct) / 2 : pct);
+export const liftPct = pct => (pct > 100 ? 100 + (pct - 100) * LIFT_SHARE.NUM / LIFT_SHARE.DEN : pct);
+
+/**
+ * The share of power's extra lift a shot keeps above 5 (S21b): 13/20 = 0.65. The owner first had half (2.21.1: a
+ * level-9 power-7 bot lost 0.6% of its points over the back glass), then asked for "barely more" over the glass and a
+ * little more even (2.21.2): 0.65 gives 1.0%, and power back near where it was before S21b. Tunable.
+ */
+export const LIFT_SHARE = { NUM: 13, DEN: 20 };
 
 /**
  * The shot-table entry a contact plays: the arcade's, scaled by the hitter's power (S21: `pct` percent of its depth
