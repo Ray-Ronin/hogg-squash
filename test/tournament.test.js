@@ -79,7 +79,8 @@ test('the draw: fixed by the seed, every entrant once, different seeds differ', 
 
 test('a bad setup is refused', () => {
   assert.equal(setupProblem(setup()), '');
-  for (const bad of [{ size: 6 }, { humans: 0 }, { humans: 9 }, { length: 6 }, { level: 10 }, { mode: 'up' }, { chars: ['a'] }, { seed: 1.5 }]) {
+  for (const level of [1, 10, 11]) assert.equal(setupProblem({ ...setup(), level }), '', `level ${level} (1–11 since S22)`);
+  for (const bad of [{ size: 6 }, { humans: 0 }, { humans: 9 }, { length: 6 }, { level: 0 }, { level: 12 }, { mode: 'up' }, { chars: ['a'] }, { seed: 1.5 }]) {
     assert.notEqual(setupProblem({ ...setup(), ...bad }), '', JSON.stringify(bad));
     assert.throws(() => makeTournament(/** @type {any} */ ({ ...setup(), ...bad })));
   }
@@ -101,7 +102,7 @@ test('the match order: bracket order, a round at a time; sides, pace and who mus
       assert.equal(m.level, 3);
     } else {
       assert.deepEqual(m.sides, m.players, 'otherwise the upper slot is P1');
-      assert.equal(m.level, humans === 2 ? 5 : 3, 'two humans play level 5\'s pace');
+      assert.equal(m.level, humans === 2 ? 7 : 3, 'two humans play 2P\'s pace (level 7 since S22)');
       assert.deepEqual(m.cpu, [humans === 0, humans === 0]);
     }
     if (m.mustPlay) win(t, 0); else skipMatch(t);
@@ -355,7 +356,7 @@ test('all humans: every match must be played; 2 players: the final only', () => 
   const t = makeTournament(setup({ size: 4, humans: 4 }));
   for (let m = nextMatch(t); m; m = nextMatch(t)) {
     assert.equal(m.mustPlay, true);
-    assert.equal(m.level, 5);
+    assert.equal(m.level, 7, 'two humans play 2P\'s pace');
     win(t, 1);
   }
   const two = makeTournament(setup({ size: 2, humans: 1, mode: 'rising', length: 7 }));

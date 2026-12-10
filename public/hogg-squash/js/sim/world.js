@@ -19,7 +19,7 @@
 // never sees the characters themselves, only these numbers.
 import { FP, makeBall, predict, SERVE } from '../squash-physics.js';
 import { BASE_STATS } from './stats.js';
-import { levelParams, DEFAULT_LEVEL } from './difficulty.js';
+import { levelParams, VERSUS_LEVEL } from './difficulty.js';
 import { serviceBox, LINES } from './court-rules.js';
 import { makeRally, canStrike, rallyStrike, stepBall } from './rally.js';
 import { firstServer, makeMatch, scoreRally, winningScore } from './match.js';
@@ -115,9 +115,9 @@ export const SERVE_AIM = {
  * )} WorldEvent
  */
 
-/** The default params: level 5 (difficulty.js), whose pace is the arcade's Normal/skill 0, as played at CP-B. */
+/** The default params: VERSUS_LEVEL (7; level 5 before S22), whose pace is the arcade's Normal/skill 0, played at CP-B. */
 export function defaultParams() {
-  return levelParams(DEFAULT_LEVEL);
+  return levelParams(VERSUS_LEVEL);
 }
 
 /** The arcade's CPU bit in a player's flags: applyShot then never aims into a near side wall. */

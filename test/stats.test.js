@@ -30,13 +30,14 @@ function playSummary(level, seed, stats) {
   return { level, seed, scores: w.match.scores, frame: w.frame, hits, hash };
 }
 
-/** Recorded with 2.20.0 (before S21) on these seeds and levels. */
+/** Recorded with 2.20.0 (before S21) on these seeds and levels; S22 moved every level two up (2.20.0's levels 1, 5,
+ * 9 and 7 are now 3, 7, 11 and 9, their rows copied exactly), so this also proves the old rows are unchanged. */
 const V2_20_0 = [
-  { level: 1, seed: 11, scores: [4, 6], frame: 13358, hits: 114, hash: 1155123934 },
-  { level: 5, seed: 22, scores: [4, 6], frame: 14335, hits: 156, hash: 1870603580 },
-  { level: 5, seed: 12345, scores: [5, 1], frame: 8214, hits: 85, hash: 2236107868 },
-  { level: 9, seed: 33, scores: [5, 1], frame: 14644, hits: 262, hash: 2336854373 },
-  { level: 7, seed: -987654, scores: [5, 3], frame: 10258, hits: 138, hash: 581484284 },
+  { level: 3, seed: 11, scores: [4, 6], frame: 13358, hits: 114, hash: 1155123934 },
+  { level: 7, seed: 22, scores: [4, 6], frame: 14335, hits: 156, hash: 1870603580 },
+  { level: 7, seed: 12345, scores: [5, 1], frame: 8214, hits: 85, hash: 2236107868 },
+  { level: 11, seed: 33, scores: [5, 1], frame: 14644, hits: 262, hash: 2336854373 },
+  { level: 9, seed: -987654, scores: [5, 3], frame: 10258, hits: 138, hash: 581484284 },
 ];
 
 test('5 in every stat plays exactly as 2.20.0: the same matches, hit for hit, given or not', () => {
@@ -168,7 +169,7 @@ test('the CPU plans with its own speed and reach: run times at its speed, standi
   assert.ok(runFrames(100, 0, 90) > runFrames(100, 0) && runFrames(100, 0, 110) < runFrames(100, 0));
   assert.equal(runFrames(100, 40, 100), runFrames(100, 40));
   for (const v of [3, 5, 7]) {
-    const w = makeWorld({ seed: 4, params: paramsFor(5, false), cpu: [false, true], stats: [BASE_STATS, S(v, v, 5)] });
+    const w = makeWorld({ seed: 4, params: paramsFor(7, false), cpu: [false, true], stats: [BASE_STATS, S(v, v, 5)] });
     w.phase = 'rally';
     w.rally.turn = 1;
     w.rally.needFront = false;
@@ -182,7 +183,7 @@ test('the CPU plans with its own speed and reach: run times at its speed, standi
 test('a slow, short, soft CPU (1, 1, 1) still plays sensibly against a normal one: rallies, and some points won', () => {
   let won = 0, pts = 0, hits = 0;
   for (let i = 0; i < 12; i++) {
-    const w = makeWorld({ target: 5, seed: 100 + i, params: paramsFor(5, false), cpu: [true, true], stats: [S(1, 1, 1), BASE_STATS] });
+    const w = makeWorld({ target: 5, seed: 100 + i, params: paramsFor(7, false), cpu: [true, true], stats: [S(1, 1, 1), BASE_STATS] });
     const c = [makeCpu(w, 0), makeCpu(w, 1)];
     while (w.phase !== 'over') {
       for (const e of stepWorld(w, cpuActions(c[0], w), cpuActions(c[1], w))) {
@@ -199,7 +200,7 @@ test('the tournament: a skipped match plays with its characters\' stats, exactly
   const stats = { alvarado: S(5, 3, 7), sells: S(3, 7, 5), zain: S(7, 5, 3), canales: S(5, 5, 5) };
   const statsOf = id => stats[id];
   const make = () => {
-    const t = makeTournament({ size: 8, humans: 1, mode: 'same', length: 5, level: 5,
+    const t = makeTournament({ size: 8, humans: 1, mode: 'same', length: 5, level: 7,
       chars: ['alvarado', 'sells', 'zain', 'canales', 'sells', 'zain', 'alvarado', 'canales'], seed: 77 });
     if (nextMatch(t).mustPlay) recordResult(t, 0, [5, 0]);     // the human's match first: on to a bots' one
     return t;

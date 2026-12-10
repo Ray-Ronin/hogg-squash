@@ -17,7 +17,7 @@
 // Pure sim code: no DOM. Saving goes through a Store (localStorage, or null when the browser blocks it), as the keymap's.
 import { makeWorld, stepWorld } from './world.js';
 import { makeCpu, cpuActions, cpuRandom } from './cpu.js';
-import { paramsFor, LEVELS, DEFAULT_LEVEL } from './difficulty.js';
+import { paramsFor, LEVELS, DEFAULT_LEVEL, VERSUS_LEVEL } from './difficulty.js';
 import { MATCH_LENGTHS } from './match.js';
 import { BASE_STATS } from './stats.js';
 
@@ -55,7 +55,7 @@ const baseStatsOf = () => BASE_STATS;
  * @property {number} humans    1 … size: entrants 0 … humans − 1 are people
  * @property {LengthMode} mode
  * @property {number} length    Same: every match's length; Rising: the first round's
- * @property {number} level     1–9, every bot's (a match between two humans plays level 5's pace)
+ * @property {number} level     1–11, every bot's (a match between two humans plays VERSUS_LEVEL's pace)
  * @property {string[]} chars   each entrant's character id
  * @property {number} seed      the draw's and the skipped matches' seed (a 32-bit integer)
  */
@@ -81,7 +81,7 @@ const baseStatsOf = () => BASE_STATS;
  * @property {[number, number]} sides    who plays each world slot: P1 (red, P1's controls) then P2 / the CPU
  * @property {[boolean, boolean]} cpu    which slots a bot plays
  * @property {number} length       first to …
- * @property {number} level        the pace and the bots' level (level 5 for two humans)
+ * @property {number} level        the pace and the bots' level (VERSUS_LEVEL, 7, for two humans)
  * @property {boolean} mustPlay    a human is in it (else it can be watched or skipped)
  * @property {number} seed         the match's seed (a skipped or watched bots' match is the same every time)
  */
@@ -195,7 +195,7 @@ export function matchInfo(t, r, i) {
   return {
     round: r, index: i, name: roundNameOf(s.size, r), players: [a, b], sides, cpu,
     length: roundLength(s.mode, s.length, r, t.rounds.length),
-    level: cpu[0] || cpu[1] ? s.level : DEFAULT_LEVEL,
+    level: cpu[0] || cpu[1] ? s.level : VERSUS_LEVEL,
     mustPlay: ha || hb, seed: matchSeed(t, r, i),
   };
 }

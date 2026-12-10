@@ -18,6 +18,7 @@ import { PAUSE_HINT } from '../public/hogg-squash/js/ui/pause.js';
 import { RESULT_HINT, matchLine, resultLine } from '../public/hogg-squash/js/ui/result.js';
 import { parseFonts, glyphFor, measureWith, useFont } from '../public/hogg-squash/js/render/text.js';
 import { makeWorld } from '../public/hogg-squash/js/sim/world.js';
+import { LEVELS } from '../public/hogg-squash/js/sim/difficulty.js';
 
 /** Make moves in turn, returning each one's effect. @param {any} ui @param {string[]} navs */
 const run = (ui, navs) => navs.map(n => navigate(ui, /** @type {any} */ (n)));
@@ -241,7 +242,7 @@ test('the font has every character the screens draw, and the lines fit', () => {
   const w = makeWorld({ target: 11, cpu: [false, true] });
   w.match.scores = [9, 11];
   w.match.winner = 1;
-  const levels = [1, 2, 5, 6, 9].map(l => `Level ${l}: ${levelNote(l)}`);
+  const levels = LEVELS.map(l => `Level ${l}: ${levelNote(l)}`);
   /** [font, lines, the widest they may be] */
   const used = [
     ['large-red', [...TITLE_ITEMS, 'MATCH LENGTH', 'LEVEL', '5 7 9 11', '1 2 3 4 5 6 7 8 9', 'PAUSED'], 306],
@@ -262,6 +263,14 @@ test('the font has every character the screens draw, and the lines fit', () => {
       assert.ok(measureWith(fonts, font, line) <= max, `${font} "${line}" fits in ${max} px`);
     }
   }
+  // S22: the level screen's row of eleven, 10 px apart, with the bar's pad (6), a 4 px gap and the 8 px cursor at
+  // each end, stays in the title's 306 px menu area
+  const row = LEVELS.reduce((sum, l) => sum + measureWith(fonts, 'large-white', String(l)), 0) + 10 * (LEVELS.length - 1);
+  assert.ok(row + 2 * (6 + 4 + 8) <= 306, `the level row is ${row} px, ${row + 36} with its cursors`);
+  // the notes: the ends, the challenge level, the normal pace (2P's), and the rest by which side of it they are
+  assert.deepEqual(LEVELS.map(levelNote), ['the slowest game and the gentlest CPU', ...Array(5).fill('a slower game and an easier CPU'),
+    'the normal pace', 'a faster game and a sharper CPU', 'a faster game and a sharper CPU',
+    'an extra challenge: fast, with a sharp CPU', 'the fastest game and the toughest CPU']);
 });
 
 test('options and key test: every word in the font, and it fits', () => {

@@ -76,9 +76,10 @@ test('200 CPU-against-CPU rallies: deterministic, each ends with a valid reason,
 
 /**
  * A world in mid-rally: P1 (a still human) has just struck `ball`, and it's the CPU's (P2's) ball.
- * The CPU starts at (x, z) with no positioning error. Level 5 unless `params` says otherwise.
+ * The CPU starts at (x, z) with no positioning error. Level 7 (the CP-B pace; level 5 before S22) unless `params`
+ * says otherwise.
  */
-function fedRally(ball, seed, x = CPU.T_X, z = CPU.T_Z, params = levelParams(5)) {
+function fedRally(ball, seed, x = CPU.T_X, z = CPU.T_Z, params = levelParams(7)) {
   const w = makeWorld({ seed, cpu: [false, true], params });
   w.ball = ball;
   w.phase = 'rally';
@@ -121,9 +122,10 @@ test('fed balls: the CPU returns most of them, but not all', () => {
   assert.ok(share > 0.8 && share < 0.98, `returns most but not all (${returned}/${fed} = ${(share * 100).toFixed(1)}%)`);
 });
 
-// at level 9, which presses on the planned frame (no timing error) and volleys; the timing error is tested below
+// at level 11 (level 9 before S22), which presses on the planned frame (no timing error) and volleys; the timing
+// error is tested below
 test('a planned return: waits the reaction delay, runs to the side of the contact, presses SWING.CONTACT frames ahead', () => {
-  const { w, cpu } = fedRally(makeBall(), 5, CPU.T_X, CPU.T_Z, levelParams(9));
+  const { w, cpu } = fedRally(makeBall(), 5, CPU.T_X, CPU.T_Z, levelParams(11));
   w.ball = fedBall(-60, 20, 150, 'hard', 1, 4, 3, w);
   const start = w.frame;
   const states = [];
@@ -264,7 +266,7 @@ test('modes: vs CPU the human serves first (rematch too) and the CPU slot is fla
 });
 
 test('the timing error: up to ±params.cpuTiming frames off the planned press, fresh each shot, never in the past', () => {
-  for (const level of [1, 5, 9]) {
+  for (const level of [1, 3, 7, 11]) {
     const seen = new Set();
     for (let seed = 0; seed < 60; seed++) {
       const { w } = fedRally(makeBall(), seed, CPU.T_X, CPU.T_Z, levelParams(level));
@@ -280,15 +282,15 @@ test('the timing error: up to ±params.cpuTiming frames off the planned press, f
   }
 });
 
-test('after the bounce, without volleys (below level 6) the CPU waits for a comfortable height; with them it takes the earliest', () => {
+test('after the bounce, without volleys (below level 8) the CPU waits for a comfortable height; with them it takes the earliest', () => {
   // the planner looks past the bounce only once the ball has bounced (see planContact), so feed a deep drive and plan
-  // just after its first bounce, with the CPU waiting deep enough to reach it either way. Level 5's params, square (no
-  // aim jitter), with the volley column off (as at levels 1–5) and on (as at 6–9)
+  // just after its first bounce, with the CPU waiting deep enough to reach it either way. Level 7's params (level 5's
+  // before S22), square (no aim jitter), with the volley column off (as at levels 1–7) and on (as at 8–11)
   let later = 0, n = 0;
   for (const x of [-60, 0, 60]) for (const index of [0, 1, 2]) for (const aim of [2, 4, 6]) {
     const plans = {};
     for (const level of [5, 6]) {
-      const params = { ...levelParams(5), cpuAimJitter: 0, cpuVolley: level === 6 ? 1 : 0 };
+      const params = { ...levelParams(7), cpuAimJitter: 0, cpuVolley: level === 6 ? 1 : 0 };
       const { w } = fedRally(makeBall(), 7, 20, 150, params);
       w.ball = fedBall(x, 20, 150, 'hard', index, aim, 3, w);
       while (!w.rally.result && w.rally.bounces === 0) stepWorld(w, NO_KEYS, NO_KEYS);

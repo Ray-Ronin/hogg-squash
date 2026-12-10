@@ -28,8 +28,8 @@
 // Debug keys: ` toggles the debug overlay, ' steps the court view:
 // the painted court, the code court (with the code ball and effects), and the painted court with the code's lines
 // over it in cyan, for checking that they match.
-// URL options (debug shortcuts): ?mode=2p, ?level=1..9 or ?to=5|7|9|11 skips the menus and starts that match at once
-// (the others at their defaults: 1P, level 5, first to 9; 2P always plays at level 5's pace), ?seed=<n> seed for the
+// URL options (debug shortcuts): ?mode=2p, ?level=1..11 or ?to=5|7|9|11 skips the menus and starts that match at once
+// (the others at their defaults: 1P, level 5, first to 9; 2P always plays at level 7's pace), ?seed=<n> seed for the
 // 2P first server and the CPU's choices (default random),
 // ?h=<px> character height at the back, ?curve=true|half|old the true-scale, CP-B or S3 height curve (for comparing),
 // ?cam=zoom|old the S8b camera candidates the owner didn't pick, for comparison (the frozen camera is wide; old is S1's),

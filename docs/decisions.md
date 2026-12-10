@@ -141,6 +141,19 @@ Settled decisions. Newest at the bottom of each section. If something here confl
   - **Reach (2026-10-20, after S6b, the owner's call):** every CPU's hit zones (clean, stretch, dive, out of reach) are smaller than a human's, by 5% at level 1 down to 1% at level 9 ("all the bots have too much range"). A CPU's press is classified as if the ball 7 frames ahead were further from its feet by 1 ÷ reach, with the arcade's own classifier (`shrinkReach` in `js/sim/player.js`), so a ball on a band's edge drops to the next band out. The human's zones are the arcade's. At these sizes it is a small change (level 1 loses about 3 units of forehand reach); the reference player's share moved from 78 to 79% at level 1 and 43 to 45% at level 5. Bigger cuts are a one-column change.
   - **Changed from the CP-C proposal:** reaction 36, 30, 24, 18, 12, 8, 5, 3, 1 became 36, 31, 27, 23, 17, 14, 10, 6, 1, and the timing error 4, 3, 3, 2, 2, 1, 1, 0, 0 became 4, 4, 3, 3, 2, 2, 1, 1, 0. The proposal stepped the timing on the same levels as the pace columns (power and bounce change at levels 2, 4, 6 and 8), which made big jumps between some levels and small ones between others, and left level 5 slightly too strong.
   - **Measured** against a beginner-like reference player (`test/reference-player.js`: 15-frame reaction, runs to the landing marker, ±3 frames of timing, ±16 units of position; it wins 34% of points against the S6 level 1, close to the owner's 4–9): it wins **78, 71, 67, 54, 43, 29, 14, 10 and 5%** of points at levels 1–9 (1000 rallies each). The plan's targets were ≥ 60% at level 1, 35–55% at 5 and ≤ 20% at 9.
+- **Levels 1–11: easier bots, the hard ones kept on top (2026-12-10, L6 and S22, 2.22.0; the owner's calls: "I am even struggling to beat the higher level bots", and "I just want more that are challenging and keeping the simpler ones").** *The level numbers in the tables above are the ones before S22.*
+  - **Every row moved two levels up, copied exactly:** levels 3–11 are the levels 1–9 above, so **level 10 plays as the old level 8 and level 11 as the old level 9**, and the old level 5 (the CP-B pace) is now **level 7**. **Levels 1 and 2 are new rows** below the old level 1 (`LEVEL_TABLE` in `js/sim/difficulty.js`):
+
+    | Level | Speed | Gravity | Power | Bounce | Reaction | Error step | Sense | Timing | Aim jitter | SOFT scale | Volleys | Reach |
+    |---|---|---|---|---|---|---|---|---|---|---|---|---|
+    | 1 | 244 | 0x1CE0 | 15 | +1 | 44 | 28 | 0 | ±5 | 0 | 0.2 | no | 0.94 |
+    | 2 | 250 | 0x1D50 | 15 | +1 | 38 | 26 | 0 | ±4 | 0 | 0.25 | no | 0.945 |
+
+    Speed and gravity carry on down in the same steps (−6, −0x70 a level); power and bounce stay at the old level 1's (a lower power with a livelier bounce measured *harder*: the CPU got to the slower balls).
+  - **Measured** (`node test/measure-levels.js`): the reference beginner wins **93, 88, 84, 78, 68, 54, 39, 23, 11, 8, 5%** of points at levels 1–11 (S22's targets at 1–9: 90+, 86, 84, 77, 70, 57, 42, 22, 11, about the old level two below; before S22: 84, 78, 68, 54, 39, 23, 11, 8, 5 at 1–9).
+  - **The default level stays 5** (1P and the tournament's bots), now the old level 3. **2P versus plays `VERSUS_LEVEL`, 7** (the CP-B pace, exactly as before), and so do a world with no params and a tournament match between two humans. Volleys now start at level 8. A level is chosen from 1–11 everywhere (the level screen, the tournament's BOT LEVEL, `?level=`); a saved tournament keeps its level's number.
+  - **The level screen** draws the eleven numbers 10 px apart (14 before) so they fit the title's menu area. Notes: 1 "the slowest game and the gentlest CPU", 2–6 "a slower game and an easier CPU", 7 "the normal pace", 8–9 "a faster game and a sharper CPU", 10 "an extra challenge: fast, with a sharp CPU", 11 "the fastest game and the toughest CPU".
+  - Practice Mode's Expert challenges will use levels 10 and 11 (S25).
 
 ## Character (2026-10-18)
 - v1 character: an **adult player in red and black** (Hogg colours).
@@ -321,7 +334,7 @@ Replaces the plan's starting defaults (a five-round 1P ladder against the charac
 - **Match length: Same or Rising**, picked at the start.
   - **Same:** one length for every match, 5, 7, 9 or 11 (**default 11**).
   - **Rising:** you pick the first round's length (**default 5**) and it rises evenly so the **final is first to 11**: round r of R plays start + (11 − start) × r ÷ (R − 1), rounded to the nearest of 5, 7, 9, 11 (a tie goes up). From 5: 3 rounds 5, 9, 11; 4 rounds 5, 7, 9, 11; 5 rounds 5, 7, 9, 9, 11. A one-round tournament plays the starting length. Win by 2 as always.
-- **Difficulty: one level, 1–9, for every bot in the tournament** (default 5), picked at the start. It doesn't rise. A match with a bot in it plays that level's pace and CPU; two humans play level 5's pace, as 2P versus does.
+- **Difficulty: one level, 1–9, for every bot in the tournament** (default 5), picked at the start. It doesn't rise. A match with a bot in it plays that level's pace and CPU; two humans play level 5's pace, as 2P versus does. *(S22, 2026-12-10: levels 1–11, and two humans play level 7's pace, the same pace renumbered; see "CPU difficulty".)*
 - **Characters before the start:** after the setup, every slot gets its character. Each human picks their own, in turn; each bot gets a random one, and any bot's can be changed (the roll / pick of the select screen). Repeats are allowed (four characters fill 32 slots), so the bracket labels each slot so repeats can be told apart (a human as P1, P2 …, a bot by number).
 - **A fixed bracket, drawn at random** when the tournament starts and shown before the first match. Then it goes **match by match** in bracket order, a round at a time.
   - **A human's match has to be played.** A human against a bot is that human's 1P match (the human serves first, in red, with P1's controls); two humans play a 2P match (the first server random; the upper slot in red with P1's controls).
@@ -377,7 +390,7 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 
 ## Character stats (2026-12-08, L4 and S21, the owner's calls)
 - **Each character has speed, reach and power, each a whole number from 1 to 10** (`stats` in `assets/characters.json`; missing = 5). 5 is how everyone played in 2.20.0, and each point is 5% of it (1 = 80%, 10 = 125%). Each character's three add up to 15, so no one is simply best: **Mr. Alvarado 5 / 3 / 7, Mr. Canales 5 / 5 / 5, Mr. Sells 3 / 7 / 5, Coach Zain 7 / 5 / 3** (speed / reach / power).
-- **L4's open choices took their defaults:** the stat bars (S22) are **three bars of 10 pips**, and the **`?stats=<id>:s,r,p`** dev hook is in.
+- **L4's open choices took their defaults:** the stat bars (S23, numbered S22 when agreed) are **three bars of 10 pips**, and the **`?stats=<id>:s,r,p`** dev hook is in.
 - **As built (S21, 2.21.0):** `js/sim/stats.js` turns a stat into a whole-number percentage (`statPct`); the world carries each slot's stats (`makeWorld`'s `stats`) and `stepPlayer` applies them. The sim sees only the numbers, never the characters.
   - **Speed** scales the run speed (`runSpeed`: a whole 16.16 number at every stat), across and in depth. A swing still plants the player.
   - **Reach** scales every hit zone's shares in `HUMAN_REACH` (front, behind, forehand, backhand, and the dive's extra width), with a CPU's `cpuReach` on top. The 2.4 m top limit (`REACH_TOP`) and the cramped band don't change.

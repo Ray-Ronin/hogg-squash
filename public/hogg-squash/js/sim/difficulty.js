@@ -1,21 +1,28 @@
 // @ts-check
-// Difficulty levels 1–9: the game's pace (ball speed, gravity, shot power, bounce) and the CPU's skill.
+// Difficulty levels 1–11: the game's pace (ball speed, gravity, shot power, bounce) and the CPU's skill.
 // Pure sim code: no DOM.
 //
 // Built from the arcade's 20 difficulty rows (squash-game-logic.md §7), smoothed into one monotonic curve
-// (docs/plan.md, open question 1), then re-anchored at CP-B: level 5's pace is the pace played there (arcade
-// Normal/skill 0), level 9 is the arcade's hardest row (Hardest/skill 4), and levels 1–4 carry on below level 5 in the
-// same even steps. Level 1 is below anything in the arcade (power 15, bounce +1 are extrapolated).
-// 1P plays the chosen level's pace; 2P versus always plays level 5's (paramsFor).
+// (docs/plan.md, open question 1), then re-anchored at CP-B (numbered as before S22): level 5's pace is the pace
+// played there (arcade Normal/skill 0), level 9 is the arcade's hardest row (Hardest/skill 4), and levels 1–4 carry on
+// below level 5 in the same even steps. Level 1 is below anything in the arcade (power 15, bounce +1 are extrapolated).
+// 1P plays the chosen level's pace; 2P versus always plays VERSUS_LEVEL's (paramsFor).
 // The final table is recorded in docs/decisions.md ("CPU difficulty"). Tunables.
 // CP-C found the levels felt alike and level 1 too strong, so S6b slowed the low levels' reaction and added the
-// shot-quality columns (timing, aim jitter, SOFT scale, volleys): level 9 is the CPU as it was, level 1 a clumsy one.
+// shot-quality columns (timing, aim jitter, SOFT scale, volleys): level 9 was the CPU as it was, level 1 a clumsy one.
+// S22 (2.22.0; the owner's call: easier bots for newcomers, keeping the hard ones) moved every row two levels up:
+// levels 3–11 are the 2.21 levels 1–9 copied exactly (so 10 and 11 are the old 8 and 9, and the old level 5, the CP-B
+// pace 2P plays, is now level 7), and levels 1 and 2 are new rows below the old level 1: a slower game (speed and
+// gravity carry on down in the same steps; power and bounce stay at the old level 1's) and a slower, clumsier CPU.
 
 /** Levels, 1 = easiest. */
-export const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+export const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
-/** The default level, and the pace 2P versus plays at. */
+/** The default level (1P, and a tournament's bots). */
 export const DEFAULT_LEVEL = 5;
+
+/** The level whose pace 2P versus (and a tournament match between two humans) plays: the CP-B pace (level 5 until S22). */
+export const VERSUS_LEVEL = 7;
 
 /**
  * One column per setting, one entry per level (index 0 = level 1).
@@ -31,22 +38,23 @@ export const DEFAULT_LEVEL = 5;
  *  - cpuSoftScale: scales its plain SOFT chances (fewer drops at the low levels); the shot sense works on top
  *  - cpuVolley:    1 = it takes the earliest contact it can reach (volleys too); 0 = it lets the ball bounce and
  *                  takes it at a comfortable height when it can
- *  - cpuReach:     the CPU's hit zones (clean, stretch, dive) as a share of a human's: 5% smaller at level 1, 1% at
- *                  level 9 (player.js, shrinkReach)
+ *  - cpuReach:     the CPU's hit zones (clean, stretch, dive) as a share of a human's: 6% smaller at level 1, 1% at
+ *                  level 11 (player.js, shrinkReach)
+ * The first two entries are S22's new rows; the other nine are the 2.21 levels 1–9, unchanged.
  */
 export const LEVEL_TABLE = {
-  speed:        [256, 262, 268, 274, 280, 286, 292, 298, 304],
-  gravity:      [0x1dc0, 0x1e30, 0x1ea0, 0x1f10, 0x1f80, 0x1ff0, 0x2060, 0x20d0, 0x2140],
-  powerMult:    [15, 16, 16, 17, 17, 18, 18, 19, 19],
-  bounceOffset: [1, 0, 0, -1, -1, -2, -2, -3, -3],
-  cpuReaction:  [36, 31, 27, 23, 17, 14, 10, 6, 1],
-  cpuErrorStep: [24, 20, 16, 16, 12, 10, 6, 4, 2],
-  cpuSense:     [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1],
-  cpuTiming:    [4, 4, 3, 3, 2, 2, 1, 1, 0],
-  cpuAimJitter: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-  cpuSoftScale: [0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.85, 0.9, 1],
-  cpuVolley:    [0, 0, 0, 0, 0, 1, 1, 1, 1],
-  cpuReach:     [0.95, 0.955, 0.96, 0.965, 0.97, 0.975, 0.98, 0.985, 0.99],
+  speed:        [244, 250, 256, 262, 268, 274, 280, 286, 292, 298, 304],
+  gravity:      [0x1ce0, 0x1d50, 0x1dc0, 0x1e30, 0x1ea0, 0x1f10, 0x1f80, 0x1ff0, 0x2060, 0x20d0, 0x2140],
+  powerMult:    [15, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19],
+  bounceOffset: [1, 1, 1, 0, 0, -1, -1, -2, -2, -3, -3],
+  cpuReaction:  [44, 38, 36, 31, 27, 23, 17, 14, 10, 6, 1],
+  cpuErrorStep: [28, 26, 24, 20, 16, 16, 12, 10, 6, 4, 2],
+  cpuSense:     [0, 0, 0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1],
+  cpuTiming:    [5, 4, 4, 4, 3, 3, 2, 2, 1, 1, 0],
+  cpuAimJitter: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8],
+  cpuSoftScale: [0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.85, 0.9, 1],
+  cpuVolley:    [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+  cpuReach:     [0.94, 0.945, 0.95, 0.955, 0.96, 0.965, 0.97, 0.975, 0.98, 0.985, 0.99],
 };
 
 /**
@@ -81,7 +89,7 @@ export const LEVEL_TABLE = {
 export const HUMAN_REACH = { front: 0.9, behind: 0.7, fore: 0.75, back: 1.05, even: true, oval: 3, dive: 0.1 };
 
 /**
- * A level number from anything (a URL value, say): a whole number 1–9, else the default.
+ * A level number from anything (a URL value, say): a whole number 1–11, else the default.
  * @param {unknown} v
  * @returns {number}
  */
@@ -92,7 +100,7 @@ export function toLevel(v) {
 
 /**
  * The params for one level.
- * @param {number} level  1–9
+ * @param {number} level  1–11
  * @returns {LevelParams}
  */
 export function levelParams(level) {
@@ -108,11 +116,11 @@ export function levelParams(level) {
 
 /**
  * The params a match plays with: 1P uses the chosen level for both the pace and the CPU; 2P versus always plays at
- * level 5's pace, whatever level is chosen (it has no CPU, so the CPU columns don't matter).
+ * VERSUS_LEVEL's pace (the CP-B pace), whatever level is chosen (it has no CPU, so the CPU columns don't matter).
  * @param {number} level
  * @param {boolean} twoPlayer
  * @returns {LevelParams}
  */
 export function paramsFor(level, twoPlayer) {
-  return levelParams(twoPlayer ? DEFAULT_LEVEL : level);
+  return levelParams(twoPlayer ? VERSUS_LEVEL : level);
 }
