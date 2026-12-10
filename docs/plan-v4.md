@@ -8,16 +8,17 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 - [x] **L4** Agree each character's stats *(you, planning only)* *(2026-12-08: the numbers; the bars and `?stats=` at their defaults)*
 - [x] **S21** Per-character stats in the game, for humans and the CPU *(2.21.0, 2026-12-08)*
 - [x] **S21b** More power hits the ball a little lower, so fewer shots fly out over the back glass *(2.21.1, 2026-12-09, the owner's request; tuned in 2.21.2 and 2.21.3)*
-- [ ] **S22** Easier bots at levels 1–9, today's hardest kept as levels 10 and 11, and a FINAL CHALLENGE *(moved ahead of the stat bars, the owner's call, 2026-12-10)*
+- [ ] **S22** Easier bots at levels 1–9, with today's hardest kept as levels 10 and 11 *(moved ahead of the stat bars, the owner's call, 2026-12-10)*
 - [ ] **S23** Stat bars on the characters screens
 - [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats and the bot levels, version 2.23.0 (or a fix after it)
 
 **Newcomers** *(phase 2: the owner's call, 2026-12-09)*
 - [x] **L6** Agree how the game gets easier for newcomers *(you, planning only)* *(2026-12-10)*
-- [ ] **S24** PRACTICE MODE on the title: practice levels, a ball feeder and the white flash
-- [ ] **S25** FIND YOUR LEVEL: a game to 11 against a level-5 bot that places you on a practice level
-- [ ] **S26** Handicaps for 2 players (lower your stats, give a head start), also Practice Mode's difficulties
-- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase, version 2.26.0 (or a fix after it)
+- [ ] **S24** PRACTICE MODE on the title: a ball feeder, the white flash, and the Beginner and Improver challenges
+- [ ] **S25** Harder practice challenges (Advanced and Expert), up to today's level-9 bot, for players who are already decent
+- [ ] **S26** FIND YOUR LEVEL: a game to 11 against a level-5 bot that places you on a practice level and suggests what to practise
+- [ ] **S27** Handicaps for 2 players (lower your stats, give a head start), also Practice Mode's difficulties
+- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase, version 2.27.0 (or a fix after it)
 
 **Abilities** *(phase 3: written after the newcomers phase)*
 - [ ] **L5** Agree each character's ability *(you, planning only)*
@@ -27,7 +28,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 ## Rules for every session
 
 1. plan-v3's and plan-v2's rules still apply (one session per line, the Session log, tests and typecheck pass, ask before pushing).
-2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 (easier bots) 2.22.0, S23 (stat bars) 2.23.0, a fix after any bumps the last number; the newcomers sessions carry on: S24 2.24.0 to S26 2.26.0. Planning lines (L4, L5, L6) don't change the version.
+2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 (easier bots) 2.22.0, S23 (stat bars) 2.23.0, a fix after any bumps the last number; the newcomers sessions carry on: S24 2.24.0 to S27 2.27.0. Planning lines (L4, L5, L6) don't change the version.
 3. **The sim stays deterministic.** Stats are whole numbers from 1 to 10 read from `assets/characters.json`; each point is a fixed whole-number percentage of today's value (see L4), so no floats creep into `js/sim/`.
 4. **5 is today's value.** A character with 5 in every stat plays exactly as everyone does in 2.20.0; a test proves it.
 
@@ -36,8 +37,8 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 | Effort | Lines |
 |---|---|
 | `low` | L4, L5, L6, CP-L, CP-M planning: interviews and plan edits |
-| `medium` | S23: one screen, small drawing code; S25, S26: a match type, setup rows and a panel mark |
-| `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them; S22: retuning nine levels and adding three; S24: a new mode with a ball feeder |
+| `medium` | S23: one screen, small drawing code; S25: challenges on S24's framework; S26, S27: a match type, setup rows and a panel mark |
+| `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them; S22: retuning nine levels and adding two; S24: a new mode with a ball feeder |
 
 ## Decisions made while writing this plan (2026-12-08, the owner's calls)
 
@@ -113,16 +114,16 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S21). B
 
 **In scope**
 - **Levels 1–9 easier:** retune `LEVEL_TABLE` in `js/sim/difficulty.js` (reaction, timing, aim jitter, SOFT scale, volleys, `cpuReach`, ...), each level about two of today's levels easier. Measured with `node test/measure-levels.js` (the reference beginner, 1000 rallies a level): today 84, 77, 70, 57, 42, 22, 11, 7, 4% at levels 1–9; aim for about **90+, 86, 84, 77, 70, 57, 42, 22, 11%** (new level *n* ≈ today's *n − 2*; levels 1–2 go below today's level 1). Steps between levels stay about even.
-- **Harder levels on top:** **level 10** plays as today's level 8 and **level 11** as today's level 9 (their rows copied exactly), then **FINAL CHALLENGE**: today's level 9 bot, with you playing on **1 in every stat** (the owner's idea). Measure it with the reference player and a strong CPU in your place. If nobody can win a point it can be eased, but it should be the hardest thing in the game; the owner judges it at CP-L.
-- **Wherever a level is chosen** (the 1P level screen, the tournament setup's bot level, `?level=`): levels 1–11 and FINAL CHALLENGE (FINAL CHALLENGE in 1P only, not in tournaments, since it changes the human's stats). The level screen fits 12 choices (two rows or a smaller step if needed). The default stays level 5, which is now easier than before, which suits newcomers. A saved level keeps its number.
+- **Harder levels on top:** **level 10** plays as today's level 8 and **level 11** as today's level 9 (their rows copied exactly). Practice Mode's Expert challenges use them too (S25). *(A FINAL CHALLENGE with the human on 1 in every stat was planned and dropped the same day: the owner found it too hard.)*
+- **Wherever a level is chosen** (the 1P level screen, the tournament setup's bot level, `?level=`): levels 1–11. The level screen fits 11 choices (two rows or a smaller step if needed). The default stays level 5, which is now easier than before, which suits newcomers. A saved level keeps its number.
 - **2P versus** plays at `DEFAULT_LEVEL`'s pace (`world.js`, `paramsFor`): keep 2P exactly as today (today's level 5 row, now level 7), so 2P doesn't change. A test proves it.
-- Update decisions.md's difficulty section (levels 1–11, FINAL CHALLENGE, the new measured numbers) and the difficulty, screens and tournament tests.
+- Update decisions.md's difficulty section (levels 1–11, the new measured numbers) and the difficulty, screens and tournament tests.
 
 **Not in scope:** the physics file, the stats themselves, Practice Mode (S24).
 
-**Done when…** levels 1–9 measure near the targets, 10 and 11 play exactly as today's 8 and 9, FINAL CHALLENGE works in 1P, 2P plays as before; tests and typecheck pass; 2.22.0 in the corner.
+**Done when…** levels 1–9 measure near the targets, 10 and 11 play exactly as today's 8 and 9, 2P plays as before; tests and typecheck pass; 2.22.0 in the corner.
 
-**Starter prompt** (suggested effort: high, retuning nine levels and adding three)
+**Starter prompt** (suggested effort: high, retuning nine levels and adding two)
 ```text
 Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S22). Build S22 as written, version 2.22.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S22 and commit. Ask me before pushing.
 ```
@@ -154,7 +155,7 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S23). B
 ## CP-L: Play-test 8 and go-live *(you)*
 
 1. Play each character, 1P and 2P, computer and phone. Does each feel different? Is any one clearly best or worst?
-2. Play bots of each character at a few levels: do slow or short-reach bots still give a fair game? Are levels 1–9 easier as wanted, are 10, 11 and FINAL CHALLENGE hard enough, and is FINAL CHALLENGE winnable?
+2. Play bots of each character at a few levels: do slow or short-reach bots still give a fair game? Are levels 1–9 easier as wanted, and are 10 and 11 still hard enough?
 3. The stat bars: readable, and do they match how each one plays?
 4. Anything to fix becomes a small fix-up session (S23b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window.
 5. Then phase 2, the newcomers phase: S24 (agreed in L6).
@@ -173,40 +174,44 @@ If there's something to fix, add a fix-up session and don't tick CP-L. If not, t
 **Goal:** someone who has never played can pick up the game, understand what to do and win some points in their first few minutes.
 
 **Agreed with the owner (2026-12-10):**
-- **Easier bots** (S22, moved ahead of the stat bars): every level gets easier by about the same amount (the owner's call: "I am even struggling to beat the higher level bots and I would be one of the best at this game"). Level 9 ends up about where today's level 7 is; level 1 is easier than today's level 1. **Today's hardest stay on top** (the owner, 2026-12-10): levels 10 and 11 play as today's 8 and 9, then a FINAL CHALLENGE (today's level 9 with you on 1 in every stat).
+- **Easier bots** (S22, moved ahead of the stat bars): every level gets easier by about the same amount (the owner's call: "I am even struggling to beat the higher level bots and I would be one of the best at this game"). Level 9 ends up about where today's level 7 is; level 1 is easier than today's level 1. **Today's hardest stay on top** (the owner, 2026-12-10): levels 10 and 11 play as today's 8 and 9, and today's level 9 is also an Expert challenge in Practice Mode. (A final challenge with you on 1 in every stat was dropped: too hard.)
 - **Practice Mode:** a new item on the title, labelled **PRACTICE MODE**, with practice levels (each practises one skill) and **FIND YOUR LEVEL**. Make room on the title for a sixth item (tighter rows or a smaller font, or move the HOGG SQUASH lettering up). If it really doesn't fit, PRACTICE MODE goes inside 1 PLAYER, and TOURNAMENT moves inside 2 PLAYERS.
 - **The white flash, in Practice Mode only:** your character flashes white the whole time the ball is close enough to hit cleanly, so you learn where to stand and when to press.
-- **Practice levels** are different challenges for different skills: balls fed to you, the flash, a shorter reach, and so on (the draft list is under S24).
-- **FIND YOUR LEVEL** is a normal game to 11 against a level-5 bot with all-5 stats. How well you do puts you on a practice level.
+- **Practice levels** are different challenges for different skills: balls fed to you, the flash, a shorter reach, and so on. **Many challenges, for every standard** (the owner, 2026-12-10: there's a lot for beginners, but decent players "dont have a great way to practice the things they are bad at"): four practice levels, Beginner and Improver (S24), Advanced and Expert (S25), with drills for the hard parts (back corners, drops, length, tight drops, returns, long rallies) up to today's level-9 bot. The draft lists are under S24 and S25.
+- **FIND YOUR LEVEL** is a normal game to 11 against a level-5 bot with all-5 stats. How well you do puts you on a practice level, and it suggests a challenge for what you lost most points on (S26).
 - **No assists for humans in normal play:** a player who learns on an easier character would struggle when they switch to another one. Instead, **2 players get handicaps** to make it harder on *themselves*, chosen separately: lower your own stats, give the other player a head start, or both. Practice Mode uses the same handicaps as its difficulties.
 - **Not wanted:** a first-visit prompt (Practice Mode on the title is enough) and tips after a match (FIND YOUR LEVEL does that job).
 
 ---
 
-## S24: Practice Mode, its levels, the ball feeder and the white flash
+## S24: Practice Mode, the ball feeder, the white flash and the first challenges
 
-**Goal:** PRACTICE MODE on the title opens a list of practice levels; each practises one skill, with a goal to reach.
+**Goal:** PRACTICE MODE on the title opens a set of challenges, each practising one skill with a goal to reach, grouped into four practice levels: **Beginner, Improver, Advanced, Expert**. Practice Mode is for everyone: beginners learn the basics, and decent players practise the things they're bad at (the owner, 2026-12-10). S24 builds the mode and the Beginner and Improver challenges; S25 adds Advanced and Expert.
 
 **In scope**
 - **The title:** add PRACTICE MODE as a sixth item. First try six rows in the menu area (96 px: 16 px rows, a smaller font if needed). If that doesn't read well, move the HOGG SQUASH lettering up in `art/ui/title.aseprite` and re-export `assets/title.png` (show the owner a mockup first). If neither works: PRACTICE MODE inside 1 PLAYER and TOURNAMENT inside 2 PLAYERS (the owner's fallback).
-- **The Practice Mode screen:** FIND YOUR LEVEL (S25) at the top, then the practice levels; your character is picked as for 1 PLAYER. The level you've reached is saved in the browser; any level can be played.
-- **The white flash** (Practice Mode only): the player's sprite is drawn white (or flashes white) while the ball is in their clean reach. Drawing only, no change to the sim.
-- **A ball feeder:** a practice level with no opponent, where balls are fed to you (a CPU that only serves or feeds, or a ball launched from the front wall), so you can just practise hitting.
-- **Draft practice levels** (adjust while building; the owner reviews at CP-M):
+- **The Practice Mode screen:** FIND YOUR LEVEL (S26) at the top, then the four practice levels, each listing its challenges; your character is picked as for 1 PLAYER. Every challenge can be played at any time; a passed one gets a tick, saved in the browser, and your practice level is saved too.
+- **The white flash** (Practice Mode only, and only in challenges that use it): the player's sprite is drawn white (or flashes white) while the ball is in their clean reach. Drawing only, no change to the sim.
+- **A ball feeder:** challenges with no opponent, where balls are fed to you (a CPU that only feeds, or a ball launched from the front wall), aimed where the challenge needs (gently, to the corners, deep, short, fast).
+- **A challenge is data** (its name, opponent or feeder, flash on or off, any stat change, goal, and pass message), so S25 can add more without new screens.
+- **Beginner** (draft; the owner reviews at CP-M):
   1. *Run and hit*: balls fed gently, flash on; return 10.
   2. *HARD and SOFT*: fed balls; land HARD shots deep and SOFT shots short.
   3. *Serve*: serve into the box 5 times.
   4. *Angles*: hit early or late to send it across or down the wall.
-  5. *First rally*: an easy bot (level 1), flash on; win a game to 5.
+  5. *First rally*: a level-1 bot, flash on; win a game to 5.
   6. *Shorter reach*: fed balls with your reach lowered; return 10.
-  7. *No flash*: a level-3 bot with the flash off; win a game to 5.
-  8. *Full game*: a level-5 bot with all-5 stats; win a game to 11.
-- A pass shows a short message and opens the next level; a pause menu item quits back to the Practice Mode screen.
-- Tests for the menu, the saved level, the feeder and the flash's in-reach test.
+- **Improver** (draft):
+  1. *No flash*: a level-3 bot with the flash off; win a game to 5.
+  2. *Corners*: balls fed to all four corners; return 10 in a row.
+  3. *Volleys*: hit 8 balls before they bounce.
+  4. *Full game*: a level-5 bot with all-5 stats; win a game to 11.
+- A pass shows a short message; a pause menu item quits back to the Practice Mode screen.
+- Tests for the menu, the saved ticks and level, the feeder and the flash's in-reach test.
 
-**Not in scope:** FIND YOUR LEVEL's game (S25), handicaps (S26).
+**Not in scope:** the Advanced and Expert challenges (S25), FIND YOUR LEVEL's game (S26), handicaps (S27).
 
-**Done when…** PRACTICE MODE is on the title (or in its fallback place), each practice level plays with its goal, the flash shows only in Practice Mode, progress is saved; tests and typecheck pass; 2.24.0 in the corner.
+**Done when…** PRACTICE MODE is on the title (or in its fallback place), each Beginner and Improver challenge plays with its goal, the flash shows only where it should, progress is saved; tests and typecheck pass; 2.24.0 in the corner.
 
 **Starter prompt** (suggested effort: high, a new mode with several screens and a ball feeder)
 ```text
@@ -215,51 +220,81 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S24
 
 ---
 
-## S25: FIND YOUR LEVEL
+## S25: Harder practice challenges (Advanced and Expert)
 
-**Goal:** a quick test game that tells a player which practice level to start on.
+**Goal:** players who are already decent get challenges that drill the hard parts of the game, up to today's hardest bots (the owner: people decent at the game "dont have a great way to practice the things they are bad at").
 
 **In scope**
-- FIND YOUR LEVEL on the Practice Mode screen: a normal game to 11 against a level-5 bot with all-5 stats (whatever character it shows), with no flash.
-- Afterwards a screen says which practice level suits you, from the points you won (and maybe how long the rallies lasted), and saves it as your level. Set the thresholds so the reference beginner lands on level 1 or 2 and a strong player on the top levels; check them with the reference player.
-- Tests for the placing.
+- **Advanced** (draft; the owner reviews at CP-M):
+  1. *Back-corner digs*: balls fed deep into the back corners, off the back glass; return 10.
+  2. *Drop chase*: a short ball fed after each deep one; reach 8 of 10.
+  3. *Length*: 10 HARD shots in a row landing deep, none out.
+  4. *Tight drops*: 8 SOFT drops into the front corners, none in the tin.
+  5. *Return of serve*: return 10 serves from a level-9 bot.
+  6. *Long rally*: keep a 20-shot rally going against a level-9 bot.
+- **Expert** (draft):
+  1. *Pressure*: fast feeds, front and back in turn, no flash; return 15.
+  2. *Level 10*: beat today's level-8 bot in a game to 11.
+  3. *Level 11*: beat today's level-9 bot in a game to 11 (the owner: the old level 9 as a harder challenge).
+  4. *Comeback*: start 0–7 down against a level-9 bot and win to 11.
+- Each one measured with a strong CPU in the player's place: passable, but not easy. Adjust goals (counts, feed speed) to fit.
+- Tests that each challenge's data is valid and its goal counts correctly.
 
-**Done when…** the test game plays, the placing is shown and saved; tests and typecheck pass; 2.25.0 in the corner.
+**Done when…** the Advanced and Expert challenges play with their goals; tests and typecheck pass; 2.25.0 in the corner.
 
-**Starter prompt** (suggested effort: medium, one match type and a placing screen)
+**Starter prompt** (suggested effort: medium, new challenges on S24's framework)
 ```text
-Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S25). Build S25 as written, version 2.25.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S25 and commit. Ask me before pushing.
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S24, S25). Build S25 as written, version 2.25.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S25 and commit. Ask me before pushing.
 ```
 
 ---
 
-## S26: Handicaps for 2 players (and Practice Mode's difficulties)
+## S26: FIND YOUR LEVEL
 
-**Goal:** in 2 PLAYERS, a better player can make the game harder on themselves, so friends of different skill have a fair game.
+**Goal:** a quick test game that tells a player which practice level to start on, and what to practise first.
 
 **In scope**
-- On the 2P setup, each player chooses separately: **lower my stats** (0 to 3 steps, each step one point off speed, reach and power, never below 1) and **head start** (the other player starts each game 0 to 3 points up).
-- The score panel shows a handicapped player's handicap (a small mark or "−2").
-- Practice Mode's difficulties: each practice level can also be played with your stats lowered (Normal, Harder, Hardest), using the same code.
-- Stats stay whole numbers (rule 3); handicaps are off by default; tournaments don't use them.
-- Tests for the lowered stats, the head start's score and the panel.
+- FIND YOUR LEVEL on the Practice Mode screen: a normal game to 11 against a level-5 bot with all-5 stats, with no flash.
+- Afterwards a screen says which practice level suits you (Beginner, Improver, Advanced or Expert) from the points you won, and saves it. Set the thresholds so the reference beginner lands on Beginner and a strong player on Advanced or Expert; check them with the reference player and a strong CPU.
+- It also names the challenge to try first, from how you lost most points (missed deep balls, missed drops, tins, outs).
+- Tests for the placing and the suggestion.
 
-**Done when…** both handicaps work in 2P and as Practice Mode's difficulties, shown on the score panel; tests and typecheck pass; 2.26.0 in the corner.
+**Done when…** the test game plays and the placing and suggestion are shown and saved; tests and typecheck pass; 2.26.0 in the corner.
 
-**Starter prompt** (suggested effort: medium, setup rows, a score start and a panel mark)
+**Starter prompt** (suggested effort: medium, one match type and a placing screen)
 ```text
 Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S26). Build S26 as written, version 2.26.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S26 and commit. Ask me before pushing.
 ```
 
 ---
 
+## S27: Handicaps for 2 players (and Practice Mode's difficulties)
+
+**Goal:** in 2 PLAYERS, a better player can make the game harder on themselves, so friends of different skill have a fair game.
+
+**In scope**
+- On the 2P setup, each player chooses separately: **lower my stats** (0 to 3 steps, each step one point off speed, reach and power, never below 1) and **head start** (the other player starts each game 0 to 3 points up).
+- The score panel shows a handicapped player's handicap (a small mark or "−2").
+- Practice Mode's difficulties: any challenge can also be played with your stats lowered (Normal, Harder, Hardest), using the same code.
+- Stats stay whole numbers (rule 3); handicaps are off by default; tournaments don't use them.
+- Tests for the lowered stats, the head start's score and the panel.
+
+**Done when…** both handicaps work in 2P and as Practice Mode's difficulties, shown on the score panel; tests and typecheck pass; 2.27.0 in the corner.
+
+**Starter prompt** (suggested effort: medium, setup rows, a score start and a panel mark)
+```text
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S27). Build S27 as written, version 2.27.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S27 and commit. Ask me before pushing.
+```
+
+---
+
 ## CP-M: Play-test 9 and go-live *(you)*
 
-1. Is level 1 easy for a newcomer (the bot levels were play-tested at CP-L)?
-2. Give the game to someone who has never played: start with FIND YOUR LEVEL, then Practice Mode. Do they understand what to do? Does the flash help?
-3. Play through the practice levels: are the order and goals right? Any to add or drop?
+1. Give the game to someone who has never played: FIND YOUR LEVEL, then Practice Mode. Do they understand what to do? Does the flash help? Is level 1 easy for them?
+2. Play through the challenges yourself: are the order, goals and practice levels right? Do the Advanced and Expert ones help you practise what you're bad at? Any to add or drop?
+3. Does FIND YOUR LEVEL put you and a newcomer in the right place?
 4. 2P with handicaps: does a handicap make it fair?
-5. Anything to fix becomes a small fix-up session (S26b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window. Then L5 (abilities).
+5. Anything to fix becomes a small fix-up session (S27b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window. Then L5 (abilities).
 
 **Starter prompt** (planning-only session; suggested effort: low)
 ```text
@@ -311,4 +346,6 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
 - 2026-12-10, **L6 (the owner's answers):** newcomers get **PRACTICE MODE** on the title (room made for a sixth item; if it can't fit, inside 1 PLAYER with TOURNAMENT moved inside 2 PLAYERS), with practice levels for different skills (balls fed, the flash, a shorter reach, ...), your character **flashing white while the ball is in clean reach** (Practice Mode only), and **FIND YOUR LEVEL** (a game to 11 against a level-5 bot with all-5 stats that places you on a practice level). **Every bot level gets easier** by about the same amount ("I am even struggling to beat the higher level bots"). No assists for humans in normal play (switching characters would be hard after an easier one); instead **2-player handicaps**, chosen separately (lower your own stats, give a head start), also used as Practice Mode's difficulties. Not wanted: a first-visit prompt, tips after a match. Sessions S23 (easier bots), S24 (Practice Mode), S25 (FIND YOUR LEVEL), S26 (handicaps) and CP-M written; L6 ticked.
   - **Next:** S22 (the stat bars), then CP-L, then S23.
 - 2026-12-10, the owner: **the easier bots go first**, before the stat bars, and **keep today's hardest levels** as harder difficulties ("I just want more that are challenging and keeping the simpler ones"), with a final challenge. Renumbered so versions keep going up: **S22** is now the easier bots (levels 1–9 about two levels easier; levels 10 and 11 as today's 8 and 9; FINAL CHALLENGE, today's level 9 with you on 1 in every stat; 2P unchanged), **S23** the stat bars, and CP-L (2.23.0) play-tests both. The newcomers phase is S24–S26 and CP-M.
+  - **Next:** S22 (easier bots), then S23 (the stat bars), then CP-L.
+- 2026-12-10, the owner: **no FINAL CHALLENGE** with the human on 1 in every stat (too hard); today's level 9 is meant as a harder challenge **in Practice Mode**, and can stay in the game too (levels 10 and 11 stay). **Practice Mode needs many challenges for decent players** to practise what they're bad at, not just beginners. So: four practice levels (Beginner, Improver, Advanced, Expert); S24 builds the mode with the Beginner and Improver challenges, a new **S25** adds Advanced and Expert (back-corner digs, drop chase, length, tight drops, return of serve, long rally, pressure feeds, beat levels 10 and 11, comeback); FIND YOUR LEVEL is now S26 (it also suggests a challenge), handicaps S27, CP-M 2.27.0.
   - **Next:** S22 (easier bots), then S23 (the stat bars), then CP-L.
