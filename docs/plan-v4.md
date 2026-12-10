@@ -8,12 +8,12 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 - [x] **L4** Agree each character's stats *(you, planning only)* *(2026-12-08: the numbers; the bars and `?stats=` at their defaults)*
 - [x] **S21** Per-character stats in the game, for humans and the CPU *(2.21.0, 2026-12-08)*
 - [x] **S21b** More power hits the ball a little lower, so fewer shots fly out over the back glass *(2.21.1, 2026-12-09, the owner's request; tuned in 2.21.2 and 2.21.3)*
-- [ ] **S22** Stat bars on the characters screens
-- [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats, version 2.22.0 (or a fix after it)
+- [ ] **S22** Easier bots at levels 1–9, today's hardest kept as levels 10 and 11, and a FINAL CHALLENGE *(moved ahead of the stat bars, the owner's call, 2026-12-10)*
+- [ ] **S23** Stat bars on the characters screens
+- [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats and the bot levels, version 2.23.0 (or a fix after it)
 
 **Newcomers** *(phase 2: the owner's call, 2026-12-09)*
 - [x] **L6** Agree how the game gets easier for newcomers *(you, planning only)* *(2026-12-10)*
-- [ ] **S23** Easier bots: every level shifted easier
 - [ ] **S24** PRACTICE MODE on the title: practice levels, a ball feeder and the white flash
 - [ ] **S25** FIND YOUR LEVEL: a game to 11 against a level-5 bot that places you on a practice level
 - [ ] **S26** Handicaps for 2 players (lower your stats, give a head start), also Practice Mode's difficulties
@@ -27,7 +27,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 ## Rules for every session
 
 1. plan-v3's and plan-v2's rules still apply (one session per line, the Session log, tests and typecheck pass, ask before pushing).
-2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 2.22.0, a fix after either bumps the last number; the newcomers sessions carry on: S23 2.23.0 to S26 2.26.0. Planning lines (L4, L5, L6) don't change the version.
+2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 (easier bots) 2.22.0, S23 (stat bars) 2.23.0, a fix after any bumps the last number; the newcomers sessions carry on: S24 2.24.0 to S26 2.26.0. Planning lines (L4, L5, L6) don't change the version.
 3. **The sim stays deterministic.** Stats are whole numbers from 1 to 10 read from `assets/characters.json`; each point is a fixed whole-number percentage of today's value (see L4), so no floats creep into `js/sim/`.
 4. **5 is today's value.** A character with 5 in every stat plays exactly as everyone does in 2.20.0; a test proves it.
 
@@ -36,8 +36,8 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 | Effort | Lines |
 |---|---|
 | `low` | L4, L5, L6, CP-L, CP-M planning: interviews and plan edits |
-| `medium` | S22: one screen, small drawing code; S25, S26: a match type, setup rows and a panel mark |
-| `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them; S23: retuning nine levels; S24: a new mode with a ball feeder |
+| `medium` | S23: one screen, small drawing code; S25, S26: a match type, setup rows and a panel mark |
+| `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them; S22: retuning nine levels and adding three; S24: a new mode with a ball feeder |
 
 ## Decisions made while writing this plan (2026-12-08, the owner's calls)
 
@@ -105,7 +105,31 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S21). B
 
 ---
 
-## S22: Stat bars on the characters screens
+## S22: Easier bots, with the hard levels kept on top
+
+*(Moved ahead of the stat bars, the owner's call, 2026-12-10; planned in L6 as S23.)*
+
+**Goal:** levels 1–9 get easier so newcomers win plenty, and today's hardest bots stay as extra challenges above them (the owner: "I just want more that are challenging and keeping the simpler ones").
+
+**In scope**
+- **Levels 1–9 easier:** retune `LEVEL_TABLE` in `js/sim/difficulty.js` (reaction, timing, aim jitter, SOFT scale, volleys, `cpuReach`, ...), each level about two of today's levels easier. Measured with `node test/measure-levels.js` (the reference beginner, 1000 rallies a level): today 84, 77, 70, 57, 42, 22, 11, 7, 4% at levels 1–9; aim for about **90+, 86, 84, 77, 70, 57, 42, 22, 11%** (new level *n* ≈ today's *n − 2*; levels 1–2 go below today's level 1). Steps between levels stay about even.
+- **Harder levels on top:** **level 10** plays as today's level 8 and **level 11** as today's level 9 (their rows copied exactly), then **FINAL CHALLENGE**: today's level 9 bot, with you playing on **1 in every stat** (the owner's idea). Measure it with the reference player and a strong CPU in your place. If nobody can win a point it can be eased, but it should be the hardest thing in the game; the owner judges it at CP-L.
+- **Wherever a level is chosen** (the 1P level screen, the tournament setup's bot level, `?level=`): levels 1–11 and FINAL CHALLENGE (FINAL CHALLENGE in 1P only, not in tournaments, since it changes the human's stats). The level screen fits 12 choices (two rows or a smaller step if needed). The default stays level 5, which is now easier than before, which suits newcomers. A saved level keeps its number.
+- **2P versus** plays at `DEFAULT_LEVEL`'s pace (`world.js`, `paramsFor`): keep 2P exactly as today (today's level 5 row, now level 7), so 2P doesn't change. A test proves it.
+- Update decisions.md's difficulty section (levels 1–11, FINAL CHALLENGE, the new measured numbers) and the difficulty, screens and tournament tests.
+
+**Not in scope:** the physics file, the stats themselves, Practice Mode (S24).
+
+**Done when…** levels 1–9 measure near the targets, 10 and 11 play exactly as today's 8 and 9, FINAL CHALLENGE works in 1P, 2P plays as before; tests and typecheck pass; 2.22.0 in the corner.
+
+**Starter prompt** (suggested effort: high, retuning nine levels and adding three)
+```text
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S22). Build S22 as written, version 2.22.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S22 and commit. Ask me before pushing.
+```
+
+---
+
+## S23: Stat bars on the characters screens
 
 **Goal:** each card on the characters screens (single match and tournament) shows the character's three stats, so a player can choose by them.
 
@@ -118,11 +142,11 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S21). B
 
 **Not in scope:** changing the stats (S21), abilities.
 
-**Done when…** the bars show correctly on both characters screens, one and two rows, computer and phone sizes; tests and typecheck pass; 2.22.0 in the corner.
+**Done when…** the bars show correctly on both characters screens, one and two rows, computer and phone sizes; tests and typecheck pass; 2.23.0 in the corner.
 
 **Starter prompt** (suggested effort: medium, one screen's drawing)
 ```text
-Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S22). Build S22 as written, version 2.22.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S22 and commit. Ask me before pushing.
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S23). Build S23 as written, version 2.23.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S23 and commit. Ask me before pushing.
 ```
 
 ---
@@ -130,10 +154,10 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S22). B
 ## CP-L: Play-test 8 and go-live *(you)*
 
 1. Play each character, 1P and 2P, computer and phone. Does each feel different? Is any one clearly best or worst?
-2. Play bots of each character at a few levels: do slow or short-reach bots still give a fair game?
+2. Play bots of each character at a few levels: do slow or short-reach bots still give a fair game? Are levels 1–9 easier as wanted, are 10, 11 and FINAL CHALLENGE hard enough, and is FINAL CHALLENGE winnable?
 3. The stat bars: readable, and do they match how each one plays?
-4. Anything to fix becomes a small fix-up session (S22b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window.
-5. Then phase 2, the newcomers phase: S23 (agreed in L6).
+4. Anything to fix becomes a small fix-up session (S23b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window.
+5. Then phase 2, the newcomers phase: S24 (agreed in L6).
 
 **Starter prompt** (planning-only session; suggested effort: low)
 ```text
@@ -149,34 +173,13 @@ If there's something to fix, add a fix-up session and don't tick CP-L. If not, t
 **Goal:** someone who has never played can pick up the game, understand what to do and win some points in their first few minutes.
 
 **Agreed with the owner (2026-12-10):**
-- **Easier bots:** every level gets easier by about the same amount (the owner's call: "I am even struggling to beat the higher level bots and I would be one of the best at this game"). Level 9 ends up about where today's level 6 or 7 is; level 1 is easier than today's level 1.
+- **Easier bots** (S22, moved ahead of the stat bars): every level gets easier by about the same amount (the owner's call: "I am even struggling to beat the higher level bots and I would be one of the best at this game"). Level 9 ends up about where today's level 7 is; level 1 is easier than today's level 1. **Today's hardest stay on top** (the owner, 2026-12-10): levels 10 and 11 play as today's 8 and 9, then a FINAL CHALLENGE (today's level 9 with you on 1 in every stat).
 - **Practice Mode:** a new item on the title, labelled **PRACTICE MODE**, with practice levels (each practises one skill) and **FIND YOUR LEVEL**. Make room on the title for a sixth item (tighter rows or a smaller font, or move the HOGG SQUASH lettering up). If it really doesn't fit, PRACTICE MODE goes inside 1 PLAYER, and TOURNAMENT moves inside 2 PLAYERS.
 - **The white flash, in Practice Mode only:** your character flashes white the whole time the ball is close enough to hit cleanly, so you learn where to stand and when to press.
 - **Practice levels** are different challenges for different skills: balls fed to you, the flash, a shorter reach, and so on (the draft list is under S24).
 - **FIND YOUR LEVEL** is a normal game to 11 against a level-5 bot with all-5 stats. How well you do puts you on a practice level.
 - **No assists for humans in normal play:** a player who learns on an easier character would struggle when they switch to another one. Instead, **2 players get handicaps** to make it harder on *themselves*, chosen separately: lower your own stats, give the other player a head start, or both. Practice Mode uses the same handicaps as its difficulties.
 - **Not wanted:** a first-visit prompt (Practice Mode on the title is enough) and tips after a match (FIND YOUR LEVEL does that job).
-
----
-
-## S23: Easier bots, every level
-
-**Goal:** each of the levels 1–9 is easier by about the same amount, so a strong player can beat level 9 and a newcomer wins plenty at level 1.
-
-**In scope**
-- Retune `LEVEL_TABLE` in `js/sim/difficulty.js` (reaction, timing, aim jitter, SOFT scale, volleys, `cpuReach`, ...). No change to the physics file, the human player or the stats.
-- **Targets**, measured with `node test/measure-levels.js` (the reference beginner, 1000 rallies a level): each level about two of today's levels easier. Today 84, 77, 70, 57, 42, 22, 11, 7, 4% at levels 1–9; aim for about **90+, 86, 84, 77, 70, 57, 42, 22, 11%** (new level *n* ≈ today's *n − 2*, and levels 1–2 extend below today's level 1). Steps between levels stay about even.
-- 2P versus plays at level 5's pace (`paramsFor`): check that changing level 5 doesn't change 2P. If it does, keep 2P as it is.
-- Update decisions.md's measured-levels lines and the difficulty tests.
-
-**Not in scope:** stats, Practice Mode.
-
-**Done when…** the measured win rates are near the targets; 2P plays as before; tests and typecheck pass; 2.23.0 in the corner.
-
-**Starter prompt** (suggested effort: high, tuning and measuring nine levels)
-```text
-Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S23). Build S23 as written, version 2.23.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S23 and commit. Ask me before pushing.
-```
 
 ---
 
@@ -252,7 +255,7 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S26
 
 ## CP-M: Play-test 9 and go-live *(you)*
 
-1. Play the bots at levels 1, 5 and 9: is level 9 beatable for you, and level 1 easy for a newcomer?
+1. Is level 1 easy for a newcomer (the bot levels were play-tested at CP-L)?
 2. Give the game to someone who has never played: start with FIND YOUR LEVEL, then Practice Mode. Do they understand what to do? Does the flash help?
 3. Play through the practice levels: are the order and goals right? Any to add or drop?
 4. 2P with handicaps: does a handicap make it fair?
@@ -307,3 +310,5 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **Next:** S22 (the stat bars), then CP-L, then L6.
 - 2026-12-10, **L6 (the owner's answers):** newcomers get **PRACTICE MODE** on the title (room made for a sixth item; if it can't fit, inside 1 PLAYER with TOURNAMENT moved inside 2 PLAYERS), with practice levels for different skills (balls fed, the flash, a shorter reach, ...), your character **flashing white while the ball is in clean reach** (Practice Mode only), and **FIND YOUR LEVEL** (a game to 11 against a level-5 bot with all-5 stats that places you on a practice level). **Every bot level gets easier** by about the same amount ("I am even struggling to beat the higher level bots"). No assists for humans in normal play (switching characters would be hard after an easier one); instead **2-player handicaps**, chosen separately (lower your own stats, give a head start), also used as Practice Mode's difficulties. Not wanted: a first-visit prompt, tips after a match. Sessions S23 (easier bots), S24 (Practice Mode), S25 (FIND YOUR LEVEL), S26 (handicaps) and CP-M written; L6 ticked.
   - **Next:** S22 (the stat bars), then CP-L, then S23.
+- 2026-12-10, the owner: **the easier bots go first**, before the stat bars, and **keep today's hardest levels** as harder difficulties ("I just want more that are challenging and keeping the simpler ones"), with a final challenge. Renumbered so versions keep going up: **S22** is now the easier bots (levels 1–9 about two levels easier; levels 10 and 11 as today's 8 and 9; FINAL CHALLENGE, today's level 9 with you on 1 in every stat; 2P unchanged), **S23** the stat bars, and CP-L (2.23.0) play-tests both. The newcomers phase is S24–S26 and CP-M.
+  - **Next:** S22 (easier bots), then S23 (the stat bars), then CP-L.
