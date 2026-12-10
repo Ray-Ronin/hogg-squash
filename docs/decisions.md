@@ -373,6 +373,7 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 ## After v3 (2026-12-08, CP-K)
 - **v3 is released as 2.20.0:** play-test 7 found nothing to fix.
 - **Next is character stats, then abilities** (the owner's calls, 2026-12-08): `docs/plan-v4.md`. Each character gets speed, reach and power, each from 1 to 10 (5 = today's value, 5% a point: 1 = 80%, 10 = 125%; no dive stat); the CPU uses its character's stats on top of its level; stat bars show on the characters screens. Abilities are planned after the stats are play-tested.
+- **Then the game gets easier for newcomers** (the owner's call, 2026-12-09): phase 2 of `docs/plan-v4.md`, after the stats are released (CP-L) and before abilities. L6 agrees what to build (starting ideas: practice, a hitting hint, assists for humans, an easier start for bots, a first-visit prompt, tips after a match); it shouldn't make the game easier for players who already know it.
 
 ## Character stats (2026-12-08, L4 and S21, the owner's calls)
 - **Each character has speed, reach and power, each a whole number from 1 to 10** (`stats` in `assets/characters.json`; missing = 5). 5 is how everyone played in 2.20.0, and each point is 5% of it (1 = 80%, 10 = 125%). Each character's three add up to 15, so no one is simply best: **Mr. Alvarado 5 / 3 / 7, Mr. Canales 5 / 5 / 5, Mr. Sells 3 / 7 / 5, Coach Zain 7 / 5 / 3** (speed / reach / power).

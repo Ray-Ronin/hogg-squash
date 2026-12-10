@@ -1,8 +1,8 @@
-# Hogg Squash: plan v4, character stats (then abilities)
+# Hogg Squash: plan v4, character stats (then newcomers, then abilities)
 
 ## Status
 
-v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. **Special abilities come after**, as a second phase planned once the stats have been play-tested.
+v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. Next, **the game gets easier for newcomers** (the owner's call, 2026-12-09), and **special abilities come after that**; each phase is planned once the one before has been play-tested.
 
 **Stats**
 - [x] **L4** Agree each character's stats *(you, planning only)* *(2026-12-08: the numbers; the bars and `?stats=` at their defaults)*
@@ -11,7 +11,10 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 - [ ] **S22** Stat bars on the characters screens
 - [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats, version 2.22.0 (or a fix after it)
 
-**Abilities** *(phase 2: written at CP-L)*
+**Newcomers** *(phase 2: the owner's call, 2026-12-09)*
+- [ ] **L6** Agree how the game gets easier for newcomers *(you, planning only)*: writes this phase's sessions (S23 …)
+
+**Abilities** *(phase 3: written after the newcomers phase)*
 - [ ] **L5** Agree each character's ability *(you, planning only)*
 
 ---
@@ -19,7 +22,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 ## Rules for every session
 
 1. plan-v3's and plan-v2's rules still apply (one session per line, the Session log, tests and typecheck pass, ask before pushing).
-2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 2.22.0, a fix after either bumps the last number. Planning lines (L4, L5) don't change the version.
+2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 2.22.0, a fix after either bumps the last number; the newcomers sessions carry on from S23 (2.23.0). Planning lines (L4, L5, L6) don't change the version.
 3. **The sim stays deterministic.** Stats are whole numbers from 1 to 10 read from `assets/characters.json`; each point is a fixed whole-number percentage of today's value (see L4), so no floats creep into `js/sim/`.
 4. **5 is today's value.** A character with 5 in every stat plays exactly as everyone does in 2.20.0; a test proves it.
 
@@ -27,7 +30,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 
 | Effort | Lines |
 |---|---|
-| `low` | L4, L5, CP-L planning: interviews and plan edits |
+| `low` | L4, L5, L6, CP-L planning: interviews and plan edits |
 | `medium` | S22: one screen, small drawing code |
 | `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them |
 
@@ -38,6 +41,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 - **Noticeable differences:** 1 to 10 spans 80% to 125% of today's value, so each character plays clearly differently.
 - **The CPU uses them too:** a bot playing Mr. Sells has Mr. Sells's stats, on top of its difficulty level (stats multiply the level's values).
 - **Stat bars** under each card on the characters screens (single match and tournament).
+- **Newcomers next (2026-12-09):** after the stats are released (CP-L), the game gets easier for newcomers (L6 plans it), before abilities.
 
 ---
 
@@ -124,18 +128,42 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S22). B
 2. Play bots of each character at a few levels: do slow or short-reach bots still give a fair game?
 3. The stat bars: readable, and do they match how each one plays?
 4. Anything to fix becomes a small fix-up session (S22b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window.
-5. Phase 2: write L5 and the ability sessions (or stop at stats).
+5. Then phase 2: L6, the newcomers phase (its starter prompt is under L6).
 
 **Starter prompt** (planning-only session; suggested effort: low)
 ```text
 Planning only: change no files except docs/plan-v4.md, docs/decisions.md, the version (js/version.js, package.json) and CLAUDE.md's status line.
 Read docs/plan-v4.md and its Session log. My CP-L feedback: <notes>.
-If there's something to fix, add a fix-up session and don't tick CP-L. If not, tick CP-L, write phase 2's sessions if I asked for them, and commit. Ask me before pushing.
+If there's something to fix, add a fix-up session and don't tick CP-L. If not, tick CP-L and commit. Ask me before pushing.
 ```
 
 ---
 
-## L5: Agree each character's ability *(phase 2, written at CP-L)*
+## L6: Agree how the game gets easier for newcomers *(you, planning only; phase 2)*
+
+**Goal:** someone who has never played can pick up the game, understand what to do and win some points in their first few minutes, without making it easier for players who already know it. L6 agrees what to build and writes this phase's sessions (S23 …) with their scope and starter prompts.
+
+**What a newcomer has today:** the title's How to play card (run to the landing marker, HARD for a fast deep shot, SOFT for a short drop, and the keys); the red landing marker on the floor; level 1 (the beginner-like test player wins about 84% of points there, 42% at level 5, the default); the controllers screen's key labels and the side hints during a match. There is no practice, no tutorial and no help with timing, which is the hardest part (a press 7 frames before the ball arrives).
+
+**Ideas to start from** (L6 picks, drops or adds):
+1. **Practice:** a court with no opponent where balls are fed to you, with each new thing to try shown in turn (run to the marker, HARD, SOFT, serve). The title has no room for a sixth item (S17), so it would sit inside 1 PLAYER, OPTIONS, or a first-visit prompt.
+2. **A hitting hint:** a ring or flash when the ball is in your clean reach, so newcomers learn when to press. Humans only, switchable.
+3. **Assist for humans:** a slightly bigger reach or a wider timing window, chosen per player (so a newcomer can play a friend in 2P on even terms), shown on the score panel.
+4. **An easier start for bots:** a level below 1 ("Rookie"), or the default level for a first visit at 2 or 3 instead of 5.
+5. **First visit:** the first time the page is opened, offer the How to play (or Practice) before the menu.
+6. **Tips after a match:** one line on the result screen about the most common way points were lost ("Most of your misses were too early: press a little later").
+
+**To settle:** which of these (or others); whether assists are on by default for a first visit and how they're switched off; how they show up (so a win with help is clear); what a newcomer is measured against (the test player at level 1 and 5, or a new "first-timer" reference); phone and touch too; and which sessions, in what order.
+
+**Starter prompt** (planning-only session; suggested effort: low, an interview and plan edits)
+```text
+Planning only: change no files except docs/plan-v4.md, docs/decisions.md and CLAUDE.md's status line.
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6). Interview me about making the game easier for newcomers, starting from L6's ideas. Write the agreed sessions into the plan (S23 …, with scope, done-when and starter prompts with a suggested effort), tick L6 and commit. Ask me before pushing.
+```
+
+---
+
+## L5: Agree each character's ability *(phase 3, written after the newcomers phase)*
 
 Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "shortcut" (a sudden drop shot), Mr. Sells's trombone "slide" (a long lunge), Coach Zain's "timeout" (a brief slow-down). How it's triggered (a meter filled by rallies, or once a game), and what art or sounds each needs, is settled here.
 
@@ -171,3 +199,5 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **Which shots:** the lowering applies to every shot a player with power above 5 plays, HARD and SOFT (the capped front-court drops apart). Every back-glass out measured was a HARD shot (none SOFT).
   - Tests, typecheck and the page (2.21.3, no console messages) checked.
   - **Next:** S22 (the stat bars).
+- 2026-12-09, the owner: **2.21.1 was the right reference** for S21b's tuning, so 2.21.3 stays. **The game should get easier for newcomers** (the owner's call): added as phase 2, after the stats are released (CP-L) and before abilities (now phase 3), with L6 (an interview, starting from six ideas: practice, a hitting hint, assists for humans, an easier start for bots, a first-visit prompt, tips after a match) to write its sessions from S23.
+  - **Next:** S22 (the stat bars), then CP-L, then L6.
