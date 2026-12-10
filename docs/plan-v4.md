@@ -2,7 +2,7 @@
 
 ## Status
 
-v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. Next, **the game gets easier for newcomers** (the owner's call, 2026-12-09), and **special abilities come after that**; each phase is planned once the one before has been play-tested.
+v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 (CP-L, 2026-12-10). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. Next, **the game gets easier for newcomers** (the owner's call, 2026-12-09), and **special abilities come after that**; each phase is planned once the one before has been play-tested.
 
 **Stats**
 - [x] **L4** Agree each character's stats *(you, planning only)* *(2026-12-08: the numbers; the bars and `?stats=` at their defaults)*
@@ -10,7 +10,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08). This plan gives each of the four char
 - [x] **S21b** More power hits the ball a little lower, so fewer shots fly out over the back glass *(2.21.1, 2026-12-09, the owner's request; tuned in 2.21.2 and 2.21.3)*
 - [x] **S22** Easier bots at levels 1–9, with today's hardest kept as levels 10 and 11 *(moved ahead of the stat bars, the owner's call, 2026-12-10)* *(2.22.0, 2026-12-10)*
 - [x] **S23** Stat bars on the characters screens *(2.23.0, 2026-12-10)*
-- [ ] **CP-L** Play-test 8 and go-live *(you)*: the stats and the bot levels, version 2.23.0 (or a fix after it)
+- [x] **CP-L** Play-test 8 and go-live *(you)*: the stats and the bot levels, version 2.23.0 (or a fix after it) *(2026-12-10, nothing to fix)*
 
 **Newcomers** *(phase 2: the owner's call, 2026-12-09)*
 - [x] **L6** Agree how the game gets easier for newcomers *(you, planning only)* *(2026-12-10)*
@@ -361,3 +361,5 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **The tournament's characters screen** (a list, not cards) shows the selected slot's character's big bars between its slot label and its figure (a human's in red, a bot's in white); under the figure, RANDOM BOTS and START leave no room.
   - **Tests** (`test/screens.test.js`): the pips filled for every stat from 1 to 10 and inside the room given (narrow cards too); every card's bars with the right values in one row and two (4, 6 and 9 characters), the "?" card none; each side's big bars and none for "?"; the tournament screen's bars for a human and a bot; the words fit; the S19 layout tests moved to the new card size. Tests and typecheck pass. Checked in the browser: both characters screens, one row and two (`?roster=9`), a phone held sideways (812 × 375), 2.23.0 in the corner, no console messages.
   - **Next:** CP-L (play-test 8: the stats, the bot levels and the bars).
+- 2026-12-10, CP-L: **play-test 8 found nothing to fix; the stats, the easier bot levels and the stat bars are released as 2.23.0.** CP-L is ticked; the push and the check at https://roninray.com/hogg-squash/ wait for the owner's go-ahead.
+  - **Next:** S24 (PRACTICE MODE), the newcomers phase.

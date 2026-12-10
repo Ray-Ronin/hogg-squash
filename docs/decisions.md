@@ -405,3 +405,6 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
   - **Each side's choice** shows them big, with **SPEED / REACH / POWER** beside them, under its figure's lines (P1's filled in red, P2's or the CPU's in white); none while "?" is chosen.
   - **The tournament's characters screen** has no cards: the selected slot's character shows the big bars between its label and its figure (a human's in red, a bot's in white), as RANDOM BOTS and START leave no room under it.
   - The old note "Everyone plays the same: you only choose how you look" is now **"Each player has their own SPEED, REACH and POWER"**.
+
+## After the stats (2026-12-10, CP-L)
+- **The stats, the easier bot levels and the stat bars are released as 2.23.0:** play-test 8 found nothing to fix. Next is the newcomers phase (S24–S27, then CP-M), then abilities.
