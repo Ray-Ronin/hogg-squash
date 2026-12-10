@@ -12,7 +12,7 @@
 import { FP } from '../squash-physics.js';
 import { SWING, DIVE, swingPhase } from '../sim/player.js';
 import { project, UNITS_PER_M } from './projection.js';
-import { drawSprite, racketShift, racketSideShift } from './sprites.js';
+import { drawSprite, racketShift, racketSideShift, whiteAtlas } from './sprites.js';
 import { fxSheet, drawFx, ballFrame, nearest } from './fx.js';
 
 const BALL_RADIUS_M = 0.05;           // drawn larger than a real ball (0.02 m) so it reads at 640×360
@@ -132,9 +132,10 @@ export function ballCentre(x, y, z) {
  * @param {{ x: number, y: number, z: number }} ball  16.16
  * @param {Player[]} players  P1 first
  * @param {{ landing: { x: number, z: number } | null, size?: SizeOpts, sprites?: Sprites | null, racket?: boolean,
- *   art?: boolean }} opts
+ *   art?: boolean, flash?: number }} opts
  *   sprites: null or missing draws the placeholder boxes; racket: false turns the racket shift off (?racket=off);
- *   art: false draws the ball, shadow and marker as code shapes (the debug court), as does a missing fx sheet
+ *   art: false draws the ball, shadow and marker as code shapes (the debug court), as does a missing fx sheet;
+ *   flash: P1 drawn white over itself at this strength (0–1; S24's white flash in Practice Mode, 0 or missing: none)
  */
 export function drawActors(ctx, ball, players, opts) {
   const bx = ball.x / FP, by = Math.max(0, ball.y / FP), bz = ball.z / FP;
@@ -176,10 +177,18 @@ export function drawActors(ctx, ball, players, opts) {
       shifts[i] = racketShift(sheet, a, p.sy, heights[i], ball?.sy ?? null);
       sideShifts[i] = racketSideShift(sheet, a, p.sx, heights[i], ball?.sx ?? null);
       drawSprite(ctx, sheet, sp.atlases[i], a, p.sx, p.sy, heights[i], shifts[i], sideShifts[i]);
-    } : () => drawBox(ctx, pl, hExact, COLOURS.players[i]) });
+      if (i === 0 && opts.flash) {
+        ctx.globalAlpha = opts.flash;
+        drawSprite(ctx, sheet, whiteAtlas(sp.atlases[i]), a, p.sx, p.sy, heights[i], shifts[i], sideShifts[i]);
+        ctx.globalAlpha = 1;
+      }
+    } : () => drawBox(ctx, pl, hExact, i === 0 && opts.flash ? FLASH_BOX : COLOURS.players[i]) });
   });
   items.sort((a, b) => a.z - b.z).forEach(it => it.draw());
 }
+
+/** P1's box colours while the white flash is on (the boxes have no silhouette to light up). */
+const FLASH_BOX = { box: '#ffffff', swing: '#ffffff' };
 
 /**
  * @param {CanvasRenderingContext2D} ctx

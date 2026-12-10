@@ -8,6 +8,8 @@
 // Each side is named by its character (S15; roster.js's sideNames: P1 / P2 / CPU when there are none, a name doesn't
 // fit or it's a mirror match), on the score panel and in the wall's notes. A name too wide for the panel's slot on one
 // line but not on two goes on two in the small font there (S19b), and on one line in the wall's notes.
+// A Practice Mode drill (S24) has a HUD of its own (drawDrillHud): the challenge and its count in the left margin, the
+// practice level in the right, each ball's verdict on the wall, and the serve drill's target box on the floor.
 // The pause menu and the result are screens of their own (js/ui/). The optional logo slot (LOGO) is in the right margin.
 import { project } from './projection.js';
 import { WIDTH, HEIGHT } from '../engine/screen.js';
@@ -17,6 +19,7 @@ import { LINES } from '../sim/court-rules.js';
 import { drawText, lineHeight, capsHeight, textWidth } from './text.js';
 import { drawSlice, drawPanel, slice } from './ui.js';
 import { nameLines } from './roster.js';
+import { PRACTICE_LEVELS, DRILL_TIMING, progressLines } from '../sim/practice.js';
 
 /** @typedef {import('../sim/world.js').World} World */
 /** @typedef {import('./text.js').FontName} FontName */
@@ -209,4 +212,80 @@ export function drawHud(ctx, w, opts) {
     drawText(ctx, 'small-dark', `${opts.names[m.server]} to serve`, cx, LAYOUT.NOTE_Y, 'center');
   }
 
+}
+
+// --- Practice Mode's drills (S24) ---------------------------------------------------------------------------------
+
+/** The serve drill's target box: a red frame and wash on the floor. */
+const TARGET = { fill: 'rgba(200, 16, 46, 0.28)', line: '#c8102e' };
+
+/**
+ * The serve drill's target box on the floor (drawn before the players, so they stand on it).
+ * @param {CanvasRenderingContext2D} ctx @param {{ xMin: number, xMax: number, zMin: number, zMax: number }} t
+ */
+export function drawServeTarget(ctx, t) {
+  const pts = [[t.xMin, t.zMin], [t.xMax, t.zMin], [t.xMax, t.zMax], [t.xMin, t.zMax]].map(([x, z]) => project(x, 0, z));
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy)));
+  ctx.closePath();
+  ctx.fillStyle = TARGET.fill;
+  ctx.fill();
+  ctx.strokeStyle = TARGET.line;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/** The drill HUD's wording. */
+export const DRILL_TEXT = { ready: 'GET READY', serve: 'Serve into the red box', passed: 'PASSED!', misses: 'MISSED',
+  practice: 'PRACTICE', feeder: 'BALL FEEDER' };
+
+/**
+ * A drill's HUD: the challenge's name and count (left margin, where P1's score goes in a match), the practice level
+ * (right), each ball's verdict on the wall for a moment (TIN, OUT and DOWN as the match's callouts), PASSED! at the end.
+ * @param {CanvasRenderingContext2D} ctx @param {import('../sim/practice.js').DrillWorld} w
+ * @param {{ keys: string[], footer: string, slow: number }} opts  keys: P1's control lines
+ */
+export function drawDrillHud(ctx, w, opts) {
+  const d = w.drill, ch = d.ch, margin = marginW(), lx = margin / 2, rx = WIDTH - margin / 2;
+  const px = Math.round(lx - 36), top = LAYOUT.PANEL_Y;
+  const lines = progressLines(ch.goal, d.counts);
+  const name = textWidth('small', ch.name) <= 64 ? [ch.name] : nameLines(ch.name) ?? [ch.name];
+  const y0 = top + 9 + name.length * 11;                  // the counts' first line
+  drawPanel(ctx, 'panel dark', px, top, 72, y0 - top + lines.length * 34 + 16);
+  name.forEach((l, i) => drawText(ctx, 'small-red', l, lx, top + 6 + i * 11, 'center'));
+  lines.forEach((l, i) => {
+    const cut = l.lastIndexOf(' '), y = y0 + i * 34;
+    drawText(ctx, 'small-grey', l.slice(0, cut), lx, y, 'center');
+    drawText(ctx, 'large-white', l.slice(cut + 1), lx, y + 11, 'center');
+  });
+  drawText(ctx, 'small-grey', `${DRILL_TEXT.misses} ${d.misses}`, lx, y0 + lines.length * 34 + 2, 'center');
+
+  drawPanel(ctx, 'panel dark', Math.round(rx - 36), top, 72, 30);
+  drawText(ctx, 'small', DRILL_TEXT.practice, rx, top + 7, 'center');
+  drawText(ctx, 'small-grey', PRACTICE_LEVELS[ch.level], rx, top + 17, 'center');
+  opts.keys.forEach((l, i) => drawText(ctx, i === 0 ? 'small' : 'small-grey', l, lx, LAYOUT.KEYS_Y + i * 11, 'center'));
+  drawText(ctx, 'small', DRILL_TEXT.feeder, rx, LAYOUT.KEYS_Y, 'center');               // where the CPU's level goes
+  drawText(ctx, 'small-grey', `level ${ch.pace} pace`, rx, LAYOUT.KEYS_Y + 11, 'center');
+  drawText(ctx, 'small-grey', opts.footer, WIDTH / 2, HEIGHT - lineHeight('small') - 1, 'center');
+  if (opts.slow > 1) drawText(ctx, 'small-red', `SLOW x${opts.slow}`, 4, HEIGHT - lineHeight('small') - 1);
+
+  // the front wall
+  const cx = WIDTH / 2;
+  if (d.phase === 'done') {
+    drawText(ctx, 'huge-red', DRILL_TEXT.passed, cx, LAYOUT.CALLOUT_Y - 14, 'center');
+    drawText(ctx, 'small-dark', ch.pass, cx, LAYOUT.NOTE_Y, 'center');
+    return;
+  }
+  if (w.frame - d.msgAt < DRILL_TIMING.MESSAGE && d.msg) {
+    const key = { TIN: CALLOUTS.tin, OUT: CALLOUTS.out, DOWN: CALLOUTS.down }[d.msg];
+    if (key) callout(ctx, key);
+    else drawText(ctx, d.good ? 'large-red' : 'large-white', d.msg, cx, LAYOUT.CALLOUT_Y - 8, 'center');
+    return;
+  }
+  if (d.n === 0 && d.phase !== 'feed' && !d.struck) {
+    drawText(ctx, 'large-red', ch.name, cx, LAYOUT.CALLOUT_Y - 20, 'center');
+    drawText(ctx, 'small-dark', ch.kind === 'serve' ? DRILL_TEXT.serve : DRILL_TEXT.ready, cx, LAYOUT.CALLOUT_Y + 6, 'center');
+  } else if (d.phase === 'serve' && w.phase === 'serve') {
+    drawText(ctx, 'small-dark', DRILL_TEXT.serve, cx, LAYOUT.NOTE_Y, 'center');
+  }
 }

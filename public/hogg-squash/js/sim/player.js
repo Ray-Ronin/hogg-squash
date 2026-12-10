@@ -310,6 +310,52 @@ export function swingPhase(pl) {
 }
 
 /**
+ * What a press now would meet (stepPlayer's press, and the white flash, S24): the contact as classified 7 frames ahead
+ * with the player's reach (a human's, a CPU's share of it, and the reach stat), whether it reaches, a swing or a dive,
+ * and whether it is cramped. Reads the state only.
+ * @param {Player} pl
+ * @param {ReturnType<typeof import('../squash-physics.js').makeBall>} ball
+ * @param {any} p  physics params
+ * @param {{ isP1: boolean, turnIsP1: boolean, mayStrike: boolean }} turn
+ * @param {import('./stats.js').Stats} stats
+ * @returns {{ c: Contact, reach: boolean, kind: 'swing' | 'dive', cramped: boolean }}
+ */
+export function pressContact(pl, ball, p, turn, stats) {
+  const opts = { isP1: turn.isP1, turnIsP1: turn.turnIsP1 };
+  const c0 = classifyContact(ball, pl, p, opts);
+  // a human's reach (S12b, by direction since S12c), and a CPU's as its share of that; both scaled by the reach
+  // stat (S21: × 1 exactly at 5, so a 5 is as before)
+  const r = toReach(p.humanReach), k = (pl.flags1b & 0x40 ? p.cpuReach : 1) * (statPct(stats.reach) / 100);
+  const share = { front: r.front * k, behind: r.behind * k, fore: r.fore * k, back: r.back * k, even: r.even, oval: r.oval,
+                  dive: (r.dive ?? 0) * k };
+  const c = share.even || share.oval || share.dive || [share.front, share.behind, share.fore, share.back].some(v => v !== 1)
+    ? shrinkReach(c0, pl, p, opts, share) : c0;
+  const tooHigh = (c.ghost.y >> 16) > REACH_TOP;
+  const reach = turn.mayStrike && !(c.flags & 0x20) && !tooHigh;
+  const kind = reach && (c.flags & DIVE_FLAG) ? 'dive' : 'swing';
+  const cramped = reach && Math.abs((c0.ghost.x >> 16) - (pl.x >> 16)) <= CRAMP.WIDTH && (c0.ghost.y >> 16) < CRAMP.ABOVE;
+  return { c, reach, kind, cramped };
+}
+
+/** The classifier's stretch flag: the ball in the band past a clean hit. */
+export const STRETCH_FLAG = 2;
+
+/**
+ * The ball is in clean reach (the white flash, S24): a press now would be a clean hit, not a stretch, a dive, cramped,
+ * out of reach or not this player's ball. Drawing only: it reads the state and changes nothing.
+ * @param {Player} pl
+ * @param {ReturnType<typeof import('../squash-physics.js').makeBall>} ball
+ * @param {any} p
+ * @param {{ isP1: boolean, turnIsP1: boolean, mayStrike: boolean }} turn
+ * @param {import('./stats.js').Stats} [stats]
+ */
+export function inCleanReach(pl, ball, p, turn, stats = BASE_STATS) {
+  if (pl.swing || !turn.mayStrike) return false;
+  const { c, reach, kind, cramped } = pressContact(pl, ball, p, turn, stats);
+  return reach && kind === 'swing' && !cramped && !(c.flags & STRETCH_FLAG);
+}
+
+/**
  * One sim step for a player. Call it before the ball's physics step.
  * @param {Player} pl
  * @param {Actions} act
@@ -344,19 +390,7 @@ export function stepPlayer(pl, act, ball, p, frame, turn = { isP1: true, turnIsP
     }
   } else if (act.hard || act.soft) {
     const button = act.hard ? 'hard' : 'soft';
-    const opts = { isP1: turn.isP1, turnIsP1: turn.turnIsP1 };
-    const c0 = classifyContact(ball, pl, p, opts);
-    // a human's reach (S12b, by direction since S12c), and a CPU's as its share of that; both scaled by the reach
-    // stat (S21: × 1 exactly at 5, so a 5 is as before)
-    const r = toReach(p.humanReach), k = (pl.flags1b & 0x40 ? p.cpuReach : 1) * (statPct(stats.reach) / 100);
-    const share = { front: r.front * k, behind: r.behind * k, fore: r.fore * k, back: r.back * k, even: r.even, oval: r.oval,
-                    dive: (r.dive ?? 0) * k };
-    const c = share.even || share.oval || share.dive || [share.front, share.behind, share.fore, share.back].some(v => v !== 1)
-      ? shrinkReach(c0, pl, p, opts, share) : c0;
-    const tooHigh = (c.ghost.y >> 16) > REACH_TOP;
-    const reach = turn.mayStrike && !(c.flags & 0x20) && !tooHigh;
-    const kind = reach && (c.flags & DIVE_FLAG) ? 'dive' : 'swing';
-    const cramped = reach && Math.abs((c0.ghost.x >> 16) - (pl.x >> 16)) <= CRAMP.WIDTH && (c0.ghost.y >> 16) < CRAMP.ABOVE;
+    const { c, reach, kind, cramped } = pressContact(pl, ball, p, turn, stats);
     pl.swing = { kind, t: 0, button, hand: c.flags & 4 ? 'back' : 'fore', contact: reach ? c : null, hit: false, cramped };
     event = { type: 'swing', kind, button, flags: c.flags, zone: c.zone, index: c.index, reach, cramped };
   }

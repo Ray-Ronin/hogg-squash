@@ -1,12 +1,13 @@
 // Touch controls (node:test, run by npm test): when they show (a touch shows them, a key or a pad hides them; no
-// setting), the stick's directions, the actions and menu moves they give, 2P unavailable while they show, taps on
-// menu items, and the title's GO TO HOME.
+// setting), the stick's directions, the actions and menu moves they give, a 2P match unavailable while they show (S24:
+// 2 PLAYERS opens, with its MATCH faded and TOURNAMENT there), taps on menu items, and the title's GO TO HOME.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeTouchState, touchShowing, noteTouch, noteKeyOrPad, stickDirs, touchActions, touchNavs }
   from '../public/hogg-squash/js/input/touch.js';
-import { makeUi, navigate, setTouch, tap, titleOff, TITLE_ITEMS, SITE_URL, OPTION_ITEMS, KEY_CELLS, TOUCH_2P_NOTE }
+import { makeUi, navigate, setTouch, tap, titleOff, modeOff, TITLE_ITEMS, MODE_ITEMS, SITE_URL, OPTION_ITEMS, KEY_CELLS,
+  TOUCH_2P_NOTE }
   from '../public/hogg-squash/js/ui/screens.js';
 import { parseFonts, glyphFor, measureWith } from '../public/hogg-squash/js/render/text.js';
 
@@ -48,48 +49,64 @@ test('touch gives the same actions as the keys, and the same menu moves as a pad
   assert.deepEqual(touchNavs({ held: none, pressed: { ...none, hard: false, soft: true, pause: true } }), ['back', 'start']);
 });
 
-test('2P cannot be picked while the touch controls show; after a key it can', () => {
+test('a 2P match cannot be picked while the touch controls show (its TOURNAMENT can); after a key it can', () => {
   const ui = makeUi();
   setTouch(ui, true);
-  assert.deepEqual(titleOff(ui), [1]);
-  run(ui, ['down']);
-  assert.equal(ui.sel, 2, 'down steps over 2P');
+  assert.deepEqual(titleOff(ui), [], 'S24: every title item can be picked');
+  assert.deepEqual(MODE_ITEMS, [['MATCH', 'PRACTICE MODE'], ['MATCH', 'TOURNAMENT']]);
+  run(ui, ['down', 'ok']);
+  assert.equal(ui.screen, 'modes');
+  assert.deepEqual(modeOff(ui), [0], '2P MATCH is faded');
+  assert.equal(ui.sel, 1, 'it opens on TOURNAMENT');
   run(ui, ['up']);
-  assert.equal(ui.sel, 0, 'and so does up');
-  assert.equal(tap(ui, 1), null, 'tapping 2P does nothing');
+  assert.equal(ui.sel, 1, 'up steps over MATCH (round to TOURNAMENT again)');
+  assert.equal(tap(ui, 0), null, 'tapping MATCH does nothing');
+  assert.equal(ui.screen, 'modes');
+  assert.equal(tap(ui, 1), null);
+  assert.equal(ui.screen, 'tsetup', 'tapping TOURNAMENT goes on');
+  run(ui, ['back', 'back']);
   assert.equal(ui.screen, 'title');
-  assert.equal(ui.sel, 0);
-  ui.sel = 1;
-  setTouch(ui, true);
-  assert.equal(ui.sel, 0, 'the selection leaves 2P when touch appears');
-  assert.deepEqual(run(ui, ['ok']), [null]);
-  assert.equal(ui.settings.players, 1, '1P is still there');
+  run(ui, ['up', 'ok']);
+  assert.equal(ui.screen, 'modes');
+  assert.deepEqual(modeOff(ui), [], '1 PLAYER: nothing faded');
+  run(ui, ['ok']);
+  assert.equal(ui.screen, 'length');
+  assert.equal(ui.settings.players, 1);
+  // 2P's MATCH selected when touch appears: the selection moves to TOURNAMENT
+  const sel = makeUi();
+  run(sel, ['down', 'ok']);
+  assert.equal(sel.sel, 0);
+  setTouch(sel, true);
+  assert.equal(sel.sel, 1, 'the selection leaves MATCH when touch appears');
 
   const back = makeUi();
   setTouch(back, true);
   setTouch(back, false);                                    // a key was pressed
-  assert.deepEqual(titleOff(back), []);
   run(back, ['down', 'ok']);
+  assert.deepEqual(modeOff(back), []);
+  run(back, ['ok']);
   assert.equal(back.screen, 'length');
   assert.equal(back.settings.players, 2);
 });
 
 test('the options have no touch setting; GO TO HOME on the title goes to the website', () => {
   assert.deepEqual(OPTION_ITEMS, ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'BACK']);
-  assert.equal(TITLE_ITEMS[4], 'GO TO HOME');
+  assert.equal(TITLE_ITEMS[3], 'GO TO HOME');
   assert.equal(SITE_URL, 'https://roninray.com/');
   const ui = makeUi();
   assert.deepEqual(run(ui, ['up', 'ok']), [null, 'site'], 'up from 1 PLAYER wraps to it');
   assert.equal(ui.screen, 'title');
   const t = makeUi();
   setTouch(t, true);
-  assert.equal(tap(t, 4), 'site', 'by tapping, too');
+  assert.equal(tap(t, 3), 'site', 'by tapping, too');
 });
 
 test('taps: a menu item is picked; off the items, the controllers screen plays and the key test goes back', () => {
   const ui = makeUi();
   assert.equal(tap(ui, null), null, 'a tap beside the title menu does nothing');
   tap(ui, 0);
+  assert.equal(ui.screen, 'modes');
+  tap(ui, 0);                                               // MATCH
   assert.equal(ui.screen, 'length');
   tap(ui, 3);                                               // first to 11
   assert.equal(ui.settings.target, 11);
@@ -100,7 +117,7 @@ test('taps: a menu item is picked; off the items, the controllers screen plays a
   assert.equal(ui.screen, 'match');
 
   const o = makeUi();
-  tap(o, 3);
+  tap(o, 2);
   assert.equal(o.screen, 'options');
   tap(o, KEY_CELLS + 2);
   assert.equal(o.screen, 'keytest');
@@ -119,6 +136,6 @@ test('the touch words are in the font and fit', () => {
     for (const ch of line) if (ch !== ' ') assert.ok(glyphFor(fonts[font], ch), `${font} has ${ch} (${line})`);
     assert.ok(measureWith(fonts, font, line) <= max, `${font} "${line}" fits in ${max} px`);
   };
-  fits('large-red', TITLE_ITEMS[4], 306);
+  fits('large-red', TITLE_ITEMS[3], 306);
   fits('small', TOUCH_2P_NOTE, 600);
 });

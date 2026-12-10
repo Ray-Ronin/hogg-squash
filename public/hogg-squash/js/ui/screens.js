@@ -33,10 +33,11 @@ import { ACTIONS, defaultLayouts, refusal, duplicateNote, keyLabel, resetLayouts
 import { defaultSound, SOUND_LEVELS } from '../audio/audio.js';
 import { cardBelow } from './cards.js';
 import { BASE_STATS } from '../sim/stats.js';
+import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass } from '../sim/practice.js';
 
 /**
  * @typedef {'title' | 'length' | 'level' | 'select' | 'assign' | 'match' | 'pause' | 'result' | 'options' | 'keytest' |
- *   'tmenu' | 'tconfirm' | 'tsetup' | 'tselect' | 'bracket' | 'tcard' | 'champion'} ScreenName
+ *   'tmenu' | 'tconfirm' | 'tsetup' | 'tselect' | 'bracket' | 'tcard' | 'champion' | 'modes' | 'practice'} ScreenName
  */
 /**
  * The tournament setup screen's choices (kept between visits).
@@ -75,8 +76,9 @@ import { BASE_STATS } from '../sim/stats.js';
  *  sound: the Effects level or Sound on/off changed (save them, and tell the sound engine)
  *  tsave: the tournament changed (save it); tclear: it's over (forget the save)
  *  skiprest: play the rest of the bots' match being watched out at once (sim/tournament.js, playOut)
+ *  psave: Practice Mode's progress changed (save it)
  * @typedef {null | 'prepare' | 'start' | 'resume' | 'restart' | 'rematch' | 'quit' | 'keys' | 'site' | 'sound' |
- *   'tsave' | 'tclear' | 'skiprest'} Effect
+ *   'tsave' | 'tclear' | 'skiprest' | 'psave'} Effect
  */
 
 /**
@@ -100,6 +102,18 @@ import { BASE_STATS } from '../sim/stats.js';
  * @property {() => number} rand  random numbers in [0, 1) for the CPU's pick, the random picks, the bots' characters
  *   and a new tournament's seed or draw (Math.random; never the sim's)
  * @property {TourUi} tour  the tournament's screens
+ * @property {1 | 2} mode   the 1 PLAYER or 2 PLAYERS menu being shown (S24)
+ * @property {PracticeUi} practice  Practice Mode (S24)
+ */
+/**
+ * Practice Mode's screens (S24).
+ * @typedef {object} PracticeUi
+ * @property {import('../sim/practice.js').PracticeProgress} progress  the ticks and your practice level (saved)
+ * @property {number} tab       the practice level shown on the Practice Mode screen
+ * @property {import('../sim/practice.js').Challenge | null} ch  the challenge being set up or played (null: none)
+ * @property {{ ch: import('../sim/practice.js').Challenge, passed: boolean, first: boolean, up: number | null } | null} last
+ *   the challenge just played (the result screen): passed it, for the first time, and the practice level that pass
+ *   moved you up to (null: none)
  */
 
 /** The defaults: 1 player, first to 9, level 5 (the plan's suggestion; the owner decides at the end of S10), and no
@@ -110,9 +124,19 @@ export const DEFAULT_SETTINGS = Object.freeze({ players: /** @type {1 | 2} */ (1
 /** The tap target (hit selection) that rolls the CPU's character again on the characters screen. */
 export const SELECT_REROLL = 100;
 
-export const TITLE_ITEMS = ['1 PLAYER', '2 PLAYERS', 'TOURNAMENT', 'OPTIONS', 'GO TO HOME'];
+export const TITLE_ITEMS = ['1 PLAYER', '2 PLAYERS', 'OPTIONS', 'GO TO HOME'];
 /** The title's items' selections. */
-const [, TWO_PLAYERS, TOURNAMENT, OPTIONS, HOME] = TITLE_ITEMS.map((_, i) => i);
+const [, TWO_PLAYERS, OPTIONS, HOME] = TITLE_ITEMS.map((_, i) => i);
+/**
+ * The 1 PLAYER and 2 PLAYERS menus (S24, the owner's call: the title keeps four items, so PRACTICE MODE goes inside
+ * 1 PLAYER and TOURNAMENT inside 2 PLAYERS). Index 0 is ui.mode 1's, index 1 ui.mode 2's.
+ */
+export const MODE_ITEMS = [['MATCH', 'PRACTICE MODE'], ['MATCH', 'TOURNAMENT']];
+/** The menus' headings and the line under each. */
+export const MODE_TEXT = { heading: ['1 PLAYER', '2 PLAYERS'],
+  note: ['Play the CPU, or practise one skill at a time', 'Play each other, or a knockout tournament with bots'] };
+/** The items' selections in their menus. */
+const MODE_MATCH = 0, MODE_PRACTICE = 1, MODE_TOURNAMENT = 1;
 /** Where the title's last item goes: the website's start page (the game, and how it was built). */
 export const SITE_URL = 'https://roninray.com/';
 export const PAUSE_ITEMS = ['RESUME', 'RESTART MATCH', 'SOUND ON', 'QUIT TO TITLE'];
@@ -166,10 +190,14 @@ export const optionLabels = ui => OPTION_ITEMS.map((it, i) => (KEY_CELLS + i ===
  */
 export const pauseItems = ui => (ui.tour.match && !ui.tour.match.mustPlay
   ? [...PAUSE_ITEMS.slice(0, 3), PAUSE_SKIP, PAUSE_ITEMS[3]] : PAUSE_ITEMS);
-/** The pause menu's items as drawn (SOUND ON or SOUND OFF). @param {Ui} ui */
-export const pauseLabels = ui => pauseItems(ui).map(it => (it === PAUSE_ITEMS[2] ? `SOUND ${ui.sound.on ? 'ON' : 'OFF'}` : it));
-/** The result screen's items: in a tournament, back to the bracket. @param {Ui} ui */
-export const resultItems = ui => (ui.tour.match ? RESULT_TOUR_ITEMS : RESULT_ITEMS);
+/** In Practice Mode the pause menu's Restart match and Quit to title read (S24): */
+export const PAUSE_PRACTICE = { restart: 'START AGAIN', quit: 'QUIT TO PRACTICE' };
+/** The pause menu's items as drawn (SOUND ON or SOUND OFF; in Practice Mode START AGAIN and QUIT TO PRACTICE). @param {Ui} ui */
+export const pauseLabels = ui => pauseItems(ui).map(it => (it === PAUSE_ITEMS[2] ? `SOUND ${ui.sound.on ? 'ON' : 'OFF'}`
+  : ui.practice.ch && it === PAUSE_ITEMS[1] ? PAUSE_PRACTICE.restart : ui.practice.ch && it === PAUSE_ITEMS[3] ? PAUSE_PRACTICE.quit
+  : it));
+/** The result screen's items: in a tournament, back to the bracket; after a challenge, practiceResultItems. @param {Ui} ui */
+export const resultItems = ui => (ui.tour.match ? RESULT_TOUR_ITEMS : ui.practice.ch ? practiceResultItems(ui) : RESULT_ITEMS);
 /** The bracket's items. @param {Ui} ui */
 export function bracketItems(ui) {
   const t = ui.tour.t;
@@ -185,18 +213,31 @@ export const tselectStart = ui => ui.tour.draft.size + tselectItems(ui).length -
 /** The most humans the setup allows: the bracket's size, or one with the touch controls (touch is 1P only). @param {Ui} ui */
 export const maxHumans = ui => (ui.touch ? 1 : ui.tour.draft.size);
 
-/** The title's line while the touch controls show (in place of the keys). */
+/** The line while the touch controls show (in place of the keys), on the 2 PLAYERS menu. */
 export const TOUCH_2P_NOTE = '2 players needs a keyboard or gamepads';
-/** The title items that can't be picked just now (2P while the touch controls show). @param {Ui} ui */
-export function titleOff(ui) {
-  return ui.touch ? [TWO_PLAYERS] : [];
+/**
+ * The title items that can't be picked just now: none since S24 (2 PLAYERS also holds the tournament, which touch can
+ * play with one human); its MATCH is faded instead (modeOff). @param {Ui} _ui
+ */
+export function titleOff(_ui) {
+  return [];
+}
+/** The 1 PLAYER / 2 PLAYERS menu's items that can't be picked just now (2P's MATCH while touch shows). @param {Ui} ui */
+export function modeOff(ui) {
+  return ui.touch && ui.mode === 2 ? [MODE_MATCH] : [];
 }
 
-/** The touch controls appeared or went (main.js, every step). The title's selection leaves 2P. @param {Ui} ui @param {boolean} on */
+/** The touch controls appeared or went (main.js, every step). The 2P menu's selection leaves MATCH. @param {Ui} ui @param {boolean} on */
 export function setTouch(ui, on) {
   ui.touch = on;
-  if (on && ui.screen === 'title' && ui.sel === TWO_PLAYERS) ui.sel = 0;
+  if (on && ui.screen === 'modes' && ui.mode === 2 && ui.sel === MODE_MATCH) ui.sel = MODE_TOURNAMENT;
   if (on) ui.tour.draft.humans = 1;                  // touch is 1P only (the setup keeps it at one human)
+}
+
+/** Practice Mode's progress was loaded from the browser (main.js, at the start): the screen opens on your level. @param {Ui} ui @param {import('../sim/practice.js').PracticeProgress} p */
+export function setPractice(ui, p) {
+  ui.practice.progress = p;
+  ui.practice.tab = p.level;
 }
 
 /**
@@ -210,7 +251,8 @@ export function makeUi(settings = {}, screen = 'title', keys = defaultLayouts(),
   return { screen, settings: { ...DEFAULT_SETTINGS, picks: [], ...settings }, sel: 0, inMatch: false, keys, listen: false,
     note: '', touch: false, sound, roster: [], stats: {}, pick: { at: [0, 0], locked: [false, false], rolled: [false, false] },
     rand: Math.random,
-    tour: { draft: { ...TOURNAMENT_DEFAULTS }, chars: [], t: null, match: null, watch: false, skipping: false, last: null } };
+    tour: { draft: { ...TOURNAMENT_DEFAULTS }, chars: [], t: null, match: null, watch: false, skipping: false, last: null },
+    mode: 1, practice: { progress: newProgress(), tab: 0, ch: null, last: null } };
 }
 
 /** A tournament was loaded from the browser (main.js, at the start): the title offers to continue it. @param {Ui} ui @param {import('../sim/tournament.js').Tournament | null} t */
@@ -313,21 +355,17 @@ export function navigate(ui, nav, side = null) {
   switch (ui.screen) {
     case 'title':
       upDown(ui, nav, TITLE_ITEMS.length);
-      if (ui.touch && ui.sel === TWO_PLAYERS) upDown(ui, nav, TITLE_ITEMS.length);   // stepping over 2P
-      if (isOk(nav) && ui.touch && ui.sel === TWO_PLAYERS) return null;
       if (isOk(nav) && ui.sel === HOME) return 'site';
-      if (isOk(nav) && ui.sel === TOURNAMENT) {
-        if (ui.tour.t) go(ui, 'tmenu');                    // one is saved: continue it, or start a new one
-        else go(ui, 'tsetup');
-      } else if (isOk(nav) && ui.sel === OPTIONS) {
+      if (isOk(nav) && ui.sel === OPTIONS) {
         go(ui, 'options');
         ui.listen = false;
         ui.note = duplicateNote(ui.keys);
-      } else if (isOk(nav)) {
-        s.players = ui.sel === 0 ? 1 : 2;
-        go(ui, 'length', MATCH_LENGTHS.indexOf(s.target));
-      }
+      } else if (isOk(nav)) toModes(ui, ui.sel === 0 ? 1 : 2);
       return null;
+    case 'modes':
+      return modes(ui, nav);
+    case 'practice':
+      return practice(ui, nav);
     case 'options':
       return options(ui, nav);
     case 'keytest':
@@ -339,7 +377,7 @@ export function navigate(ui, nav, side = null) {
         s.target = MATCH_LENGTHS[ui.sel];
         if (s.players === 1) go(ui, 'level', LEVELS.indexOf(s.level));
         else return toSelect(ui);                          // 2P has no CPU, so no level
-      } else if (nav === 'back') go(ui, 'title', s.players - 1);
+      } else if (nav === 'back') toModes(ui, s.players, MODE_MATCH);
       return null;
     case 'level':
       leftRight(ui, nav, LEVELS.length);
@@ -396,8 +434,9 @@ export function navigate(ui, nav, side = null) {
       if (nav === 'ok') {
         if (ui.tour.match) {                              // the tournament stays saved; this match starts again
           ui.tour.match = null;
-          go(ui, 'title', TOURNAMENT);
-        } else go(ui, 'title', s.players - 1);
+          go(ui, 'title', TWO_PLAYERS);
+        } else if (ui.practice.ch) toPracticeList(ui);    // QUIT TO PRACTICE
+        else go(ui, 'title', s.players - 1);
         return 'quit';
       }
       return null;
@@ -410,6 +449,7 @@ export function navigate(ui, nav, side = null) {
         }
         return null;
       }
+      if (ui.practice.ch) return practiceResult(ui, nav);
       upDown(ui, nav, RESULT_ITEMS.length);
       if (isOk(nav) && ui.sel === 0) {
         go(ui, 'match');
@@ -424,7 +464,7 @@ export function navigate(ui, nav, side = null) {
       upDown(ui, nav, TMENU_ITEMS.length);
       if (isOk(nav) && ui.sel === 0) toBracket(ui);
       else if (isOk(nav)) go(ui, 'tconfirm');
-      else if (nav === 'back') go(ui, 'title', TOURNAMENT);
+      else if (nav === 'back') toModes(ui, 2, MODE_TOURNAMENT);
       return null;
     case 'tconfirm':
       upDown(ui, nav, TCONFIRM_ITEMS.length);
@@ -442,11 +482,127 @@ export function navigate(ui, nav, side = null) {
     case 'champion':
       if (isOk(nav) || nav === 'back') {
         ui.tour.t = null;
-        go(ui, 'title', TOURNAMENT);
+        go(ui, 'title', TWO_PLAYERS);
         return 'tclear';
       }
       return null;
   }
+}
+
+/**
+ * On to the 1 PLAYER or 2 PLAYERS menu (S24). @param {Ui} ui @param {number} mode  1 or 2 @param {number} [sel]
+ */
+function toModes(ui, mode, sel = MODE_MATCH) {
+  ui.mode = mode === 2 ? 2 : 1;
+  go(ui, 'modes', modeOff(ui).includes(sel) ? MODE_TOURNAMENT : sel);
+}
+
+/**
+ * The 1 PLAYER / 2 PLAYERS menu: MATCH (on to the match length, as the title's items went before S24), PRACTICE MODE
+ * or TOURNAMENT; back to the title. 2P's MATCH is skipped while touch shows (modeOff).
+ * @param {Ui} ui @param {Nav} nav @returns {Effect}
+ */
+function modes(ui, nav) {
+  const items = MODE_ITEMS[ui.mode - 1], off = modeOff(ui);
+  upDown(ui, nav, items.length);
+  if (off.includes(ui.sel)) upDown(ui, nav, items.length);          // stepping over 2P's MATCH with touch
+  if (nav === 'back') go(ui, 'title', ui.mode - 1);
+  else if (isOk(nav) && off.includes(ui.sel)) return null;
+  else if (isOk(nav) && ui.sel === MODE_MATCH) {
+    ui.settings.players = ui.mode;
+    go(ui, 'length', MATCH_LENGTHS.indexOf(ui.settings.target));
+  } else if (isOk(nav) && ui.mode === 1 && ui.sel === MODE_PRACTICE) {
+    ui.practice.tab = ui.practice.progress.level;
+    go(ui, 'practice', firstOpen(ui, ui.practice.tab));
+  } else if (isOk(nav) && ui.mode === 2 && ui.sel === MODE_TOURNAMENT) {
+    if (ui.tour.t) go(ui, 'tmenu');                         // one is saved: continue it, or start a new one
+    else go(ui, 'tsetup');
+  }
+  return null;
+}
+
+/** Taps on the Practice Mode screen's tabs: this plus the practice level. */
+export const PRACTICE_TAB = 200;
+
+/** A practice level's first challenge without a tick (else its first). @param {Ui} ui @param {number} level */
+function firstOpen(ui, level) {
+  const list = challengesOf(level);
+  return Math.max(0, list.findIndex(c => !ui.practice.progress.passed.includes(c.id)));
+}
+
+/** The challenges on the Practice Mode screen's tab. @param {Ui} ui */
+export const practiceList = ui => challengesOf(ui.practice.tab);
+
+/** Back to the Practice Mode screen, on the challenge just played (or set up). @param {Ui} ui */
+function toPracticeList(ui) {
+  const ch = ui.practice.ch;
+  ui.practice.ch = null;
+  if (ch) ui.practice.tab = ch.level;
+  go(ui, 'practice', ch ? practiceList(ui).indexOf(ch) : 0);
+}
+
+/**
+ * The Practice Mode screen (S24): left / right change the practice level shown (Beginner … Expert), up / down choose a
+ * challenge in it, OK plays it (your character is chosen as for 1 PLAYER, then the controllers); back to the 1 PLAYER
+ * menu. FIND YOUR LEVEL (S26) is shown but can't be chosen yet; the levels with no challenges yet say so.
+ * @param {Ui} ui @param {Nav} nav @returns {Effect}
+ */
+function practice(ui, nav) {
+  const n = practiceList(ui).length;
+  if (nav === 'left' || nav === 'right') {
+    const t = Math.min(PRACTICE_LEVELS.length - 1, Math.max(0, ui.practice.tab + (nav === 'left' ? -1 : 1)));
+    if (t !== ui.practice.tab) {
+      ui.practice.tab = t;
+      ui.sel = firstOpen(ui, t);
+    }
+  } else if ((nav === 'up' || nav === 'down') && n) upDown(ui, nav, n);
+  else if (nav === 'back') toModes(ui, 1, MODE_PRACTICE);
+  else if (isOk(nav) && n) {
+    ui.practice.ch = practiceList(ui)[ui.sel];
+    ui.practice.last = null;
+    ui.settings.players = 1;                                  // practice is one player (the CPU's side, if any, is a bot)
+    return toSelect(ui);
+  }
+  return null;
+}
+
+/** The challenge after this one in the lists (Beginner's, then Improver's …), or null after the last. @param {import('../sim/practice.js').Challenge} ch */
+export function nextChallenge(ch) {
+  const i = CHALLENGES.indexOf(ch);
+  return i >= 0 && i + 1 < CHALLENGES.length ? CHALLENGES[i + 1] : null;
+}
+
+/** The practice result's items: NEXT CHALLENGE (passed, with one after it), TRY AGAIN, BACK TO PRACTICE. */
+export const PRACTICE_RESULT = { next: 'NEXT CHALLENGE', again: 'TRY AGAIN', back: 'BACK TO PRACTICE' };
+
+/** @param {Ui} ui */
+export function practiceResultItems(ui) {
+  const l = ui.practice.last, P = PRACTICE_RESULT;
+  return l?.passed && nextChallenge(l.ch) ? [P.next, P.again, P.back] : [P.again, P.back];
+}
+
+/**
+ * The result screen after a challenge: NEXT CHALLENGE goes straight to the controllers (the same character), TRY
+ * AGAIN plays it again, BACK TO PRACTICE returns to the list.
+ * @param {Ui} ui @param {Nav} nav @returns {Effect}
+ */
+function practiceResult(ui, nav) {
+  const items = practiceResultItems(ui), P = PRACTICE_RESULT;
+  upDown(ui, nav, items.length);
+  if (!isOk(nav)) return null;
+  const item = items[ui.sel], l = ui.practice.last;
+  if (item === P.again) {
+    go(ui, 'match');
+    return 'rematch';
+  }
+  if (item === P.next && l) {
+    const next = nextChallenge(l.ch);
+    ui.practice.ch = next;
+    ui.practice.last = null;
+    return toAssign(ui);
+  }
+  toPracticeList(ui);
+  return 'quit';
 }
 
 /** Every value a setup row can take, as numbers or modes. @param {Ui} ui @param {number} row @returns {(number | string)[]} */
@@ -491,7 +647,7 @@ function tourSetup(ui, nav) {
   else if (nav === 'left' || nav === 'right') changeSetup(ui, ui.sel, nav === 'left' ? -1 : 1);
   else if (isOk(nav) && ui.sel === T_START) return toTourSelect(ui);
   else if (isOk(nav)) upDown(ui, 'down', TSETUP_ROWS.length);
-  else if (nav === 'back') go(ui, 'title', TOURNAMENT);
+  else if (nav === 'back') toModes(ui, 2, MODE_TOURNAMENT);
   return null;
 }
 
@@ -559,7 +715,7 @@ function startTournament(ui) {
 /** The bracket (the whole of it, A12). @param {Ui} ui */
 function toBracket(ui) {
   if (!ui.tour.t) {
-    go(ui, 'title', TOURNAMENT);
+    toModes(ui, 2, MODE_TOURNAMENT);
     return;
   }
   go(ui, 'bracket');
@@ -583,7 +739,8 @@ function bracket(ui, nav) {
   else if (isOk(nav) && item === NEW_DRAW) {
     newDraw(t, Math.floor(ui.rand() * 2 ** 32) | 0);
     return 'tsave';                                        // still on NEW DRAW, for another
-  } else if (nav === 'back' || (isOk(nav) && item === 'QUIT TO TITLE')) go(ui, 'title', TOURNAMENT);
+  } else if (nav === 'back') toModes(ui, 2, MODE_TOURNAMENT);         // back where it came from
+  else if (isOk(nav) && item === 'QUIT TO TITLE') go(ui, 'title', TWO_PLAYERS);
   else if (isOk(nav) && item === 'SEE THE CHAMPION') go(ui, 'champion');
   else if (isOk(nav) && item === 'SKIP') {
     skipMatch(t, statsOf(ui));
@@ -709,8 +866,19 @@ export function tap(ui, sel) {
     if (sel !== null && sel < ui.tour.draft.size) ui.sel = sel;
     return null;
   }
+  if (ui.screen === 'practice') {              // a tab: show that practice level; a challenge: play it
+    if (sel === null) return null;
+    if (sel >= PRACTICE_TAB) {
+      const t = sel - PRACTICE_TAB;
+      if (t !== ui.practice.tab && t >= 0 && t < PRACTICE_LEVELS.length) { ui.practice.tab = t; ui.sel = firstOpen(ui, t); }
+      return null;
+    }
+    ui.sel = sel;
+    return navigate(ui, 'ok');
+  }
+  if (ui.screen === 'modes' && sel !== null && modeOff(ui).includes(sel)) return null;
   if (ui.screen === 'select') {                // touch is 1P: a character (or "?") is P1's pick; the CPU's panel rolls again
-    if (sel === SELECT_REROLL) return navigate(ui, 'down', 0);
+    if (sel === SELECT_REROLL) return isDrill(ui) ? null : navigate(ui, 'down', 0);
     if (sel === null || sel > ui.roster.length || ui.pick.locked[0]) return null;
     ui.pick.at[0] = sel;
     return navigate(ui, 'ok', 0);
@@ -728,7 +896,8 @@ export function tap(ui, sel) {
 /** The screen before the characters (and before the controllers when there are none). @param {Ui} ui */
 function backFromSelect(ui) {
   const s = ui.settings;
-  if (s.players === 1) go(ui, 'level', LEVELS.indexOf(s.level));
+  if (ui.practice.ch) toPracticeList(ui);
+  else if (s.players === 1) go(ui, 'level', LEVELS.indexOf(s.level));
   else go(ui, 'length', MATCH_LENGTHS.indexOf(s.target));
 }
 
@@ -777,7 +946,7 @@ function select(ui, nav, side) {
     if (!p.locked[who]) p.at[who] = (p.at[who] + (nav === 'left' ? n : 1)) % (n + 1);
   } else if (nav === 'up' || nav === 'down') {             // to the other row (S19); in 1P with no row that way, the CPU rolls
     const to = cardBelow(p.at[who], n + 1, nav);
-    if (to !== null) { if (!p.locked[who]) p.at[who] = to; } else if (one) reroll(ui);
+    if (to !== null) { if (!p.locked[who]) p.at[who] = to; } else if (one && !isDrill(ui)) reroll(ui);
   } else if (isOk(nav)) {
     if (p.locked[who]) return null;
     if (p.at[who] >= n) {                                    // the "?" card: a random character, shown as PICKED
@@ -796,6 +965,9 @@ function select(ui, nav, side) {
   return null;
 }
 
+/** A practice drill is being set up or played: balls fed, no opponent (S24). @param {Ui} ui */
+export const isDrill = ui => !!ui.practice.ch && ui.practice.ch.kind !== 'match';
+
 /** On to the controllers screen, with the match built behind it. @param {Ui} ui @returns {Effect} */
 function toAssign(ui) {
   go(ui, 'assign');
@@ -807,12 +979,21 @@ function toAssign(ui) {
  * The match has been won: show the result. In a tournament the result is recorded too (the loser is out, S18b), and
  * the tournament is to be saved.
  * @param {Ui} ui
- * @param {{ winner: 0 | 1, scores: [number, number] }} [end]  the winning slot and the scores by slot
+ * @param {{ winner: 0 | 1, scores: [number, number], passed?: boolean }} [end]  the winning slot and the scores by
+ *   slot; passed: a practice drill's goal was reached (S24; a practice game is passed by winning it)
  * @returns {Effect}
  */
 export function matchOver(ui, end) {
   if (ui.screen !== 'match') return null;
   go(ui, 'result');
+  const ch = ui.practice.ch;
+  if (ch) {                                                 // a challenge: passed (a drill's goal, or the game won)
+    const passed = !!end && (end.passed ?? end.winner === 0), before = ui.practice.progress.level;
+    const first = passed && recordPass(ui.practice.progress, ch);
+    const up = ui.practice.progress.level > before ? ui.practice.progress.level : null;
+    ui.practice.last = { ch, passed, first, up };
+    return first ? 'psave' : null;
+  }
   const tm = ui.tour.match, t = ui.tour.t;
   if (!tm || !t || !end) return null;
   recordResult(t, end.winner, end.scores, ui.tour.skipping);

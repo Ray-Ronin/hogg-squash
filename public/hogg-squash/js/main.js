@@ -1,7 +1,7 @@
 // @ts-check
 // Boot: wires the loop, the keyboard and gamepads, the screens (js/ui/), the CPU, the world (all game logic is in
 // js/sim/) and the renderer.
-// The screens (docs/decisions.md, "Screens"): title → 1P / 2P → match length → level (1P only) → characters (S15) →
+// The screens (docs/decisions.md, "Screens"): title → 1P / 2P → MATCH (S24) → match length → level (1P only) → characters (S15) →
 // controllers → match → result → rematch (the same characters) or menu, and title → options (remap keys, saved in localStorage) → key test. Menus take arrows / WASD (any player's movement keys), Enter / Space or a HARD key
 // for OK, Esc or a SOFT key for back, and on a pad the D-pad or stick, A (OK), B / X (back) and Start.
 // In a match Esc or Start opens the pause menu (Resume / Restart match / Quit to title); so do losing focus, hiding
@@ -14,12 +14,17 @@
 // menu items work by tapping. They show on the first touch and hide on a key press or pad use (no setting); 2P can't
 // be picked while they show. A portrait phone is told to turn sideways (and pauses).
 // The title's GO TO HOME goes back to the website's start page.
-// The tournament (S17, title → TOURNAMENT; rules in sim/tournament.js, screens in ui/screens.js and ui/tournament.js):
+// The tournament (S17, title → 2 PLAYERS → TOURNAMENT since S24; rules in sim/tournament.js, screens in ui/screens.js and ui/tournament.js):
 // a knockout bracket of 2–16 with humans and bots, saved in localStorage after every match (and when it starts), so
 // the title can continue it. A tournament match is built from the bracket's next match (its sides, length, level and
 // seed), and its result goes back to the bracket; Skip match on the pause menu plays the rest out at once. S18 drew
 // it in A12's look (the trophy sheet, assets/tournament.png, loads with the art), with a round title card over the
 // court before each played or watched match (CARD_STEPS, or OK).
+// Practice Mode (S24, title → 1 PLAYER → PRACTICE MODE; challenges in sim/practice.js, screens in ui/screens.js and
+// ui/practice.js): a drill plays in its own world (stepDrill in place of stepWorld: P1 alone, balls fed from the front
+// wall or serves to a target, its HUD from render/hud.js's drawDrillHud); a match challenge is a normal match at its
+// level and length. Challenges with the white flash light P1 up white while the ball is in clean reach (inCleanReach;
+// drawing only). The ticks and practice level are saved in localStorage when a challenge is first passed.
 // Sound (S13, js/audio/): silent until the first key, click or tap (the browser's rule; a gamepad-only player sees a
 // note on the title). The world's events and the menu moves play sounds by name; the Effects level is on the options
 // screen, Sound on/off in the pause menu and on the speaker button (both saved), and the sound stops while paused,
@@ -61,7 +66,9 @@ import { createPads, padName } from './input/gamepad.js';
 import { createTouchControls, makeTouchState, touchShowing, noteTouch, noteKeyOrPad, touchActions, touchNavs }
   from './input/touch.js';
 import { browserStore, loadLayouts, saveLayouts, helpLines, seatLabel, TOUCH_HELP } from './input/keymap.js';
-import { makeWorld, stepWorld } from './sim/world.js';
+import { makeWorld, stepWorld, turnOf } from './sim/world.js';
+import { inCleanReach } from './sim/player.js';
+import { makeDrillWorld, stepDrill, challengeStats, loadPractice, savePractice } from './sim/practice.js';
 import { makeCpu, cpuActions } from './sim/cpu.js';
 import { paramsFor, toLevel } from './sim/difficulty.js';
 import { BASE_STATS, parseStatsQuery } from './sim/stats.js';
@@ -74,13 +81,15 @@ import { loadAssets } from './engine/assets.js';
 import { parseSheet, createAnimator, stepAnimator, frameAt, RACKET } from './render/sprites.js';
 import { parseRoster, testRoster, sheetProblems, sideNames, fitsTwoLines, atlasOf, previewOf, trophyOf, keepFor, NAME_SLOT } from './render/roster.js';
 import { createEffects } from './render/effects.js';
-import { drawHud, loadLogo, LOGO } from './render/hud.js';
+import { drawHud, drawDrillHud, drawServeTarget, loadLogo, LOGO } from './render/hud.js';
 import { useFont, drawText, lineHeight, textWidth } from './render/text.js';
 import { useUi } from './render/ui.js';
 import { useFx } from './render/fx.js';
 import { drawDebug, createShotLog } from './render/debug.js';
 import { makeUi, navigate, captureKey, matchOver, autoPause, assignInMatch, showsMatch, setTouch, tap, toggleSound,
-  setRoster, pickIndices, setTournament, matchPicks, cardOver, DEFAULT_SETTINGS, SITE_URL } from './ui/screens.js';
+  setRoster, pickIndices, setTournament, setPractice, matchPicks, cardOver, DEFAULT_SETTINGS, SITE_URL } from './ui/screens.js';
+import { drawModes } from './ui/modes.js';
+import { drawPractice } from './ui/practice.js';
 import { drawTourMenu, drawTourSetup, drawTourSelect, drawBracket, drawRoundCard, drawChampion, useTournamentArt }
   from './ui/tournament.js';
 import { createAudio, loadSound, saveSound } from './audio/audio.js';
@@ -149,6 +158,7 @@ const ui = makeUi({
   level: toLevel(query.get('level') ?? undefined),
 }, SHORTCUT ? 'match' : 'title', loadLayouts(store), loadSound(store));
 setTournament(ui, loadTournament(store));                // a broken or old save is ignored
+setPractice(ui, loadPractice(store));                    // the same
 if (query.get('sound') === 'off') ui.sound.on = false;    // for this visit only (saved if changed)
 const audio = createAudio({ log: query.get('sound') === 'log' });
 audio.setLevel(ui.sound.level);
@@ -192,15 +202,21 @@ let seats = makeSeats([false, true]);
  * as it would skipped). The pads that were playing keep playing (in the same order). @param {number} s  seed
  */
 function newMatch(s) {
-  const set = ui.settings, tm = ui.tour.match;
+  const set = ui.settings, tm = ui.tour.match, ch = ui.practice.ch;
   /** @type {[boolean, boolean]} */
   const cpu = tm ? tm.cpu : [false, set.players === 1];
   const two = !cpu[0] && !cpu[1];
   matchSeed = tm ? tm.seed : s;
-  const params = paramsFor(tm ? tm.level : set.level, two);
+  const params = paramsFor(tm ? tm.level : ch ? ch.pace : set.level, two);
   if (REACH_TRY !== null) params.humanReach = REACH_TRY;
-  world = makeWorld({ target: tm ? tm.length : set.target, seed: matchSeed, params, cpu, stats: matchStats() });
-  cpus = world.cpu.map((on, i) => (on ? makeCpu(world, /** @type {0 | 1} */ (i)) : null));
+  if (ch && ch.kind !== 'match') {                       // a drill: P1 alone, with the feeder
+    world = makeDrillWorld(ch, { seed: matchSeed, stats: matchCharacters()[0]?.stats ?? BASE_STATS,
+      humanReach: REACH_TRY ?? undefined });
+  } else {
+    world = makeWorld({ target: tm ? tm.length : ch?.target ?? set.target, seed: matchSeed, params, cpu, stats: matchStats() });
+  }
+  cpus = 'drill' in world ? [null, null]                  // the feeder, not a CPU, plays a drill's balls
+    : world.cpu.map((on, i) => (on ? makeCpu(world, /** @type {0 | 1} */ (i)) : null));
   effects = createEffects();
   matchSprites();
   overSteps = 0;
@@ -222,8 +238,11 @@ function matchCharacters() {
  * @returns {[import('./sim/stats.js').Stats, import('./sim/stats.js').Stats]}
  */
 function matchStats() {
-  const chars = matchCharacters();
-  return [chars[0]?.stats ?? BASE_STATS, chars[1]?.stats ?? BASE_STATS];
+  const chars = matchCharacters(), ch = ui.practice.ch;
+  const st = /** @type {[import('./sim/stats.js').Stats, import('./sim/stats.js').Stats]} */ (
+    [chars[0]?.stats ?? BASE_STATS, chars[1]?.stats ?? BASE_STATS]);
+  // a practice match: the challenge's changes to P1's stats, and a bot with 5s if it says so
+  return ch ? [challengeStats(ch, st[0]), ch.botBase ? BASE_STATS : st[1]] : st;
 }
 
 /** The match's sprites: each player's character in their kit (P1 red, P2 / CPU white), built now if not kept. */
@@ -271,6 +290,7 @@ function doEffect(before, effect, n, quiet = false) {
   else if (effect === 'site') location.href = SITE_URL;
   else if (effect === 'tsave' && ui.tour.t) saveTournament(store, ui.tour.t);
   else if (effect === 'tclear') clearTournament(store);
+  else if (effect === 'psave') savePractice(store, ui.practice.progress);
   else if (effect === 'skiprest') playOut(world, cpus);   // then GAME on the wall and the result, as usual
   const s = quiet ? null : menuSound(n, before, menuState(ui), effect);
   if (s) audio.play(s);
@@ -485,8 +505,10 @@ function simStep() {
   if (world.phase === 'over') {           // GAME on the wall, then the result screen
     if (++overSteps >= RESULT_DELAY) {
       const m = world.match;
-      const effect = matchOver(ui, { winner: /** @type {0 | 1} */ (m.winner), scores: [m.scores[0], m.scores[1]] });
+      const effect = matchOver(ui, 'drill' in world ? { winner: 0, scores: [0, 0], passed: true }   // a drill ends passed
+        : { winner: /** @type {0 | 1} */ (m.winner), scores: [m.scores[0], m.scores[1]] });
       if (effect === 'tsave' && ui.tour.t) saveTournament(store, ui.tour.t);
+      if (effect === 'psave') savePractice(store, ui.practice.progress);
     }
     return;
   }
@@ -499,7 +521,8 @@ function simStep() {
     if (i === 0) list.push(touchActions(touchNow));     // touch plays P1
     return combineActions(...list);
   });
-  const events = stepWorld(world, a1, a2);
+  const events = 'drill' in world ? stepDrill(/** @type {import('./sim/practice.js').DrillWorld} */ (world), a1)
+    : stepWorld(world, a1, a2);
   for (const e of events) {
     if (e.type === 'ball') lastEvent = { ev: e.ev, frame: world.frame - 1 };
     else if (e.type === 'swing' || e.type === 'hit') lastContact = e;
@@ -528,21 +551,38 @@ const TOUCH_FOOTER = 'II (top left): pause';
 
 /** The match as it stands: the court, the players and ball, the effects and the HUD. */
 function drawMatch() {
-  const art = artOn();
+  const art = artOn(), drill = 'drill' in world ? /** @type {import('./sim/practice.js').DrillWorld} */ (world).drill : null;
   drawCourt(ctx, courtView);
   effects.draw(ctx, world, 'wall', SIZE, art);
-  drawActors(ctx, world.ball, world.players,
-    { landing: world.landing, size: SIZE, sprites: showBoxes ? null : sprites, racket: RACKET_SHIFT, art });
+  if (drill?.target && drill.phase === 'serve') drawServeTarget(ctx, drill.target);
+  drawActors(ctx, world.ball, drill ? [world.players[0]] : world.players,   // a drill: P1 alone
+    { landing: world.landing, size: SIZE, sprites: showBoxes ? null : sprites, racket: RACKET_SHIFT, art, flash: flash() });
   effects.draw(ctx, world, 'front', SIZE, art);
+  const footer = ui.touch ? TOUCH_FOOTER : `Esc pause     Controllers: A hard  B/X soft  Start pause${
+    seats.some(s => s?.pad === null) ? '  (any button joins)' : ''}`;
+  if (drill) {
+    drawDrillHud(ctx, /** @type {import('./sim/practice.js').DrillWorld} */ (world),
+      { keys: ui.touch ? TOUCH_HELP : helpLines(layouts[0], 0), footer, slow: SLOW });
+    return;
+  }
   drawHud(ctx, world, {
     // each side's keys (or the CPU's level); touch plays P1
     help: { keys: layouts.map((l, p) => (ui.touch && p === 0 ? TOUCH_HELP : helpLines(l, p))), level: world.params.level },
-    footer: ui.touch ? TOUCH_FOOTER : `Esc pause     Controllers: A hard  B/X soft  Start pause${
-      seats.some(s => s?.pad === null) ? '  (any button joins)' : ''}`,
+    footer,
     slow: SLOW,
     names: names(),
   });
 }
+
+/** The white flash's strength on P1 now (S24): a flicker while the ball is in clean reach, in a challenge that has it. */
+function flash() {
+  const ch = ui.practice.ch;
+  if (!ch?.flash || world.phase !== 'rally' || ui.screen !== 'match') return 0;
+  if (!inCleanReach(world.players[0], world.ball, world.params, turnOf(world, 0), world.stats[0])) return 0;
+  return (stepCount >> 2) & 1 ? FLASH.HIGH : FLASH.LOW;
+}
+/** How white the flash is, flickering between the two every 4 steps. */
+const FLASH = { HIGH: 0.85, LOW: 0.55 };
 
 /** What the tournament's screens draw of the characters: names by id, and their previews and trophy poses once loaded. @returns {import('./ui/tournament.js').TourView} */
 function tourView() {
@@ -573,6 +613,8 @@ function render() {
     drawSelect(ctx, ui, { t: stepCount, chars: roster.map(c => ({ name: c.name, sheet: c.sheetOf, stats: c.stats,
       preview: (/** @type {number} */ kit) => previewOf(c, kit) })) });
   } else if (ui.screen === 'options') drawOptions(ctx, ui);
+  else if (ui.screen === 'modes') drawModes(ctx, ui);
+  else if (ui.screen === 'practice') drawPractice(ctx, ui);
   else if (ui.screen === 'tmenu' || ui.screen === 'tconfirm') drawTourMenu(ctx, ui);
   else if (ui.screen === 'tsetup') drawTourSetup(ctx, ui);
   else if (ui.screen === 'tselect') drawTourSelect(ctx, ui, tourView());
@@ -586,6 +628,7 @@ function render() {
     drawMatch();
     if (ui.screen === 'assign') {
       drawAssign(ctx, { seats, keys: layouts.map(seatLabel), name: i => padName(padIds.get(i) ?? ''), level: world.params.level,
+        cpuLine: 'drill' in world ? 'the ball feeder' : undefined,
         inMatch: ui.inMatch, touch: ui.touch });
     } else if (ui.screen === 'pause') drawPause(ctx, ui);
     else if (ui.screen === 'result') drawResult(ctx, ui, world, names());
@@ -712,7 +755,7 @@ try {
   if (!roster.length) throw new Error('no character can be played');
   setRoster(ui, roster.map(c => c.id), Object.fromEntries(roster.map(c => [c.id, c.stats])));
   matchSprites();
-  world.stats = matchStats();       // a match already started (the URL shortcuts) plays with its characters' stats
+  if (!('drill' in world)) world.stats = matchStats();   // a match already started (the URL shortcuts) plays with its characters' stats
 } catch (e) {
   console.warn('Hogg Squash: the character sprites did not load, so the players are drawn as boxes.', e);
 }

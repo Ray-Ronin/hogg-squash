@@ -1,8 +1,10 @@
 // @ts-check
 // The title screen: A5's title art (assets/title.png: the front wall, the HOGG SQUASH lettering and the school's
 // shield) with 1 PLAYER / 2 PLAYERS / OPTIONS / GO TO HOME (back to the website) in its menu area (MENU: the
-// `menu` slice in art/ui/title.aseprite), and the keys on the red band under the wall (while the touch controls show,
-// 2P is faded and the band says why). The setup, options and key test screens draw on the same background.
+// `menu` slice in art/ui/title.aseprite), and the keys on the red band under the wall. Since S24 1 PLAYER and
+// 2 PLAYERS open their own menus (modes.js: MATCH and PRACTICE MODE, MATCH and TOURNAMENT), so the title has four
+// items again (the owner's call, rather than a sixth row or moving the lettering). The setup, options and key test
+// screens draw on the same background.
 // A small "How to play" card sits beside the menu, between it and the shield (S12), and a gamepad-only player is told
 // to press a key or tap for sound (S13).
 // Without the image the screen is the margin colour with the name in the large font.
@@ -10,21 +12,23 @@ import { WIDTH } from '../engine/screen.js';
 import { drawText, lineHeight } from '../render/text.js';
 import { drawPanel } from '../render/ui.js';
 import { drawList } from './menu.js';
-import { TITLE_ITEMS, TOUCH_2P_NOTE, titleOff } from './screens.js';
+import { TITLE_ITEMS, titleOff } from './screens.js';
 
 /** The title art's menu area (x 44–350, y 196–292). */
 export const MENU = { x: 44, y: 196, w: 306, h: 96 };
-/** The menu's first row, from the top of the menu area, and the rows' step: five rows 19 px apart fill it (S17: the
- * fifth item, TOURNAMENT; only the selected one has a bar, so the 21 px bars may overlap their neighbours' rows). */
-export const TITLE_TOP = 1;
-export const TITLE_ROW = 19;
+/** The menu's first row, from the top of the menu area, and the rows' step: four rows 24 px apart (S24: TOURNAMENT
+ * moved inside 2 PLAYERS; five were 19 px apart from S17). */
+export const TITLE_TOP = 2;
+export const TITLE_ROW = 24;
 /** The hint line's top, on the red band under the wall (y 296–322). */
 const HINT_Y = 305;
 
 export const TITLE_HINT = 'Up / down: choose     Enter or A: OK';
+/** …while the touch controls show. */
+export const TITLE_TOUCH_HINT = 'Tap one to choose it';
 
 /** The "How to play" card: its lines (the first is the heading) and its place, right of the menu's widest item
- * (TOURNAMENT's bar ends at x 210 since S17) and clear of the shield. */
+ * (GO TO HOME's bar ends at x 198 since S24; TOURNAMENT's ended at 210 in S17–S23) and clear of the shield. */
 export const HOW_TO_PLAY = {
   lines: ['HOW TO PLAY', 'Run to the landing marker', 'HARD: a fast, deep shot', 'SOFT: a short drop',
     'Hit early or late to angle it'],
@@ -69,6 +73,6 @@ export function drawTitle(ctx, ui, soundNote = false) {
   const c = HOW_TO_PLAY, h = c.lines.length * c.ROW + 12 - (c.ROW - lineHeight('small'));
   drawPanel(ctx, 'panel dark', c.x, c.y, c.w, h);
   c.lines.forEach((l, i) => drawText(ctx, i === 0 ? 'small-red' : 'small', l, c.x + c.w / 2, c.y + 6 + i * c.ROW, 'center'));
-  drawHint(ctx, ui.touch ? TOUCH_2P_NOTE : TITLE_HINT);   // touch is 1P only (2P is faded)
+  drawHint(ctx, ui.touch ? TITLE_TOUCH_HINT : TITLE_HINT);   // 2P's own menu says touch can't play its MATCH
   if (soundNote) drawText(ctx, 'small-dark', SOUND_NOTE.text, SOUND_NOTE.x, SOUND_NOTE.y, 'center');   // on the wood
 }

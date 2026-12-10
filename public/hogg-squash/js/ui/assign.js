@@ -15,6 +15,7 @@ import { drawPanel } from '../render/ui.js';
  * @property {string[]} keys          each slot's keyboard keys ("WASD F G")
  * @property {(index: number) => string} name  a pad's name on screen
  * @property {number} level           the CPU's level (1P)
+ * @property {string} [cpuLine]       in place of the level (Practice Mode's drills: the ball feeder)
  * @property {boolean} inMatch        over a match being played (else before it starts)
  * @property {boolean} [touch]        the touch controls are showing (they play P1; the lines say to tap)
  */
@@ -41,8 +42,8 @@ export function drawAssign(ctx, o) {
   // one line per player: P1  keys WASD F G  +  Xbox 360 Controller
   o.seats.forEach((seat, side) => {
     const ly = y + 42 + side * 16;
-    drawText(ctx, side === 0 ? 'small-red' : 'small', side === 0 || seat ? `P${side + 1}` : 'CPU', x + 24, ly);
-    const what = !seat ? `level ${o.level}`
+    drawText(ctx, side === 0 ? 'small-red' : 'small', side === 0 || seat ? `P${side + 1}` : o.cpuLine ? '' : 'CPU', x + 24, ly);
+    const what = !seat ? o.cpuLine ?? `level ${o.level}`
       : seat.lost ? `keys ${o.keys[side]}  +  (unplugged controller)`
       : seat.pad === null ? (o.touch && side === 0 ? ASSIGN_TEXT.touchSeat : `keys ${o.keys[side]}`)
       : `keys ${o.keys[side]}  +  ${o.name(seat.pad)}`;

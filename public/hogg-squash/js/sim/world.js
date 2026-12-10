@@ -157,7 +157,7 @@ export function makeWorld({ target = 9, seed = 0, params = defaultParams(), cpu 
 }
 
 /** Players to their serve positions and the ball into the server's hand. @param {World} w */
-function setupServe(w) {
+export function setupServe(w) {
   const m = w.match, s = m.server;
   const a = serverArea(m.box);                    // mid-reach, so an untouched serve goes to the middle of its range
   w.players[s] = makePlayer((a.xMin + a.xMax) / 2, (a.zMin + a.zMax) / 2);
@@ -278,7 +278,7 @@ export function serveAim(ball, p, target) {
 }
 
 /** @param {World} w @param {Side} side */
-function turnOf(w, side) {
+export function turnOf(w, side) {
   return { isP1: side === 0, turnIsP1: w.rally.turn === 0, mayStrike: canStrike(w.rally, side) };
 }
 
@@ -348,7 +348,7 @@ export function stepWorld(w, a1, a2) {
  * The serve phase. 'serveSwing' on the press; 'serve' on the launch, SERVE_WINDUP frames later.
  * @param {World} w @param {[Actions, Actions]} acts @param {WorldEvent[]} events
  */
-function stepServe(w, acts, events) {
+export function stepServe(w, acts, events) {
   const s = w.match.server, wind = w.windup;
   for (const side of /** @type {Side[]} */ ([0, 1])) {
     const pl = w.players[side];

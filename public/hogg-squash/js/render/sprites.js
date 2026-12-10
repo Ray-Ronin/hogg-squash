@@ -444,3 +444,27 @@ export function drawSprite(ctx, sheet, atlas, a, sx, sy, h, shift = 0, shiftX = 
   }
   ctx.imageSmoothingEnabled = false;
 }
+
+/** Each atlas's white silhouette (S24's flash), made the first time it's asked for. @type {WeakMap<Atlas, Atlas>} */
+const whites = new WeakMap();
+
+/**
+ * An atlas's frames as plain white shapes, the same size and cells (for Practice Mode's white flash).
+ * @param {Atlas} atlas @returns {Atlas}
+ */
+export function whiteAtlas(atlas) {
+  let w = whites.get(atlas);
+  if (!w) {
+    const canvas = document.createElement('canvas');
+    canvas.width = atlas.canvas.width;
+    canvas.height = atlas.canvas.height;
+    const c = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+    c.drawImage(atlas.canvas, 0, 0);
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    w = { canvas, cells: atlas.cells };
+    whites.set(atlas, w);
+  }
+  return w;
+}

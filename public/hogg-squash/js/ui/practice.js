@@ -1,0 +1,93 @@
+// @ts-check
+// The Practice Mode screen (S24), on a dark panel over the title art: FIND YOUR LEVEL at the top (S26 builds it; shown
+// faded until then), the four practice levels as tabs (left / right; your level is marked), the shown level's
+// challenges with a tick for each one passed (up / down, OK plays it), and what the selected one asks of you. A level
+// with no challenges yet (Advanced and Expert, until S25) says they're coming. The moves are screens.js's; this file
+// only draws (and records the tabs and rows for taps).
+import { WIDTH } from '../engine/screen.js';
+import { drawText, textWidth } from '../render/text.js';
+import { drawPanel } from '../render/ui.js';
+import { drawList, drawRow, hits } from './menu.js';
+import { drawTitleBack } from './title.js';
+import { PRACTICE_LEVELS } from '../sim/practice.js';
+import { practiceList, PRACTICE_TAB } from './screens.js';
+
+export const PRACTICE_TEXT = {
+  heading: 'PRACTICE MODE',
+  find: 'FIND YOUR LEVEL',
+  findNote: 'Coming soon: a quick game that finds your practice level',
+  yours: 'YOUR LEVEL',
+  passed: 'PASSED',
+  coming: ['Harder challenges are coming soon:', 'back corners, drops, length, return of serve and the toughest bots'],
+  hint: 'Left / right: practice level     Up / down: challenge     Enter or A: play     Esc or B: back',
+  touch: 'Tap a level, then a challenge to play it     SOFT: back',
+};
+
+/** The layout: the panel, the rows' tops, the list's left edge (names) and step, the tick boxes' left edge. */
+export const PRACTICE_LAYOUT = { x: 16, y: 6, w: 608, h: 348, FIND_Y: 36, NOTE_Y: 58, TABS_Y: 78, COUNT_Y: 103,
+  LIST_Y: 120, ROW: 22, NAME_X: 196, TICK_X: 160, TICK: 11, ABOUT_Y: 258, LINE_Y: 288, HINT_Y: 330 };
+
+/**
+ * A challenge's setup in a line: what it's played against, the flash, and any change to your stats.
+ * @param {import('../sim/practice.js').Challenge} ch
+ */
+export function challengeLine(ch) {
+  const parts = [ch.kind === 'match' ? `A level-${ch.pace} bot${ch.botBase ? ' with 5 in every stat' : ''}, first to ${ch.target}`
+    : ch.kind === 'serve' ? 'Serving, at level-' + ch.pace + ' pace' : `Balls fed to you, at level-${ch.pace} pace`,
+  ch.flash ? 'white flash on' : 'no flash'];
+  for (const [k, v] of Object.entries(ch.stats ?? {})) if (v) parts.push(`your ${k} ${v > 0 ? '+' : '–'}${Math.abs(v)}`);
+  return parts.join(', ');
+}
+
+/** A tick box: dark with a grey frame, or red with a white tick once passed. @param {CanvasRenderingContext2D} ctx @param {number} x @param {number} y @param {number} s @param {boolean} on */
+export function drawTick(ctx, x, y, s, on) {
+  ctx.fillStyle = on ? '#c8102e' : '#5a5962';
+  ctx.fillRect(x, y, s, s);
+  ctx.fillStyle = on ? '#c8102e' : '#252429';
+  ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+  if (!on) return;
+  ctx.fillStyle = '#ffffff';                            // a tick: a short stroke down, a long one up
+  for (let i = 0; i < 3; i++) ctx.fillRect(x + 2 + i, y + 5 + i, 2, 2);
+  for (let i = 0; i < 5; i++) ctx.fillRect(x + 4 + i, y + 6 - i, 2, 2);
+}
+
+/** @param {CanvasRenderingContext2D} ctx @param {import('./screens.js').Ui} ui */
+export function drawPractice(ctx, ui) {
+  const L = PRACTICE_LAYOUT, cx = WIDTH / 2, pr = ui.practice, list = practiceList(ui);
+  drawTitleBack(ctx);
+  drawPanel(ctx, 'panel dark', L.x, L.y, L.w, L.h);
+  drawText(ctx, 'large-red', PRACTICE_TEXT.heading, cx, L.y + 8, 'center');
+
+  ctx.globalAlpha = 0.35;                                 // FIND YOUR LEVEL: S26
+  drawText(ctx, 'large-white', PRACTICE_TEXT.find, cx, L.FIND_Y, 'center');
+  ctx.globalAlpha = 1;
+  drawText(ctx, 'small-grey', PRACTICE_TEXT.findNote, cx, L.NOTE_Y, 'center');
+
+  const from = hits.length;                               // the tabs: their taps are PRACTICE_TAB + level
+  drawRow(ctx, PRACTICE_LEVELS, pr.tab, cx, L.TABS_Y, { font: 'large-white', gap: 26 });
+  for (let i = from; i < hits.length; i++) hits[i].sel += PRACTICE_TAB;
+  const done = list.filter(c => pr.progress.passed.includes(c.id)).length;
+  const count = list.length ? `${done} of ${list.length} passed` : '';
+  const mine = pr.tab === pr.progress.level;
+  const line = [mine ? PRACTICE_TEXT.yours : '', count].filter(Boolean).join('     ');
+  if (line) {
+    const w = textWidth('small', line), x0 = Math.round(cx - w / 2);
+    if (mine) drawText(ctx, 'small-red', PRACTICE_TEXT.yours, x0, L.COUNT_Y);
+    drawText(ctx, 'small-grey', count, x0 + w, L.COUNT_Y, 'right');
+  }
+
+  if (!list.length) {
+    PRACTICE_TEXT.coming.forEach((l, i) => drawText(ctx, 'small-grey', l, cx, L.LIST_Y + 40 + i * 12, 'center'));
+  } else {
+    list.forEach((c, i) => drawTick(ctx, L.TICK_X, L.LIST_Y + i * L.ROW + 3, L.TICK, pr.progress.passed.includes(c.id)));
+    drawList(ctx, list.map(c => c.name), ui.sel, L.NAME_X, L.LIST_Y, { font: 'large-white', row: L.ROW });
+    const ch = list[ui.sel];
+    if (ch) {
+      ch.about.forEach((l, i) => drawText(ctx, 'small', l, cx, L.ABOUT_Y + i * 12, 'center'));
+      const passed = pr.progress.passed.includes(ch.id);
+      drawText(ctx, 'small-grey', challengeLine(ch), cx, L.LINE_Y, 'center');
+      if (passed) drawText(ctx, 'small-red', PRACTICE_TEXT.passed, cx, L.LINE_Y + 12, 'center');
+    }
+  }
+  drawText(ctx, 'small', ui.touch ? PRACTICE_TEXT.touch : PRACTICE_TEXT.hint, cx, L.HINT_Y, 'center');
+}

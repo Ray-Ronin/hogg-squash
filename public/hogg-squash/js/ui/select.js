@@ -10,6 +10,8 @@
 // the rows: cardBelow); this file only draws (and records the cards and the CPU's panel for taps). Since S23 each card
 // shows its character's stat bars under the name, and each side's choice its bars with their words under its figure
 // (statbars.js; none for "?").
+// For a Practice Mode challenge (S24) the line under the title names it; a drill has no CPU side (only P1 is drawn and
+// framed), and the big bars show the stats it plays with (a changed reach, a bot with 5s).
 import { WIDTH } from '../engine/screen.js';
 import { SELECT_LAYOUT, cardRect, cardName, CARD_FRAME } from './cards.js';
 export { SELECT_LAYOUT, cardRect, cardX, cardBelow, cardName, CARD_FRAME } from './cards.js';
@@ -19,7 +21,9 @@ import { createAnimator, drawSprite, ART_HEIGHT } from '../render/sprites.js';
 import { previewTag } from '../render/roster.js';
 import { hits } from './menu.js';
 import { drawTitleBack } from './title.js';
-import { SELECT_REROLL } from './screens.js';
+import { SELECT_REROLL, isDrill } from './screens.js';
+import { challengeStats } from '../sim/practice.js';
+import { BASE_STATS } from '../sim/stats.js';
 import { modeLine } from './setup.js';
 import { drawStatBars } from './statbars.js';
 
@@ -45,7 +49,18 @@ export const SELECT_TEXT = {
   hint1: 'Left / right: choose     Enter or A: pick     Esc or B: back',
   hint2: 'Each player: left / right to choose, HARD to pick, SOFT to undo     Esc: back',
   touchHint: 'Tap a player to pick them     SOFT: back',
+  practice: 'PRACTICE MODE',
 };
+
+/**
+ * The line under the title: the match's settings, or the practice challenge.
+ * @param {import('./screens.js').Ui} ui
+ */
+export function selectLine(ui) {
+  const s = ui.settings, ch = ui.practice.ch;
+  if (ch) return `${SELECT_TEXT.practice}: ${ch.name}`;
+  return `${modeLine(s)}${s.players === 1 ? `, LEVEL ${s.level}` : ''}, FIRST TO ${s.target}`;
+}
 
 /**
  * The "?" (random) panel: a dark box framed in red, w × h, its bottom centre at x, feet, with a big red "?".
@@ -88,7 +103,8 @@ export function drawSelect(ctx, ui, view) {
   drawTitleBack(ctx);
   drawPanel(ctx, 'panel dark', L.x, L.y, L.w, L.h);
   drawText(ctx, 'large-red', SELECT_TEXT.title[one ? 0 : 1], cx, L.y + 8, 'center');
-  drawText(ctx, 'small-grey', `${modeLine(s)}${one ? `, LEVEL ${s.level}` : ''}, FIRST TO ${s.target}`, cx, L.y + 30, 'center');
+  drawText(ctx, 'small-grey', selectLine(ui), cx, L.y + 30, 'center');
+  const drill = isDrill(ui), pch = ui.practice.ch, sides = drill ? [0] : [0, 1];
 
   // the cards, then the "?" card (index view.chars.length)
   const count = view.chars.length + 1;
@@ -101,7 +117,7 @@ export function drawSelect(ctx, ui, view) {
     const label = cardName(ch ? ch.name : SELECT_TEXT.random, w, textWidth);
     label.lines.forEach((l, k) => drawText(ctx, 'small', l, x, c.feet + label.dy[k], 'center'));
     if (ch?.stats) drawStatBars(ctx, ch.stats, x, c.feet + L.BARS_DY, 'small', { maxW: w - 2 * CARD_FRAME - 2 });
-    [0, 1].forEach(side => {
+    sides.forEach(side => {
       if (p.at[side] !== i) return;
       const inset = side === 1 && p.at[0] === i ? CARD_FRAME : 0;
       frame(ctx, left + inset, top + inset, w - 2 * inset, inset ? c.feet + label.top - 1 - top - inset : h,
@@ -113,7 +129,7 @@ export function drawSelect(ctx, ui, view) {
   }
 
   // each side's choice, big, in its kit (the "?" panel while "?" is chosen)
-  [0, 1].forEach(side => {
+  sides.forEach(side => {
     const ch = view.chars[p.at[side]], x = L.SIDES[side];
     if (!ch && p.at[side] !== view.chars.length) return;
     const cpu = one && side === 1;
@@ -127,7 +143,8 @@ export function drawSelect(ctx, ui, view) {
     // is tapped to roll another
     const top = cpu && ui.touch ? L.y + 58 : L.FEET + 30;
     lines.forEach((l, i) => drawText(ctx, p.locked[side] && !cpu ? 'small-red' : 'small-grey', l, x, top + i * 11, 'center'));
-    if (ch?.stats) drawStatBars(ctx, ch.stats, x, L.FEET + L.STATS_DY, 'big', { red: side === 0 });
+    const st = ch?.stats && pch ? (side === 0 ? challengeStats(pch, ch.stats) : pch.botBase ? BASE_STATS : ch.stats) : ch?.stats;
+    if (st) drawStatBars(ctx, st, x, L.FEET + L.STATS_DY, 'big', { red: side === 0 });
     if (cpu) hits.push({ x: x - 60, y: L.y + 44, w: 120, h: L.FEET + 4 - L.y - 44, sel: SELECT_REROLL });
   });
 
