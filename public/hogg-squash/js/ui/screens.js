@@ -383,7 +383,7 @@ export function navigate(ui, nav, side = null) {
       upDown(ui, nav, TITLE_ITEMS.length);
       if (isOk(nav) && ui.sel === HOME) return 'site';
       if (isOk(nav) && ui.sel === FEEDBACK) {
-        go(ui, 'feedback');
+        go(ui, 'feedback', FEEDBACK);            // the title behind the box keeps FEEDBACK lit
         return 'feedback';
       }
       if (isOk(nav) && ui.sel === OPTIONS) {

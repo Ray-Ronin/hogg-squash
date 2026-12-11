@@ -1,7 +1,8 @@
 // @ts-check
 // The feedback endpoint (S28), used by the Worker script (src/worker.js): POST FEEDBACK_PATH with JSON
 // { category, version, message } saves one message in the D1 database (table feedback, migrations/0001_feedback.sql).
-// Nothing about the sender is stored; their address only keys the rate limit. (Its own module because a Worker's
+// Nothing about the sender is stored but the name they choose to type (optional, 2.28.2); their address only keys
+// the rate limit. (Its own module because a Worker's
 // main module may export only handlers.)
 import { checkFeedback } from '../public/hogg-squash/js/feedback.js';
 
@@ -54,8 +55,8 @@ export async function handleFeedback(request, env) {
     .first('n'));
   if (today >= DAILY_CAP) return json(503, { ok: false, error: 'full for today' });
 
-  const { category, version, message } = /** @type {{ entry: FeedbackEntry }} */ (checked).entry;
-  await env.FEEDBACK_DB.prepare('INSERT INTO feedback (category, version, message) VALUES (?, ?, ?)')
-    .bind(category, version, message).run();
+  const { category, version, message, name } = /** @type {{ entry: FeedbackEntry }} */ (checked).entry;
+  await env.FEEDBACK_DB.prepare('INSERT INTO feedback (category, version, message, name) VALUES (?, ?, ?, ?)')
+    .bind(category, version, message, name).run();
   return json(201, { ok: true });
 }

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { checkFeedback, feedbackLength, FEEDBACK_CATEGORIES, FEEDBACK_MAX, FEEDBACK_PATH }
+import { checkFeedback, feedbackLength, FEEDBACK_CATEGORIES, FEEDBACK_MAX, FEEDBACK_NAME_MAX, FEEDBACK_PATH }
   from '../public/hogg-squash/js/feedback.js';
 import worker from '../src/worker.js';
 import { handleFeedback, DAILY_CAP } from '../src/feedback.js';
@@ -21,7 +21,11 @@ const good = { category: 'BUG', version: '2.28.0', message: '  The ball went thr
 test('the check: a known category, 1–500 characters once trimmed, a version', () => {
   const r = checkFeedback(good);
   assert.ok(r.ok);
-  assert.deepEqual(/** @type {any} */ (r).entry, { category: 'BUG', version: '2.28.0', message: 'The ball went through the wall' });
+  assert.deepEqual(/** @type {any} */ (r).entry, { category: 'BUG', version: '2.28.0', message: 'The ball went through the wall', name: '' });
+  assert.equal(/** @type {any} */ (checkFeedback({ ...good, name: '  Sam  ' })).entry.name, 'Sam', 'an optional name, trimmed');
+  assert.ok(checkFeedback({ ...good, name: 'x'.repeat(FEEDBACK_NAME_MAX) }).ok);
+  assert.equal(checkFeedback({ ...good, name: 'x'.repeat(FEEDBACK_NAME_MAX + 1) }).ok, false, 'a name too long');
+  assert.equal(checkFeedback({ ...good, name: 7 }).ok, false, 'a name that is not text');
   for (const c of FEEDBACK_CATEGORIES) assert.ok(checkFeedback({ ...good, category: c }).ok, c);
   assert.equal(FEEDBACK_CATEGORIES.length, 12);
   assert.equal(FEEDBACK_MAX, 500);
@@ -59,9 +63,11 @@ test('the Worker saves a good message: the category, version and trimmed text on
   const res = await handleFeedback(post(good, { origin: 'https://roninray.com' }), env);
   assert.equal(res.status, 201);
   assert.deepEqual(await res.json(), { ok: true });
-  assert.deepEqual(rows, [['BUG', '2.28.0', 'The ball went through the wall']]);
-  assert.match(sql.at(-1), /^INSERT INTO feedback \(category, version, message\)/);
-  assert.deepEqual(env.FEEDBACK_LIMIT.keys, ['203.0.113.9'], 'the address keys the limit and is not saved');
+  assert.deepEqual(rows, [['BUG', '2.28.0', 'The ball went through the wall', '']]);
+  assert.match(sql.at(-1), /^INSERT INTO feedback \(category, version, message, name\)/);
+  await handleFeedback(post({ ...good, name: ' Sam ' }), env);
+  assert.deepEqual(rows.at(-1), ['BUG', '2.28.0', 'The ball went through the wall', 'Sam'], 'with a name');
+  assert.deepEqual(env.FEEDBACK_LIMIT.keys, ['203.0.113.9', '203.0.113.9'], 'the address keys the limit and is not saved');
   assert.ok(!JSON.stringify(rows).includes('203.0.113.9'));
 });
 
@@ -99,7 +105,7 @@ test('the box sends JSON to the path and says thanks, too many, or failed (never
   /** @type {any[]} */
   const calls = [];
   const fake = status => async (url, init) => { calls.push([url, init]); return new Response('{}', { status }); };
-  const entry = { category: 'IDEA', message: 'More characters', version: '2.28.0' };
+  const entry = { category: 'IDEA', message: 'More characters', version: '2.28.0', name: 'Sam' };
   assert.deepEqual(await sendFeedback(entry, fake(201)), { ok: true, say: FEEDBACK_TEXT.thanks });
   assert.equal(calls[0][0], FEEDBACK_PATH);
   assert.equal(calls[0][1].method, 'POST');
@@ -111,7 +117,8 @@ test('the box sends JSON to the path and says thanks, too many, or failed (never
   assert.equal(sendBlocker(null, 'hi'), FEEDBACK_TEXT.noTopic);
   assert.equal(sendBlocker('BUG', '   '), FEEDBACK_TEXT.empty);
   assert.equal(sendBlocker('BUG', 'hi'), '');
-  assert.match(FEEDBACK_TEXT.privacy, /name or email/);
+  assert.match(FEEDBACK_TEXT.privacy, /email/);
+  assert.match(FEEDBACK_TEXT.name, /optional/);
 });
 
 test('FEEDBACK sits under OPTIONS on the title; OK opens the box, back closes it on the same row', () => {
@@ -123,6 +130,7 @@ test('FEEDBACK sits under OPTIONS on the title; OK opens the box, back closes it
   assert.equal(ui.sel, FEEDBACK_SEL);
   assert.equal(navigate(ui, 'ok'), 'feedback');
   assert.equal(ui.screen, 'feedback');
+  assert.equal(ui.sel, FEEDBACK_SEL, 'the title behind the box keeps FEEDBACK lit');
   for (const n of /** @type {const} */ (['up', 'down', 'left', 'right', 'ok', 'start'])) {
     assert.equal(navigate(ui, n), null, `${n} does nothing while the box is open`);
     assert.equal(ui.screen, 'feedback');

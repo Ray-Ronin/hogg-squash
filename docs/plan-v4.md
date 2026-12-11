@@ -21,7 +21,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 
 **Feedback** *(the owner's request, 2026-12-11)*
 - [x] **S28** FEEDBACK on the title (first built on the options screen): players pick a category and type a message in the game; it is saved on the site's Cloudflare Worker (D1), and Claude can list it *(2.28.0, 2026-12-11; moved to the title under OPTIONS in 2.28.1, the owner's call)*
 
-- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.28.1 (or a fix after it)
+- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.28.2 (or a fix after it)
 
 **Abilities** *(phase 3: written after the newcomers phase)*
 - [ ] **L5** Agree each character's ability *(you, planning only)*
@@ -434,4 +434,6 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **After the push** (it deploys the Worker): send one real message on https://roninray.com/hogg-squash/ and list it.
   - **Next:** CP-M (play-test 9: the newcomers phase and the feedback box).
 - 2026-12-11, **2.28.1: FEEDBACK moved to the title, under OPTIONS** (the owner's call, before the push). The title has five items again, 1 PLAYER, 2 PLAYERS, OPTIONS, FEEDBACK, GO TO HOME, 19 px apart as in S17–S23 (the first row 1 px higher so GO TO HOME stays in the menu area); labelled FEEDBACK, not SEND FEEDBACK, so its bar ends before the How to play card. The options screen is back to S27's five buttons, 24 px apart. The box closes back onto the title's FEEDBACK. Tests moved (`feedback`, `screens`, `touch`, `practice`, `audio`); a new one checks the five items fit and clear the card. Tests (274) and typecheck pass; checked in the browser: the title's five rows, the box over the title, Esc back on FEEDBACK, 2.28.1 in the corner.
+  - **Pushed and live** (2026-12-11): 2.28.1 deployed about 4 minutes after the push (the first deploy with the Worker script; S27's took 90 s); the page and its files load, the feedback path refuses a GET (405) and another site's POST (403).
+- 2026-12-11, **2.28.2: an optional name** (the owner's call: "make write your name"; asked: an optional name box, not a required one or only a note). The box has a "Your name (optional)" field above the message (up to 40 characters, trimmed; blank is fine), and the note now says "Please don't write your email." The name is checked with the rest (`FEEDBACK_NAME_MAX` in `js/feedback.js`) and saved in a new `name` column (`migrations/0002_feedback_name.sql`, default '', applied remotely and locally before the push, so the old Worker kept working). Also: the title behind the box now keeps FEEDBACK lit (it showed 1 PLAYER). Tests (the name checked, saved, too long; the selection behind the box) and typecheck pass; checked in the browser: the name field, a named message saved with its name in the local D1. To list: add `name` to the SELECT.
   - **Next:** CP-M (play-test 9: the newcomers phase and the feedback box).

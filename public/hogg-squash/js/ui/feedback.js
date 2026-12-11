@@ -4,13 +4,14 @@
 // FEEDBACK_MAX characters and presses SEND; the message goes to the site's Worker (src/worker.js), which keeps it in
 // the D1 database. CANCEL, Esc, or a pad's B (via the screens) closes it. The styles are in index.html (#feedback).
 // The game's keyboard leaves keys typed into it alone (input/keyboard.js, typing).
-import { FEEDBACK_CATEGORIES, FEEDBACK_MAX, FEEDBACK_PATH, feedbackLength } from '../feedback.js';
+import { FEEDBACK_CATEGORIES, FEEDBACK_MAX, FEEDBACK_NAME_MAX, FEEDBACK_PATH, feedbackLength } from '../feedback.js';
 
 /** What the box says (kept here so a test can check them). */
 export const FEEDBACK_TEXT = Object.freeze({
   title: 'Send feedback',
   pick: 'What is it about?',
-  privacy: "Please don't write your name or email.",
+  name: 'Your name (optional)',
+  privacy: "Please don't write your email.",
   placeholder: 'Type your message here',
   send: 'SEND',
   cancel: 'CANCEL',
@@ -24,7 +25,7 @@ export const FEEDBACK_TEXT = Object.freeze({
 
 /**
  * Send one message. Resolves to what the box should say (never throws: no network is a failure too).
- * @param {{ category: string, message: string, version: string }} entry
+ * @param {{ category: string, message: string, version: string, name: string }} entry
  * @param {typeof fetch} [fetchFn]
  * @returns {Promise<{ ok: boolean, say: string }>}
  */
@@ -90,6 +91,12 @@ export function createFeedbackBox(doc, { version, onClose, fetchFn }) {
     chips.append(b);
     return b;
   });
+  const nameBox = /** @type {HTMLInputElement} */ (el('input', 'name'));
+  nameBox.type = 'text';
+  nameBox.maxLength = FEEDBACK_NAME_MAX;
+  nameBox.placeholder = T.name;
+  nameBox.autocomplete = 'off';
+  nameBox.setAttribute('aria-label', T.name);
   const text = /** @type {HTMLTextAreaElement} */ (el('textarea'));
   text.maxLength = FEEDBACK_MAX * 2;          // characters are counted properly below; this only stops a huge paste
   text.rows = 4;
@@ -106,7 +113,7 @@ export function createFeedbackBox(doc, { version, onClose, fetchFn }) {
   const cancel = /** @type {HTMLButtonElement} */ (el('button', 'cancel', T.cancel));
   send.type = cancel.type = 'button';
   actions.append(cancel, send);
-  panel.append(h, pick, chips, text, row, say, actions);
+  panel.append(h, pick, chips, nameBox, text, row, say, actions);
   root.append(panel);
   doc.body.append(root);
 
@@ -151,7 +158,8 @@ export function createFeedbackBox(doc, { version, onClose, fetchFn }) {
     send.disabled = true;
     say.textContent = T.sending;
     say.className = 'say';
-    const r = await sendFeedback({ category: /** @type {string} */ (category), message: text.value, version }, fetchFn);
+    const r = await sendFeedback({ category: /** @type {string} */ (category), message: text.value, version,
+      name: nameBox.value }, fetchFn);
     send.disabled = false;
     say.textContent = r.say;
     say.className = r.ok ? 'say ok' : 'say warn';
@@ -167,6 +175,7 @@ export function createFeedbackBox(doc, { version, onClose, fetchFn }) {
       clearTimeout(closing);
       choose(null);
       text.value = '';
+      nameBox.value = '';
       say.textContent = '';
       say.className = 'say';
       send.disabled = false;
