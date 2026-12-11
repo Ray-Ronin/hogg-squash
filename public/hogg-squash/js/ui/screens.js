@@ -43,7 +43,7 @@ import { HANDICAP_MAX, NO_HANDICAP, PRACTICE_DIFFICULTIES, keepStep, lowerStats 
 /**
  * @typedef {'title' | 'length' | 'level' | 'select' | 'assign' | 'match' | 'pause' | 'result' | 'options' | 'keytest' |
  *   'tmenu' | 'tconfirm' | 'tsetup' | 'tselect' | 'bracket' | 'tcard' | 'champion' | 'modes' | 'practice' |
- *   'handicap'} ScreenName
+ *   'handicap' | 'feedback'} ScreenName
  */
 /**
  * The tournament setup screen's choices (kept between visits).
@@ -85,8 +85,9 @@ import { HANDICAP_MAX, NO_HANDICAP, PRACTICE_DIFFICULTIES, keepStep, lowerStats 
  *  tsave: the tournament changed (save it); tclear: it's over (forget the save)
  *  skiprest: play the rest of the bots' match being watched out at once (sim/tournament.js, playOut)
  *  psave: Practice Mode's progress changed (save it)
+ *  feedback: SEND FEEDBACK's box opened or closed (S28): show it while the screen is 'feedback', hide it otherwise
  * @typedef {null | 'prepare' | 'start' | 'resume' | 'restart' | 'rematch' | 'quit' | 'keys' | 'site' | 'sound' |
- *   'tsave' | 'tclear' | 'skiprest' | 'psave'} Effect
+ *   'tsave' | 'tclear' | 'skiprest' | 'psave' | 'feedback'} Effect
  */
 
 /**
@@ -193,10 +194,12 @@ export const RANDOM_BOTS = 'RANDOM BOTS';
 /** A tournament slot left on "?": it gets a random character on that human's OK, or at START (S18b). */
 export const RANDOM_CHAR = '?';
 /** The options screen's buttons, under its 6 rows × 2 players of keys (selections 0–11, P1 then P2 on each row). */
-export const OPTION_ITEMS = ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'BACK'];
+export const OPTION_ITEMS = ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'SEND FEEDBACK', 'BACK'];
 /** The first button's selection. */
 export const KEY_CELLS = ACTIONS.length * 2;
-const [LAPTOP, RESET, KEY_TEST, EFFECTS, OPTIONS_BACK] = OPTION_ITEMS.map((_, i) => KEY_CELLS + i);
+const [LAPTOP, RESET, KEY_TEST, EFFECTS, FEEDBACK, OPTIONS_BACK] = OPTION_ITEMS.map((_, i) => KEY_CELLS + i);
+/** SEND FEEDBACK's selection (S28): OK opens the feedback box (js/ui/feedback.js) over the options. */
+export const FEEDBACK_SEL = FEEDBACK;
 /** The Effects item's selection: left / right change the level, OK steps it up (wrapping from 10 to Off, for taps). */
 export const EFFECTS_SEL = EFFECTS;
 
@@ -395,6 +398,8 @@ export function navigate(ui, nav, side = null) {
     case 'keytest':
       if (nav === 'back') go(ui, 'options', KEY_TEST);
       return null;
+    case 'feedback':                     // the box takes the typing; only back (Esc, B, SOFT) closes it from here
+      return nav === 'back' ? closeFeedback(ui) : null;
     case 'length':
       leftRight(ui, nav, MATCH_LENGTHS.length);
       if (isOk(nav)) {
@@ -972,6 +977,10 @@ function options(ui, nav) {
     ui.listen = true;
     ui.note = `Press a key for ${cellName(cell)}     Esc: cancel`;
   } else if (isOk(nav) && ui.sel === KEY_TEST) go(ui, 'keytest');
+  else if (isOk(nav) && ui.sel === FEEDBACK) {
+    go(ui, 'feedback');
+    return 'feedback';
+  }
   else if (isOk(nav) && (ui.sel === LAPTOP || ui.sel === RESET)) {
     if (ui.sel === LAPTOP) laptopPreset(ui.keys); else resetLayouts(ui.keys);
     ui.note = duplicateNote(ui.keys)
@@ -979,6 +988,16 @@ function options(ui, nav) {
     return 'keys';
   }
   return null;
+}
+
+/**
+ * SEND FEEDBACK's box closes (cancelled, sent, or back pressed): back to the options on SEND FEEDBACK.
+ * @param {Ui} ui @returns {Effect} 'feedback' if it was open
+ */
+export function closeFeedback(ui) {
+  if (ui.screen !== 'feedback') return null;
+  go(ui, 'options', FEEDBACK);
+  return 'feedback';
 }
 
 /**

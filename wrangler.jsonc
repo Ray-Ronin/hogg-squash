@@ -1,13 +1,30 @@
 {
   // Hogg Squash: static web game served by Cloudflare Workers (static assets).
   // The game lives at https://roninray.com/hogg-squash/
+  // S28: a small Worker script (src/worker.js) runs only for POST /hogg-squash/feedback (run_worker_first) and saves
+  // the message in the D1 database below; every other path is served from public/ as before.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hogg-squash",
+  "main": "src/worker.js",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/hogg-squash/feedback"]
   },
+  "d1_databases": [
+    {
+      "binding": "FEEDBACK_DB",
+      "database_name": "hogg-squash-feedback",
+      "database_id": "d3901565-a157-40ec-9235-eaa869ed5441",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // each visitor may send 3 messages a minute (keyed on their address, which is never stored)
+  "ratelimits": [
+    { "name": "FEEDBACK_LIMIT", "namespace_id": "2801", "simple": { "limit": 3, "period": 60 } }
+  ],
   "workers_dev": true,
   "routes": [
     { "pattern": "roninray.com/hogg-squash*", "zone_name": "roninray.com" }

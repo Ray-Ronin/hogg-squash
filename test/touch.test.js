@@ -90,7 +90,7 @@ test('a 2P match cannot be picked while the touch controls show (its TOURNAMENT 
 });
 
 test('the options have no touch setting; GO TO HOME on the title goes to the website', () => {
-  assert.deepEqual(OPTION_ITEMS, ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'BACK']);
+  assert.deepEqual(OPTION_ITEMS, ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'SEND FEEDBACK', 'BACK']);
   assert.equal(TITLE_ITEMS[3], 'GO TO HOME');
   assert.equal(SITE_URL, 'https://roninray.com/');
   const ui = makeUi();

@@ -18,7 +18,10 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 
 - [x] **S25** Harder practice challenges (Advanced and Expert), up to today's level-9 bot, for players who are already decent *(2.25.0, 2026-12-10)*
 - [x] **S26** FIND YOUR LEVEL: a game to 11 against a level-5 bot that places you on a practice level and suggests what to practise (2.26.0, 2026-12-10)
 - [x] **S27** Handicaps for 2 players (lower your stats, give a head start), also Practice Mode's difficulties *(2.27.0, 2026-12-10)*
-- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase, version 2.27.0 (or a fix after it)
+**Feedback** *(the owner's request, 2026-12-11)*
+- [x] **S28** SEND FEEDBACK on the options screen: players pick a category and type a message in the game; it is saved on the site's Cloudflare Worker (D1), and Claude can list it *(2.28.0, 2026-12-11)*
+
+- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.28.0 (or a fix after it)
 
 **Abilities** *(phase 3: written after the newcomers phase)*
 - [ ] **L5** Agree each character's ability *(you, planning only)*
@@ -28,7 +31,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 
 ## Rules for every session
 
 1. plan-v3's and plan-v2's rules still apply (one session per line, the Session log, tests and typecheck pass, ask before pushing).
-2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 (easier bots) 2.22.0, S23 (stat bars) 2.23.0, a fix after any bumps the last number; the newcomers sessions carry on: S24 2.24.0 to S27 2.27.0. Planning lines (L4, L5, L6) don't change the version.
+2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 (easier bots) 2.22.0, S23 (stat bars) 2.23.0, a fix after any bumps the last number; the newcomers sessions carry on: S24 2.24.0 to S27 2.27.0, and S28 (feedback) is 2.28.0. Planning lines (L4, L5, L6) don't change the version.
 3. **The sim stays deterministic.** Stats are whole numbers from 1 to 10 read from `assets/characters.json`; each point is a fixed whole-number percentage of today's value (see L4), so no floats creep into `js/sim/`.
 4. **5 is today's value.** A character with 5 in every stat plays exactly as everyone does in 2.20.0; a test proves it.
 
@@ -37,7 +40,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 
 | Effort | Lines |
 |---|---|
 | `low` | L4, L5, L6, CP-L, CP-M planning: interviews and plan edits |
-| `medium` | S23: one screen, small drawing code; S25: challenges on S24's framework; S26, S27: a match type, setup rows and a panel mark |
+| `medium` | S28: a screen, an HTML box and a small Worker script; S23: one screen, small drawing code; S25: challenges on S24's framework; S26, S27: a match type, setup rows and a panel mark |
 | `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them; S22: retuning nine levels and adding two; S24: a new mode with a ball feeder |
 
 ## Decisions made while writing this plan (2026-12-08, the owner's calls)
@@ -288,13 +291,40 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L6, S27
 
 ---
 
+## S28: SEND FEEDBACK *(the owner's request, 2026-12-11)*
+
+**Goal:** anyone playing can tell the owner what they think, from inside the game, and Claude can list it on request.
+
+**Agreed with the owner (2026-12-11):** a **SEND FEEDBACK** row on the options screen (the title is full; not the pause menu or the result screen); the player **picks a category, then types** in the game (not a Google Form, `mailto:` or GitHub issue); categories **for everything**; messages up to **500 characters**; entries are stored on the **Cloudflare Worker that already serves `public/`, in a D1 database**, read in the Cloudflare dashboard or by asking Claude ("list the feedback": `npx wrangler d1 execute hogg-squash-feedback --remote --command "SELECT ..."`).
+
+**In scope**
+- **The categories** (one list, `js/feedback.js`, shared by the game and the Worker): BUG, IDEA, TOO HARD, TOO EASY, CHARACTERS, CONTROLS, PRACTICE MODE, TOURNAMENT, SOUND, HOW IT LOOKS, I LIKE IT!, OTHER.
+- **The game:** SEND FEEDBACK above BACK on the options screen (the buttons a little closer together to fit). OK opens an HTML box over the canvas (so typing and phone keyboards work; the bitmap font is not used): the categories as buttons, a text box with a 500-character counter, "Please don't write your name or email.", SEND and CANCEL. While it is open the game ignores keys typed into it; Esc or a pad's B closes it. Sent: "Thanks!" and back to the options. A failed send keeps the text and says so.
+- **The Worker** (`src/worker.js`): only `POST /hogg-squash/feedback` runs it (`run_worker_first`); every other path is served from `public/` as before. It checks the JSON (a known category, 1–500 characters after trimming, the version), rejects other sites' pages (Origin), limits each visitor to 3 a minute (Cloudflare's rate-limit binding; the address is not stored) and the whole site to 500 a day, and saves the time, category, version and message. Nothing else is stored.
+- **D1:** a database `hogg-squash-feedback` with one table, `feedback` (`migrations/0001_feedback.sql`).
+- **Tests:** the shared checks, the Worker with a fake database (saved, bad input, wrong method, other origin, rate limited, daily cap), the options row and the screen flow, keys typed in a text box ignored by the game, the words in the font.
+
+**Not in scope:** a page to read feedback on the site (it would need a login), replies, email alerts.
+
+**Main files:** `js/feedback.js`, `js/ui/feedback.js`, `js/ui/screens.js`, `js/ui/options.js`, `js/input/keyboard.js`, `js/main.js`, `index.html`, `src/worker.js`, `migrations/`, `wrangler.jsonc`, `tsconfig.json`, `test/`.
+
+**Done when…** a message sent from the local game (`npm run dev`) is in the local D1; the remote database and table exist; `npm test` and `npm run typecheck` pass; no console messages; 2.28.0 in the corner. The push deploys the Worker, so check one real send on https://roninray.com/hogg-squash/ afterwards.
+
+**Starter prompt** (suggested effort: medium, a screen, an HTML box and a small Worker script)
+```text
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S28). Build S28 as written, version 2.28.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S28 and commit. Ask me before pushing.
+```
+
+---
+
 ## CP-M: Play-test 9 and go-live *(you)*
 
 1. Give the game to someone who has never played: FIND YOUR LEVEL, then Practice Mode. Do they understand what to do? Does the flash help? Is level 1 easy for them?
 2. Play through the challenges yourself: are the order, goals and practice levels right? Do the Advanced and Expert ones help you practise what you're bad at? Any to add or drop?
 3. Does FIND YOUR LEVEL put you and a newcomer in the right place?
 4. 2P with handicaps: does a handicap make it fair?
-5. Anything to fix becomes a small fix-up session (S27b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window. Then L5 (abilities).
+5. Send a message from SEND FEEDBACK on a computer and a phone; ask Claude to list the feedback.
+6. Anything to fix becomes a small fix-up session (S28b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window. Then L5 (abilities).
 
 **Starter prompt** (planning-only session; suggested effort: low)
 ```text
@@ -394,3 +424,12 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **Not used:** in 1P matches and tournaments (`matchHandicaps` gives none there).
   - **Tests:** the new `test/handicap.test.js` (lowered stats never below 1 and whole; the head start's score and a win from it; the panel marks; the screen's moves, taps and back; kept for a rematch; none in 1P or a tournament; the DIFFICULTY row's moves; the difficulty's stats in a drill and a game, not the bot's, FIND YOUR LEVEL at NORMAL; the words in the font and the layouts) and the 2P flows in `test/screens.test.js` moved to the new step. Caught by the font test: the small font has no ";". Tests (266) and typecheck pass. Checked in the browser: the HANDICAPS screen, a 2P match starting 1–1 with Mr. Alvarado at 3 / 1 / 5 and both panels' marks, the DIFFICULTY row, Shorter reach at HARDEST (speed 2, reach 1, power 4; HARDEST in the right panel), 2.27.0 in the corner, no console messages.
   - **Next:** CP-M (play-test 9: the newcomers phase).
+- 2026-12-11, **S28 written and built (2.28.0): SEND FEEDBACK** (the owner's request; asked first: where the button goes and where feedback ends up).
+  - **The owner's calls:** a row on the options screen (the title is full); players type in the game, not a Google Form, `mailto:` or GitHub issue; categories for everything; 500 characters; stored on the site's Cloudflare Worker in D1, so Claude can list it on request (the Google Form was the first pick, until the owner asked to type in the game and to have Claude read the messages).
+  - **The game:** SEND FEEDBACK between EFFECTS and BACK (the buttons now 20 px apart, not 24, so six fit above the note line); its note says "Tell us what you think: pick a topic and type a message". OK (or a tap) opens an HTML box over the canvas (`js/ui/feedback.js`, styles in `index.html`): 12 topic buttons (BUG, IDEA, TOO HARD, TOO EASY, CHARACTERS, CONTROLS, PRACTICE MODE, TOURNAMENT, SOUND, HOW IT LOOKS, I LIKE IT!, OTHER; `js/feedback.js`, shared with the Worker), a text box with a counter (characters, so an emoji is one), "Please don't write your name or email.", CANCEL and SEND. SEND without a topic or text says so; a sent message shows "Thanks!" and the box closes after 1.4 s, back on SEND FEEDBACK; a failure keeps the text. Esc, CANCEL, the backdrop, or a pad's B / touch's SOFT (through the screens' new 'feedback' screen) closes it. The box takes the focus on the first topic, not the text box, so a phone's keyboard doesn't pop up at once.
+  - **Keys:** the game's keyboard now leaves any key aimed at a form field alone (`typing` in `js/input/keyboard.js`), so WASD, Space and Enter type and press the box's buttons, and nothing typed there moves a menu.
+  - **The Worker:** `src/worker.js` (only a default export: the runtime refused named ones) runs for `/hogg-squash/feedback` alone (`run_worker_first`), and every other path is served from `public/` as before. `src/feedback.js` checks it: POST only (else 405), same origin (else 403), at most 4 KB (413), the shared check (400), 3 a minute per visitor (Cloudflare's rate-limit binding, keyed on the address, which isn't stored; 429), 500 a day for the whole site (503); then it saves the time, category, version and message (201).
+  - **D1:** the database `hogg-squash-feedback` created on the owner's account (`d3901565-…`, region WNAM), with the `feedback` table (`migrations/0001_feedback.sql`) applied remotely and locally. To list it: `npx wrangler d1 execute hogg-squash-feedback --remote --command "SELECT created, category, version, message FROM feedback ORDER BY created DESC"` (wrangler logged in on this computer since 2026-12-11), or the Cloudflare dashboard (Storage & Databases → D1).
+  - **Tests:** the new `test/feedback.test.js` (the check, the Worker with a fake D1 and rate limiter: saved, every refusal, only its path; the box's sending and messages; the options row and the screen flow; the keyboard and form fields; the six buttons fitting above the note, in the font); the options tests in `screens`, `touch` and `audio` moved to six buttons. `tsconfig.json` now checks `src/` too. Tests (274) and typecheck pass. Checked in the browser with `npm run dev` (the Worker and a local D1): the options' six rows, the box, "Pick a topic first.", a message with WASD and spaces typed and saved exactly in the local D1, back to the options, Esc closing it, the 4th send in a minute refused (429), a GET refused (405), the page still served, 2.28.0 in the corner, no console messages.
+  - **After the push** (it deploys the Worker): send one real message on https://roninray.com/hogg-squash/ and list it.
+  - **Next:** CP-M (play-test 9: the newcomers phase and the feedback box).

@@ -117,7 +117,7 @@ test('options: from the title and back, moving round the keys and buttons', () =
   assert.deepEqual(keyCell(ui.sel), { player: 0, action: 'soft' });
   run(ui, ['down']);
   assert.equal(OPTION_ITEMS[ui.sel - KEY_CELLS], 'LAPTOP KEYS FOR P2');
-  run(ui, ['down', 'down', 'down', 'down']);   // past EFFECTS
+  run(ui, ['down', 'down', 'down', 'down', 'down']);   // past EFFECTS and SEND FEEDBACK
   assert.equal(OPTION_ITEMS[ui.sel - KEY_CELLS], 'BACK');
   run(ui, ['down']);
   assert.equal(ui.sel, 0, 'down from BACK wraps to the first key');

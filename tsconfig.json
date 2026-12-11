@@ -11,5 +11,5 @@
     "strict": false,
     "skipLibCheck": true
   },
-  "include": ["public/hogg-squash/js/**/*.js"]
+  "include": ["public/hogg-squash/js/**/*.js", "src/**/*.js"]
 }

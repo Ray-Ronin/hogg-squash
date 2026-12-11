@@ -51,6 +51,35 @@
     html:not(.touch) #sound svg { width: 16px; height: 16px; }
     html:not(.touch) #full:hover, html:not(.touch) #sound:hover { background: rgba(200, 16, 46, 0.85); }
 
+    /* SEND FEEDBACK's box (S28, js/ui/feedback.js): over everything, in the game's red, black and white */
+    #feedback { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 8px;
+      background: rgba(10, 10, 12, 0.72); touch-action: auto; -webkit-user-select: text; user-select: text;
+      font: 15px system-ui, sans-serif; color: #fff; }
+    #feedback .panel { box-sizing: border-box; width: min(560px, 100%); max-height: calc(100vh - 16px); overflow: auto;
+      background: #16161a; border: 3px solid #c8102e; border-radius: 10px; padding: 14px 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+    #feedback h2 { margin: 0 0 4px; font-size: 20px; color: #ff3b55; letter-spacing: 0.5px; }
+    #feedback p { margin: 6px 0; }
+    #feedback .pick { color: #c9c9d1; font-weight: bold; }
+    #feedback .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+    #feedback button { font: bold 13px system-ui, sans-serif; color: #fff; cursor: pointer; border-radius: 6px;
+      border: 2px solid #55555f; background: #26262c; padding: 7px 8px; }
+    #feedback button:hover { border-color: #c8102e; }
+    #feedback button:focus-visible, #feedback textarea:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+    #feedback .chip[aria-pressed="true"] { background: #c8102e; border-color: #ff8a9a; }
+    #feedback textarea { box-sizing: border-box; display: block; width: 100%; margin-top: 10px; resize: vertical;
+      min-height: 84px; font: 15px system-ui, sans-serif; color: #111; background: #f4f4f6; border: 2px solid #55555f;
+      border-radius: 6px; padding: 8px; }
+    #feedback .row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #a8a8b2;
+      margin-top: 4px; }
+    #feedback .count.over { color: #ff3b55; font-weight: bold; }
+    #feedback .say { min-height: 1.3em; font-size: 13px; }
+    #feedback .say.warn { color: #ff6b7f; }
+    #feedback .say.ok { color: #7dff9a; font-weight: bold; }
+    #feedback .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    #feedback .send { background: #c8102e; border-color: #ff8a9a; min-width: 96px; }
+    #feedback .send:disabled { opacity: 0.6; cursor: wait; }
+
     /* until main.js has loaded (the game then draws its own loading bar) */
     #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #8a8a94;
       font: bold 16px system-ui, sans-serif; pointer-events: none; }

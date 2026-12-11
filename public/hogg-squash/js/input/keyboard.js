@@ -18,6 +18,16 @@
  */
 
 /**
+ * The key went to a form field (S28's feedback box: its text box and buttons): the game leaves it alone, so typing
+ * works, Space and Enter press its buttons, and nothing typed there moves a menu.
+ * @param {Event} e
+ */
+export function typing(e) {
+  const t = /** @type {any} */ (e.target);
+  return !!t && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName ?? '') || t.isContentEditable === true);
+}
+
+/**
  * @param {Iterable<string>} gameCodes  codes the game uses: these get preventDefault
  * @param {Window} [target]
  * @returns {Keyboard}
@@ -37,6 +47,7 @@ export function createKeyboard(gameCodes, target = window) {
   const grabbed = e => grabbing && !/^F\d+$/.test(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey;
 
   target.addEventListener('keydown', e => {
+    if (typing(e)) return;
     if (codes.has(e.code) || handlers.has(e.code) || grabbed(e)) e.preventDefault();
     if (e.repeat) return;
     held.add(e.code);
