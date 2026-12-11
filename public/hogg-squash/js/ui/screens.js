@@ -33,7 +33,7 @@ import { ACTIONS, defaultLayouts, refusal, duplicateNote, keyLabel, resetLayouts
 import { defaultSound, SOUND_LEVELS } from '../audio/audio.js';
 import { cardBelow } from './cards.js';
 import { BASE_STATS } from '../sim/stats.js';
-import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass } from '../sim/practice.js';
+import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, hasBot } from '../sim/practice.js';
 
 /**
  * @typedef {'title' | 'length' | 'level' | 'select' | 'assign' | 'match' | 'pause' | 'result' | 'options' | 'keytest' |
@@ -965,8 +965,8 @@ function select(ui, nav, side) {
   return null;
 }
 
-/** A practice drill is being set up or played: balls fed, no opponent (S24). @param {Ui} ui */
-export const isDrill = ui => !!ui.practice.ch && ui.practice.ch.kind !== 'match';
+/** A practice drill with no opponent is being set up or played: balls fed, or serving (S24; S25's bot drills have one). @param {Ui} ui */
+export const isDrill = ui => !!ui.practice.ch && !hasBot(ui.practice.ch);
 
 /** On to the controllers screen, with the match built behind it. @param {Ui} ui @returns {Effect} */
 function toAssign(ui) {

@@ -1,14 +1,17 @@
 // @ts-check
-// Practice Mode (S24; docs/plan-v4.md, L6 and S24): challenges, each practising one skill with a goal, grouped in four
-// practice levels (Beginner, Improver, Advanced, Expert; S24 has the first two, S25 adds the rest). A challenge is data
-// (CHALLENGES): its name, what it practises, whether the white flash shows, any change to the player's stats, and
-// either a bot to beat in a game (kind 'match': the normal world and CPU) or balls fed to the player with no opponent
-// (kind 'feed', or 'serve' for the serve drill), with a goal to reach.
+// Practice Mode (S24, S25; docs/plan-v4.md, L6, S24 and S25): challenges, each practising one skill with a goal,
+// grouped in four practice levels (Beginner, Improver, Advanced, Expert; S24 built the first two, S25 the others). A
+// challenge is data (CHALLENGES): its name, what it practises, whether the white flash shows, any change to the
+// player's stats, and either a bot to beat in a game (kind 'match': the normal world and CPU, from 0–0 or a set score),
+// balls fed to the player with no opponent (kind 'feed', or 'serve' for the serve drill), or a bot that serves every
+// point for a goal other than winning (S25's bot drills: kind 'receive', return its serves; kind 'rally', keep a long
+// rally going), with a goal to reach.
 // The ball feeder: each feed is a ball launched from the front wall towards a spot on the floor (feedBall solves its
 // speeds with the real physics, as the serve's aim is), as if an opponent's shot had just come off the wall: it's the
 // player's ball, one bounce allowed. The player's return must reach the front wall as in a rally (no tin, no out); its
 // first bounce is where it landed. A drill keeps feeding until the goal is reached (nothing is lost for a miss, though
-// "in a row" goals start again). The serve drill uses the world's own serve, aimed at a target box.
+// "in a row" goals start again). The serve drill uses the world's own serve, aimed at a target box. A bot drill uses
+// the world's serve and rally too, with the bot (a CPU, made by main.js) serving each point; no score is kept.
 // Pure sim code: no DOM. Deterministic (the feeds are a fixed list; nothing random).
 // Progress (the ticks and the practice level) is saved in the browser by main.js (loadPractice / savePractice).
 import { FP, makeBall, predict } from '../squash-physics.js';
@@ -19,7 +22,7 @@ import { stepPlayer, PLAYER_LIMITS } from './player.js';
 import { LINES } from './court-rules.js';
 import { BASE_STATS, STAT_MIN, STAT_MAX } from './stats.js';
 
-/** The practice levels, easiest first (S24 fills the first two; S25 the others). */
+/** The practice levels, easiest first (S24 filled the first two; S25 the others). */
 export const PRACTICE_LEVELS = ['BEGINNER', 'IMPROVER', 'ADVANCED', 'EXPERT'];
 
 /**
@@ -29,15 +32,20 @@ export const PRACTICE_LEVELS = ['BEGINNER', 'IMPROVER', 'ADVANCED', 'EXPERT'];
  */
 /**
  * A challenge's goal:
- *  returns: return `count` balls (good returns: up to the front wall, above the tin), `inARow`: without a miss;
+ *  returns: return `count` balls (good returns: up to the front wall, above the tin; in a 'receive' drill, the bot's
+ *    serves), `inARow`: without a miss; `outOf`: within that many balls (a set: when it ends short, a new one starts);
  *  hardSoft: `count` HARD returns landing deep (behind the short line) and `count` SOFT ones landing short (in front);
  *  angles: `count` returns across (landing on the other side of the centre line from where it was hit) and `count`
  *    down the wall (landing on the same side);
  *  volleys: `count` good returns hit before the ball bounced;
  *  serves: `count` serves landing in the target box;
+ *  length (S25): `count` HARD returns in a row landing deep, behind the short line (anything else starts again);
+ *  drops (S25): `count` SOFT returns landing in a front corner (in front of the short line, outside the boxes' inner
+ *    line); a tin starts the count again;
+ *  rally (S25): a rally of `count` shots (every strike that reaches the front wall, both players', the serve too);
  *  win: win the game.
- * @typedef {{ type: 'returns', count: number, inARow?: boolean } | { type: 'hardSoft' | 'angles' | 'volleys' | 'serves',
- *   count: number } | { type: 'win' }} Goal
+ * @typedef {{ type: 'returns', count: number, inARow?: boolean, outOf?: number } | { type: 'hardSoft' | 'angles' |
+ *   'volleys' | 'serves' | 'length' | 'drops' | 'rally', count: number } | { type: 'win' }} Goal
  */
 /**
  * @typedef {object} Challenge
@@ -45,13 +53,14 @@ export const PRACTICE_LEVELS = ['BEGINNER', 'IMPROVER', 'ADVANCED', 'EXPERT'];
  * @property {number} level      its practice level (index into PRACTICE_LEVELS)
  * @property {string} name       as listed (large font)
  * @property {string[]} about    what to do, a line or two (small font)
- * @property {'feed' | 'serve' | 'match'} kind
+ * @property {'feed' | 'serve' | 'match' | 'receive' | 'rally'} kind
  * @property {boolean} flash     the white flash while the ball is in clean reach
  * @property {Partial<import('./stats.js').Stats>} [stats]  changes to the player's stats (added, kept 1–10)
- * @property {number} pace       the difficulty level whose pace (and, in a match, CPU) it plays
+ * @property {number} pace       the difficulty level whose pace (and, with a bot, CPU) it plays
  * @property {FeedSpot[]} [feeds]  kind 'feed': the spots, fed in turn (round and round)
  * @property {number} [target]   kind 'match': points to win
- * @property {boolean} [botBase] kind 'match': the bot plays with 5, 5, 5 whatever it looks like
+ * @property {[number, number]} [start]  kind 'match': the score it starts from (yours, the bot's; S25's Comeback)
+ * @property {boolean} [botBase] with a bot: it plays with 5, 5, 5 whatever it looks like
  * @property {Goal} goal
  * @property {string} pass       the message when it's passed
  */
@@ -99,7 +108,61 @@ export const CHALLENGES = [
   { id: 'full-game', level: 1, name: 'FULL GAME', kind: 'match', flash: false, pace: 5, target: 11, botBase: true,
     about: ['A level-5 bot with 5 in every stat, in a full game.', 'Win a game to 11.'],
     goal: { type: 'win' }, pass: 'Ready for the next level!' },
+  // Advanced (S25; the owner reviews the list at CP-M): the hard parts of the game, at the normal pace (level 7) or
+  // level 9's, no flash
+  { id: 'back-corners', level: 2, name: 'BACK CORNERS', kind: 'feed', flash: false, pace: 9,
+    feeds: [{ x: -124, z: 176, vy: 4.5 }, { x: 124, z: 176, vy: 4.5 }],
+    about: ['Balls deep into the back corners, off the back glass, at level-9 pace.', 'Dig 10 out in a row: a miss starts the count again.'],
+    goal: { type: 'returns', count: 10, inARow: true }, pass: 'You can dig it out of the corners!' },
+  { id: 'drop-chase', level: 2, name: 'DROP CHASE', kind: 'feed', flash: false, pace: 9,
+    feeds: [{ x: -100, z: 166, vy: 4 }, { x: -85, z: 62, vy: 3 }, { x: 100, z: 166, vy: 4 }, { x: 85, z: 62, vy: 3 }],
+    about: ['A deep ball, then a short one, again and again.', 'Return 8 of 10: if you miss more, a new set of 10 starts.'],
+    goal: { type: 'returns', count: 8, outOf: 10 }, pass: 'Back to front and back again!' },
+  { id: 'length', level: 2, name: 'LENGTH', kind: 'feed', flash: false, pace: 7,
+    feeds: [{ x: -80, z: 140, vy: 4 }, { x: 80, z: 140, vy: 4 }],
+    about: ['HARD shots that land behind the short line, 10 in a row.', 'A short one, a SOFT one or an out starts the count again.'],
+    goal: { type: 'length', count: 10 }, pass: 'Your length is good!' },
+  { id: 'tight-drops', level: 2, name: 'TIGHT DROPS', kind: 'feed', flash: false, pace: 7,
+    feeds: [{ x: -40, z: 115, vy: 4 }, { x: 40, z: 115, vy: 4 }],
+    about: ['SOFT drops into the front corners: in front of the short line,', 'out by the side wall. A tin starts the count again. Drop 8.'],
+    goal: { type: 'drops', count: 8 }, pass: 'Tight drops!' },
+  { id: 'return-serve', level: 2, name: 'RETURN OF SERVE', kind: 'receive', flash: false, pace: 9, botBase: true,
+    about: ['A level-9 bot serves to you, again and again. Return 10 in a row', 'to the front wall: a miss starts the count again.'],
+    goal: { type: 'returns', count: 10, inARow: true }, pass: 'Nothing gets past you!' },
+  { id: 'long-rally', level: 2, name: 'LONG RALLY', kind: 'rally', flash: false, pace: 9, botBase: true,
+    about: ['Rally with a level-9 bot. Keep one rally going for 20 shots', '(yours and the bot\'s, the serve too). No score is kept.'],
+    goal: { type: 'rally', count: 20 }, pass: 'What a rally!' },
+  // Expert: up to today's hardest bots
+  { id: 'pressure', level: 3, name: 'PRESSURE', kind: 'feed', flash: false, pace: 9,
+    feeds: [{ x: -95, z: 64, vy: 2.5 }, { x: 105, z: 168, vy: 3.5 }, { x: 95, z: 64, vy: 2.5 }, { x: -105, z: 168, vy: 3.5 }],
+    about: ['Fast, low balls, front and back in turn, at level-9 pace.', 'Return 15 in a row: a miss starts the count again.'],
+    goal: { type: 'returns', count: 15, inARow: true }, pass: 'You can take the pressure!' },
+  { id: 'level-10', level: 3, name: 'LEVEL 10', kind: 'match', flash: false, pace: 10, target: 11, botBase: true,
+    about: ['A level-10 bot with 5 in every stat: fast, with a sharp CPU.', 'Win a game to 11.'],
+    goal: { type: 'win' }, pass: 'You beat level 10!' },
+  { id: 'level-11', level: 3, name: 'LEVEL 11', kind: 'match', flash: false, pace: 11, target: 11, botBase: true,
+    about: ['The toughest bot in the game, with 5 in every stat.', 'Win a game to 11.'],
+    goal: { type: 'win' }, pass: 'You beat the toughest bot!' },
+  { id: 'comeback', level: 3, name: 'COMEBACK', kind: 'match', flash: false, pace: 9, target: 11, botBase: true,
+    start: [0, 7],
+    about: ['A level-9 bot with 5 in every stat, and you start 0-7 down.', 'Come back and win the game to 11.'],
+    goal: { type: 'win' }, pass: 'What a comeback!' },
 ];
+
+/** Whether a challenge has a bot on court (a game, or S25's bot drills), not the ball feeder. @param {Challenge} ch */
+export const hasBot = ch => ch.kind === 'match' || ch.kind === 'receive' || ch.kind === 'rally';
+
+/** Whether a challenge plays as a drill (stepDrill: counts towards a goal, no score), not a game. @param {Challenge} ch */
+export const isDrillKind = ch => ch.kind !== 'match';
+
+/**
+ * A match challenge's world from its starting score (S25's Comeback: 0–7 down), if it has one. Call it on a new
+ * world (and after a restart). The human still serves first, as in any game against a bot.
+ * @param {import('./world.js').World} w @param {Challenge} ch
+ */
+export function applyStart(w, ch) {
+  if (ch.kind === 'match' && ch.start) w.match.scores = [ch.start[0], ch.start[1]];
+}
 
 /** A challenge by id (undefined if there's none). @param {string} id */
 export const challengeById = id => CHALLENGES.find(c => c.id === id);
@@ -210,9 +273,10 @@ export const DRILL_TIMING = { GAP: 80, FIRST: 110, SHOW: 30, TIMEOUT: 600, MESSA
 
 /**
  * How a feed (or serve) went: returned (to the front wall, legally), or how it was lost; the button and whether it
- * was a volley; where it was hit across; where it first bounced after the wall (null if it didn't).
+ * was a volley; where it was hit across; where it first bounced after the wall (null if it didn't); in a bot drill,
+ * the rally's shots that reached the front wall (S25).
  * @typedef {{ returned: boolean, reason: 'missed' | 'tin' | 'out' | 'down' | null, button: 'hard' | 'soft' | null,
- *   volley: boolean, hitX: number, landing: { x: number, z: number } | null }} Outcome
+ *   volley: boolean, hitX: number, landing: { x: number, z: number } | null, shots?: number }} Outcome
  */
 
 /**
@@ -231,6 +295,7 @@ export const DRILL_TIMING = { GAP: 80, FIRST: 110, SHOW: 30, TIMEOUT: 600, MESSA
  * @property {boolean} returned  it has reached the front wall
  * @property {ReturnType<typeof serveTargetBox> | null} target  the serve drill's box (null otherwise)
  * @property {boolean} passed
+ * @property {number} shots      a bot drill's shots this rally that reached the front wall (the serve too)
  */
 
 /** @typedef {import('./world.js').World & { drill: Drill }} DrillWorld */
@@ -243,33 +308,59 @@ export const DRILL_TIMING = { GAP: 80, FIRST: 110, SHOW: 30, TIMEOUT: 600, MESSA
 export function goalCounts(g) {
   if (g.type === 'hardSoft') return { hard: 0, soft: 0 };
   if (g.type === 'angles') return { across: 0, wall: 0 };
+  if (g.type === 'returns' && g.outOf) return { done: 0, best: 0, set: 0 };
   return { done: 0, best: 0 };
 }
 
 /**
- * A world for a feed or serve drill: P1 alone (P2 is parked behind the glass, out of the way, and not drawn), at the
- * challenge's pace, with the player's stats.
- * @param {Challenge} ch @param {{ seed?: number, stats?: import('./stats.js').Stats, humanReach?: any }} [o]
+ * A world for a drill, at the challenge's pace, with the player's stats. A feed or serve drill has P1 alone (P2 is
+ * parked behind the glass, out of the way, and not drawn); a bot drill (S25) has the bot as P2, with its own stats
+ * (5, 5, 5 if the challenge says so), played by a CPU that the caller makes for slot 1.
+ * @param {Challenge} ch
+ * @param {{ seed?: number, stats?: import('./stats.js').Stats, botStats?: import('./stats.js').Stats, humanReach?: any }} [o]
  * @returns {DrillWorld}
  */
-export function makeDrillWorld(ch, { seed = 0, stats = BASE_STATS, humanReach } = {}) {
+export function makeDrillWorld(ch, { seed = 0, stats = BASE_STATS, botStats = BASE_STATS, humanReach } = {}) {
   const params = levelParams(ch.pace);
   if (humanReach !== undefined) params.humanReach = humanReach;
   const st = challengeStats(ch, stats);
-  const w = makeWorld({ target: 5, seed, params, cpu: [false, true], stats: [st, BASE_STATS] });
+  const bot = ch.botBase ? BASE_STATS : botStats;
+  const w = makeWorld({ target: 5, seed, params, cpu: [false, true], stats: [st, bot] });
   /** @type {DrillWorld} */
   const d = Object.assign(w, { drill: { ch, stats: st, phase: /** @type {Drill['phase']} */ ('wait'), t: 0, n: 0,
     counts: goalCounts(ch.goal), misses: 0, msg: '', good: false, msgAt: -Infinity, struck: null, returned: false,
-    target: null, passed: false } });
+    target: null, passed: false, shots: 0 } });
   d.match.server = 0;
   if (ch.kind === 'serve') startServe(d);
-  else {
+  else if (hasBot(ch)) {
+    startBotServe(d);                              // the players in place for the first serve, which waits a moment
+    toWait(d, DRILL_TIMING.FIRST);
+  } else {
     d.players[0].x = 0;
     d.players[0].z = 120 * FP;
     toWait(d, DRILL_TIMING.FIRST);
   }
-  park(d);
+  if (!hasBot(ch)) park(d);
   return d;
+}
+
+/**
+ * A bot drill's next point (S25): the bot serves, from the right box and the left in turn; P1 receives. The world's
+ * matchNo is set to the point's number so the CPU's position errors and serves change from point to point (they're
+ * seeded by the match and the score, and a drill keeps no score). @param {DrillWorld} w
+ */
+function startBotServe(w) {
+  const d = w.drill;
+  w.matchNo = d.n;
+  w.match.server = 1;
+  w.match.box = d.n % 2 ? 'left' : 'right';
+  setupServe(w);
+  d.phase = 'serve';
+  d.t = 0;
+  d.struck = null;
+  d.returned = false;
+  d.shots = 0;
+  if (d.ch.goal.type === 'rally') d.counts.done = 0;
 }
 
 /** P2 out of the way, behind the glass corner. @param {DrillWorld} w */
@@ -322,15 +413,17 @@ const STILL = { up: false, down: false, left: false, right: false, hard: false, 
  * One sim step of a drill (in place of stepWorld): P1 moves and swings; the feed or serve plays out under the rally
  * rules; when it ends, its outcome counts towards the goal and the next comes after a pause. Returns the same events
  * stepWorld does (for the effects, the sounds and the animation).
- * @param {DrillWorld} w @param {import('./player.js').Actions} a1
+ * A bot drill (S25) takes the bot's actions too (a2, from its CPU) and goes to stepBotDrill.
+ * @param {DrillWorld} w @param {import('./player.js').Actions} a1 @param {import('./player.js').Actions} [a2]
  * @returns {import('./world.js').WorldEvent[]}
  */
-export function stepDrill(w, a1) {
+export function stepDrill(w, a1, a2 = STILL) {
   /** @type {import('./world.js').WorldEvent[]} */
   const events = [];
   const d = w.drill, pl = w.players[0];
   d.t++;
-  if (d.phase === 'serve' && w.phase === 'serve') {
+  if (hasBot(d.ch)) stepBotDrill(w, a1, a2, events);
+  else if (d.phase === 'serve' && w.phase === 'serve') {
     stepServe(w, [a1, STILL], events);
     park(w);
     const sv = events.find(e => e.type === 'serve');
@@ -348,6 +441,75 @@ export function stepDrill(w, a1) {
   }
   w.frame++;
   return events;
+}
+
+/**
+ * One step of a bot drill (S25): between points the players may walk about (no swings land); then the bot serves
+ * (stepServe, as in a match) and the rally plays under the rally rules, with both players' swings, until it ends.
+ *  - receive: when P1's return reaches the front wall it counts and the point ends there; a serve P1 doesn't get
+ *    back is a miss.
+ *  - rally: every strike that reaches the front wall is a shot (the serve too); the drill passes the moment a rally
+ *    reaches the goal's count, and otherwise the rally's length is shown when it ends.
+ * @param {DrillWorld} w @param {import('./player.js').Actions} a1 @param {import('./player.js').Actions} a2
+ * @param {import('./world.js').WorldEvent[]} events
+ */
+function stepBotDrill(w, a1, a2, events) {
+  const d = w.drill;
+  if (d.phase === 'wait' || d.phase === 'done') {
+    const e = stepPlayer(w.players[0], a1, w.ball, w.params, w.frame, { isP1: true, turnIsP1: false, mayStrike: false },
+      d.stats);
+    if (e) events.push({ ...e, side: 0 });
+    if (d.phase === 'wait' && d.t >= 0) startBotServe(w);
+    else if (d.phase === 'done' && d.t >= DRILL_TIMING.DONE) w.phase = 'over';
+    return;
+  }
+  if (w.phase === 'serve') {
+    stepServe(w, [a1, a2], events);              // the serve counts as a shot when it reaches the wall, below
+    return;
+  }
+  const r = w.rally, acts = [a1, a2];
+  for (const side of /** @type {(0 | 1)[]} */ ([0, 1])) {
+    const e = stepPlayer(w.players[side], acts[side], w.ball, w.params, w.frame, turnOf(w, side), w.stats[side]);
+    if (!e) continue;
+    events.push({ ...e, side });
+    if (e.type === 'hit') {
+      const volley = r.bounces === 0;
+      if (rallyStrike(r, side, w.ball)) {
+        if (side === 0) d.struck = { button: e.button, volley, x: (e.ball?.x ?? w.ball.x) / FP };
+        w.landing = landingSpot(w.ball, w.params, true);
+      }
+    }
+  }
+  const at = { x: w.ball.x / FP, y: w.ball.y / FP, z: w.ball.z / FP };
+  const needed = r.needFront;
+  const { ev, result } = stepBall(r, w.ball, w.params);
+  if (ev) events.push({ type: 'ball', ev, ...at });
+  if (ev === 'floor') w.landing = null;
+  const reached = needed && !r.needFront && !result;          // a strike just reached the front wall, legally
+  /** @type {Outcome} */
+  const o = { returned: false, reason: null, button: d.struck?.button ?? null, volley: !!d.struck?.volley,
+    hitX: d.struck?.x ?? 0, landing: null, shots: d.shots };
+  if (reached) {
+    d.shots++;
+    o.shots = d.shots;
+    if (d.ch.kind === 'receive' && r.striker === 0) {
+      o.returned = true;
+      return finish(w, o, events);
+    }
+    if (d.ch.goal.type === 'rally') {
+      d.counts.done = d.shots;
+      d.counts.best = Math.max(d.counts.best, d.shots);
+      if (d.shots >= d.ch.goal.count) {
+        o.returned = true;
+        return finish(w, o, events);
+      }
+    }
+  }
+  if (result) {
+    // receive: P1's return went in the tin, out or down (or P1 never got it back); rally: it ended, however
+    o.reason = d.ch.kind === 'receive' && r.striker === 0 && result.reason !== 'notUp' ? result.reason : 'missed';
+    finish(w, o, events);
+  }
 }
 
 /** The next feed's ball, resting on the front wall where it will leave from. @param {DrillWorld} w */
@@ -430,8 +592,27 @@ export function judge(d, o) {
     if (on) c.done++;
     return on ? { msg: 'ON TARGET!', good: true } : { msg: l ? 'MISSED THE BOX' : lostWord(o), good: false };
   }
+  if (g.type === 'rally') {                               // the rally's length (counted as it went, in stepBotDrill)
+    const n = o.shots ?? 0;
+    c.best = Math.max(c.best, n);
+    if (n >= g.count) return { msg: `${n} SHOTS!`, good: true };
+    c.done = 0;
+    return { msg: `RALLY OF ${n}`, good: false };
+  }
+  if (g.type === 'returns' && g.outOf) {                  // in sets: a set that ends short starts a new one
+    if (o.returned) c.done++;
+    c.set++;
+    c.best = Math.max(c.best, c.done);
+    const word = o.returned ? 'GOOD!' : lostWord(o);
+    if (c.done < g.count && c.set >= g.outOf) {
+      c.done = 0;
+      c.set = 0;
+      return { msg: 'NEW SET OF ' + g.outOf, good: false };
+    }
+    return { msg: word, good: o.returned };
+  }
   if (!o.returned) {
-    if (g.type === 'returns' && g.inARow) c.done = 0;
+    if ((g.type === 'returns' && g.inARow) || g.type === 'length' || (g.type === 'drops' && o.reason === 'tin')) c.done = 0;
     return { msg: lostWord(o), good: false };
   }
   const l = /** @type {{ x: number, z: number }} */ (o.landing);
@@ -439,6 +620,25 @@ export function judge(d, o) {
     c.done++;
     c.best = Math.max(c.best, c.done);
     return { msg: 'GOOD!', good: true };
+  }
+  if (g.type === 'length') {
+    const deep = !!l && l.z > LINES.SHORT_Z;
+    if (o.button === 'hard' && deep) {
+      c.done++;
+      c.best = Math.max(c.best, c.done);
+      return { msg: 'GOOD LENGTH!', good: true };
+    }
+    c.done = 0;
+    return { msg: o.button === 'hard' ? 'TOO SHORT' : 'THAT WAS SOFT', good: false };
+  }
+  if (g.type === 'drops') {
+    const short = !!l && l.z < LINES.SHORT_Z, wide = !!l && Math.abs(l.x) >= LINES.SIDE - LINES.BOX_W;
+    if (o.button === 'soft' && short && wide) {
+      c.done++;
+      c.best = Math.max(c.best, c.done);
+      return { msg: 'TIGHT DROP!', good: true };
+    }
+    return { msg: o.button === 'hard' ? 'THAT WAS HARD' : !short ? 'TOO DEEP' : 'NOT TIGHT', good: false };
   }
   if (g.type === 'volleys') {
     if (o.volley) c.done++;
@@ -470,6 +670,7 @@ export function goalMet(g, c) {
   if (g.type === 'hardSoft') return c.hard >= g.count && c.soft >= g.count;
   if (g.type === 'angles') return c.across >= g.count && c.wall >= g.count;
   if (g.type === 'win') return false;
+  if (g.type === 'rally') return c.best >= g.count;
   return c.done >= g.count;
 }
 
@@ -484,6 +685,10 @@ export function progressLines(g, c) {
   if (g.type === 'angles') return [`ACROSS ${of(c.across, g.count)}`, `DOWN WALL ${of(c.wall, g.count)}`];
   if (g.type === 'volleys') return [`VOLLEYS ${of(c.done, g.count)}`];
   if (g.type === 'serves') return [`ON TARGET ${of(c.done, g.count)}`];
+  if (g.type === 'length') return [`IN A ROW ${of(c.done, g.count)}`];
+  if (g.type === 'drops') return [`TIGHT DROPS ${of(c.done, g.count)}`];
+  if (g.type === 'rally') return [`THIS RALLY ${c.done}`, `BEST ${of(c.best, g.count)}`];
+  if (g.type === 'returns' && g.outOf) return [`RETURNED ${of(c.done, g.count)}`, `THIS SET ${of(c.set, g.outOf)}`];
   if (g.type === 'returns') return [`${g.inARow ? 'IN A ROW' : 'RETURNED'} ${of(c.done, g.count)}`];
   return [];
 }

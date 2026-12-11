@@ -9,7 +9,8 @@
 // fit or it's a mirror match), on the score panel and in the wall's notes. A name too wide for the panel's slot on one
 // line but not on two goes on two in the small font there (S19b), and on one line in the wall's notes.
 // A Practice Mode drill (S24) has a HUD of its own (drawDrillHud): the challenge and its count in the left margin, the
-// practice level in the right, each ball's verdict on the wall, and the serve drill's target box on the floor.
+// practice level in the right, each ball's verdict on the wall, and the serve drill's target box on the floor. A bot
+// drill (S25: return of serve, long rally) shows the bot's level where the feeder goes.
 // The pause menu and the result are screens of their own (js/ui/). The optional logo slot (LOGO) is in the right margin.
 import { project } from './projection.js';
 import { WIDTH, HEIGHT } from '../engine/screen.js';
@@ -19,7 +20,7 @@ import { LINES } from '../sim/court-rules.js';
 import { drawText, lineHeight, capsHeight, textWidth } from './text.js';
 import { drawSlice, drawPanel, slice } from './ui.js';
 import { nameLines } from './roster.js';
-import { PRACTICE_LEVELS, DRILL_TIMING, progressLines } from '../sim/practice.js';
+import { PRACTICE_LEVELS, DRILL_TIMING, progressLines, hasBot } from '../sim/practice.js';
 
 /** @typedef {import('../sim/world.js').World} World */
 /** @typedef {import('./text.js').FontName} FontName */
@@ -237,7 +238,12 @@ export function drawServeTarget(ctx, t) {
 
 /** The drill HUD's wording. */
 export const DRILL_TEXT = { ready: 'GET READY', serve: 'Serve into the red box', passed: 'PASSED!', misses: 'MISSED',
-  practice: 'PRACTICE', feeder: 'BALL FEEDER' };
+  practice: 'PRACTICE', feeder: 'BALL FEEDER', bot: 'CPU', receive: 'Return the serve', rally: 'Keep the rally going',
+  rallies: 'RALLIES' };
+
+/** The line under a drill's name on the wall before it starts (S24, S25). @param {import('../sim/practice.js').Challenge} ch */
+export const drillIntro = ch => (ch.kind === 'serve' ? DRILL_TEXT.serve : ch.kind === 'receive' ? DRILL_TEXT.receive
+  : ch.kind === 'rally' ? DRILL_TEXT.rally : DRILL_TEXT.ready);
 
 /**
  * A drill's HUD: the challenge's name and count (left margin, where P1's score goes in a match), the practice level
@@ -258,14 +264,16 @@ export function drawDrillHud(ctx, w, opts) {
     drawText(ctx, 'small-grey', l.slice(0, cut), lx, y, 'center');
     drawText(ctx, 'large-white', l.slice(cut + 1), lx, y + 11, 'center');
   });
-  drawText(ctx, 'small-grey', `${DRILL_TEXT.misses} ${d.misses}`, lx, y0 + lines.length * 34 + 2, 'center');
+  const lost = ch.goal.type === 'rally' ? DRILL_TEXT.rallies : DRILL_TEXT.misses;   // a long rally counts rallies, not misses
+  drawText(ctx, 'small-grey', `${lost} ${d.misses}`, lx, y0 + lines.length * 34 + 2, 'center');
 
   drawPanel(ctx, 'panel dark', Math.round(rx - 36), top, 72, 30);
   drawText(ctx, 'small', DRILL_TEXT.practice, rx, top + 7, 'center');
   drawText(ctx, 'small-grey', PRACTICE_LEVELS[ch.level], rx, top + 17, 'center');
   opts.keys.forEach((l, i) => drawText(ctx, i === 0 ? 'small' : 'small-grey', l, lx, LAYOUT.KEYS_Y + i * 11, 'center'));
-  drawText(ctx, 'small', DRILL_TEXT.feeder, rx, LAYOUT.KEYS_Y, 'center');               // where the CPU's level goes
-  drawText(ctx, 'small-grey', `level ${ch.pace} pace`, rx, LAYOUT.KEYS_Y + 11, 'center');
+  const bot = hasBot(ch);                                 // where the CPU's level goes: the feeder, or the bot (S25)
+  drawText(ctx, 'small', bot ? DRILL_TEXT.bot : DRILL_TEXT.feeder, rx, LAYOUT.KEYS_Y, 'center');
+  drawText(ctx, 'small-grey', bot ? `level ${ch.pace}` : `level ${ch.pace} pace`, rx, LAYOUT.KEYS_Y + 11, 'center');
   drawText(ctx, 'small-grey', opts.footer, WIDTH / 2, HEIGHT - lineHeight('small') - 1, 'center');
   if (opts.slow > 1) drawText(ctx, 'small-red', `SLOW x${opts.slow}`, 4, HEIGHT - lineHeight('small') - 1);
 
@@ -282,10 +290,10 @@ export function drawDrillHud(ctx, w, opts) {
     else drawText(ctx, d.good ? 'large-red' : 'large-white', d.msg, cx, LAYOUT.CALLOUT_Y - 8, 'center');
     return;
   }
-  if (d.n === 0 && d.phase !== 'feed' && !d.struck) {
+  if (d.n === 0 && (bot ? d.phase === 'wait' : d.phase !== 'feed' && !d.struck)) {
     drawText(ctx, 'large-red', ch.name, cx, LAYOUT.CALLOUT_Y - 20, 'center');
-    drawText(ctx, 'small-dark', ch.kind === 'serve' ? DRILL_TEXT.serve : DRILL_TEXT.ready, cx, LAYOUT.CALLOUT_Y + 6, 'center');
-  } else if (d.phase === 'serve' && w.phase === 'serve') {
+    drawText(ctx, 'small-dark', drillIntro(ch), cx, LAYOUT.CALLOUT_Y + 6, 'center');
+  } else if (ch.kind === 'serve' && d.phase === 'serve' && w.phase === 'serve') {
     drawText(ctx, 'small-dark', DRILL_TEXT.serve, cx, LAYOUT.NOTE_Y, 'center');
   }
 }

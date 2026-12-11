@@ -2,7 +2,7 @@
 // The Practice Mode screen (S24), on a dark panel over the title art: FIND YOUR LEVEL at the top (S26 builds it; shown
 // faded until then), the four practice levels as tabs (left / right; your level is marked), the shown level's
 // challenges with a tick for each one passed (up / down, OK plays it), and what the selected one asks of you. A level
-// with no challenges yet (Advanced and Expert, until S25) says they're coming. The moves are screens.js's; this file
+// with no challenges would say more are coming (none since S25, which filled Advanced and Expert). The moves are screens.js's; this file
 // only draws (and records the tabs and rows for taps).
 import { WIDTH } from '../engine/screen.js';
 import { drawText, textWidth } from '../render/text.js';
@@ -32,7 +32,11 @@ export const PRACTICE_LAYOUT = { x: 16, y: 6, w: 608, h: 348, FIND_Y: 36, NOTE_Y
  * @param {import('../sim/practice.js').Challenge} ch
  */
 export function challengeLine(ch) {
-  const parts = [ch.kind === 'match' ? `A level-${ch.pace} bot${ch.botBase ? ' with 5 in every stat' : ''}, first to ${ch.target}`
+  const five = ch.botBase ? ' with 5 in every stat' : '';
+  const parts = [ch.kind === 'match' ? `A level-${ch.pace} bot${five}, first to ${ch.target}${
+    ch.start ? `, from ${ch.start[0]}–${ch.start[1]}` : ''}`
+    : ch.kind === 'receive' ? `A level-${ch.pace} bot${five} serving`
+    : ch.kind === 'rally' ? `Rallying with a level-${ch.pace} bot${five}`
     : ch.kind === 'serve' ? 'Serving, at level-' + ch.pace + ' pace' : `Balls fed to you, at level-${ch.pace} pace`,
   ch.flash ? 'white flash on' : 'no flash'];
   for (const [k, v] of Object.entries(ch.stats ?? {})) if (v) parts.push(`your ${k} ${v > 0 ? '+' : '–'}${Math.abs(v)}`);

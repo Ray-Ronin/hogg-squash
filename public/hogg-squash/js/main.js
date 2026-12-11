@@ -23,7 +23,8 @@
 // Practice Mode (S24, title → 1 PLAYER → PRACTICE MODE; challenges in sim/practice.js, screens in ui/screens.js and
 // ui/practice.js): a drill plays in its own world (stepDrill in place of stepWorld: P1 alone, balls fed from the front
 // wall or serves to a target, its HUD from render/hud.js's drawDrillHud); a match challenge is a normal match at its
-// level and length. Challenges with the white flash light P1 up white while the ball is in clean reach (inCleanReach;
+// level and length (from its starting score, S25's Comeback). S25's bot drills (return of serve, long rally) are drills
+// with the bot on court: its CPU plays slot 1 and both players are drawn. Challenges with the white flash light P1 up white while the ball is in clean reach (inCleanReach;
 // drawing only). The ticks and practice level are saved in localStorage when a challenge is first passed.
 // Sound (S13, js/audio/): silent until the first key, click or tap (the browser's rule; a gamepad-only player sees a
 // note on the title). The world's events and the menu moves play sounds by name; the Effects level is on the options
@@ -68,7 +69,8 @@ import { createTouchControls, makeTouchState, touchShowing, noteTouch, noteKeyOr
 import { browserStore, loadLayouts, saveLayouts, helpLines, seatLabel, TOUCH_HELP } from './input/keymap.js';
 import { makeWorld, stepWorld, turnOf } from './sim/world.js';
 import { inCleanReach } from './sim/player.js';
-import { makeDrillWorld, stepDrill, challengeStats, loadPractice, savePractice } from './sim/practice.js';
+import { makeDrillWorld, stepDrill, challengeStats, loadPractice, savePractice, hasBot, isDrillKind, applyStart }
+  from './sim/practice.js';
 import { makeCpu, cpuActions } from './sim/cpu.js';
 import { paramsFor, toLevel } from './sim/difficulty.js';
 import { BASE_STATS, parseStatsQuery } from './sim/stats.js';
@@ -209,13 +211,16 @@ function newMatch(s) {
   matchSeed = tm ? tm.seed : s;
   const params = paramsFor(tm ? tm.level : ch ? ch.pace : set.level, two);
   if (REACH_TRY !== null) params.humanReach = REACH_TRY;
-  if (ch && ch.kind !== 'match') {                       // a drill: P1 alone, with the feeder
-    world = makeDrillWorld(ch, { seed: matchSeed, stats: matchCharacters()[0]?.stats ?? BASE_STATS,
-      humanReach: REACH_TRY ?? undefined });
+  if (ch && isDrillKind(ch)) {                           // a drill: P1 with the feeder, or with a bot serving (S25)
+    const chars = matchCharacters();
+    world = makeDrillWorld(ch, { seed: matchSeed, stats: chars[0]?.stats ?? BASE_STATS,
+      botStats: chars[1]?.stats ?? BASE_STATS, humanReach: REACH_TRY ?? undefined });
   } else {
     world = makeWorld({ target: tm ? tm.length : ch?.target ?? set.target, seed: matchSeed, params, cpu, stats: matchStats() });
+    if (ch) applyStart(world, ch);                       // Comeback starts 0–7 down
   }
-  cpus = 'drill' in world ? [null, null]                  // the feeder, not a CPU, plays a drill's balls
+  // the feeder, not a CPU, plays a feed or serve drill's balls; a bot drill's bot is a CPU in slot 1
+  cpus = 'drill' in world ? [null, ch && hasBot(ch) ? makeCpu(world, 1) : null]
     : world.cpu.map((on, i) => (on ? makeCpu(world, /** @type {0 | 1} */ (i)) : null));
   effects = createEffects();
   matchSprites();
@@ -521,7 +526,7 @@ function simStep() {
     if (i === 0) list.push(touchActions(touchNow));     // touch plays P1
     return combineActions(...list);
   });
-  const events = 'drill' in world ? stepDrill(/** @type {import('./sim/practice.js').DrillWorld} */ (world), a1)
+  const events = 'drill' in world ? stepDrill(/** @type {import('./sim/practice.js').DrillWorld} */ (world), a1, a2)
     : stepWorld(world, a1, a2);
   for (const e of events) {
     if (e.type === 'ball') lastEvent = { ev: e.ev, frame: world.frame - 1 };
@@ -555,7 +560,7 @@ function drawMatch() {
   drawCourt(ctx, courtView);
   effects.draw(ctx, world, 'wall', SIZE, art);
   if (drill?.target && drill.phase === 'serve') drawServeTarget(ctx, drill.target);
-  drawActors(ctx, world.ball, drill ? [world.players[0]] : world.players,   // a drill: P1 alone
+  drawActors(ctx, world.ball, drill && !hasBot(drill.ch) ? [world.players[0]] : world.players,   // a feed drill: P1 alone
     { landing: world.landing, size: SIZE, sprites: showBoxes ? null : sprites, racket: RACKET_SHIFT, art, flash: flash() });
   effects.draw(ctx, world, 'front', SIZE, art);
   const footer = ui.touch ? TOUCH_FOOTER : `Esc pause     Controllers: A hard  B/X soft  Start pause${
@@ -628,7 +633,8 @@ function render() {
     drawMatch();
     if (ui.screen === 'assign') {
       drawAssign(ctx, { seats, keys: layouts.map(seatLabel), name: i => padName(padIds.get(i) ?? ''), level: world.params.level,
-        cpuLine: 'drill' in world ? 'the ball feeder' : undefined,
+        cpuLine: 'drill' in world && !hasBot(/** @type {import('./sim/practice.js').DrillWorld} */ (world).drill.ch)
+          ? 'the ball feeder' : undefined,
         inMatch: ui.inMatch, touch: ui.touch });
     } else if (ui.screen === 'pause') drawPause(ctx, ui);
     else if (ui.screen === 'result') drawResult(ctx, ui, world, names());
