@@ -97,7 +97,7 @@ test('back steps through the setup to the title, keeping the selection', () => {
 test('menus wrap up and down; Start works as OK on the menus', () => {
   const ui = makeUi();
   run(ui, ['up']);
-  assert.equal(ui.sel, 3, 'up from 1 PLAYER wraps to GO TO HOME');
+  assert.equal(ui.sel, 4, 'up from 1 PLAYER wraps to GO TO HOME');
   run(ui, ['down']);
   assert.equal(ui.sel, 0);
   run(ui, ['start', 'start', 'start', 'start']);
@@ -117,7 +117,7 @@ test('options: from the title and back, moving round the keys and buttons', () =
   assert.deepEqual(keyCell(ui.sel), { player: 0, action: 'soft' });
   run(ui, ['down']);
   assert.equal(OPTION_ITEMS[ui.sel - KEY_CELLS], 'LAPTOP KEYS FOR P2');
-  run(ui, ['down', 'down', 'down', 'down', 'down']);   // past EFFECTS and SEND FEEDBACK
+  run(ui, ['down', 'down', 'down', 'down']);   // past EFFECTS
   assert.equal(OPTION_ITEMS[ui.sel - KEY_CELLS], 'BACK');
   run(ui, ['down']);
   assert.equal(ui.sel, 0, 'down from BACK wraps to the first key');

@@ -311,7 +311,7 @@ function onPractice(progress = { passed: [], level: 0, found: true }) {
 }
 
 test('the menus: 1 PLAYER holds MATCH and PRACTICE MODE; Practice opens on your level and its first challenge left', () => {
-  assert.deepEqual(TITLE_ITEMS, ['1 PLAYER', '2 PLAYERS', 'OPTIONS', 'GO TO HOME']);
+  assert.deepEqual(TITLE_ITEMS, ['1 PLAYER', '2 PLAYERS', 'OPTIONS', 'FEEDBACK', 'GO TO HOME']);
   assert.deepEqual(MODE_ITEMS[0], ['MATCH', 'PRACTICE MODE']);
   const ui = onPractice();
   assert.deepEqual([ui.practice.tab, ui.sel], [0, 0], 'Beginner, RUN AND HIT');

@@ -1,5 +1,5 @@
 // @ts-check
-// SEND FEEDBACK's box (S28): an HTML panel over the canvas, opened from the options screen, so typing works with a
+// The feedback box (S28): an HTML panel over the canvas, opened from the title's FEEDBACK, so typing works with a
 // keyboard and a phone's on-screen keyboard (the bitmap font isn't used here). The player picks a topic, types up to
 // FEEDBACK_MAX characters and presses SEND; the message goes to the site's Worker (src/worker.js), which keeps it in
 // the D1 database. CANCEL, Esc, or a pad's B (via the screens) closes it. The styles are in index.html (#feedback).

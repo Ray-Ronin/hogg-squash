@@ -1,10 +1,11 @@
 // @ts-check
 // The title screen: A5's title art (assets/title.png: the front wall, the HOGG SQUASH lettering and the school's
-// shield) with 1 PLAYER / 2 PLAYERS / OPTIONS / GO TO HOME (back to the website) in its menu area (MENU: the
-// `menu` slice in art/ui/title.aseprite), and the keys on the red band under the wall. Since S24 1 PLAYER and
-// 2 PLAYERS open their own menus (modes.js: MATCH and PRACTICE MODE, MATCH and TOURNAMENT), so the title has four
-// items again (the owner's call, rather than a sixth row or moving the lettering). The setup, options and key test
-// screens draw on the same background.
+// shield) with 1 PLAYER / 2 PLAYERS / OPTIONS / FEEDBACK / GO TO HOME (back to the website) in its menu area (MENU:
+// the `menu` slice in art/ui/title.aseprite), and the keys on the red band under the wall. Since S24 1 PLAYER and
+// 2 PLAYERS open their own menus (modes.js: MATCH and PRACTICE MODE, MATCH and TOURNAMENT), so the title had four
+// items (the owner's call, rather than a sixth row or moving the lettering); 2.28.1 put FEEDBACK (S28's box,
+// js/ui/feedback.js) under OPTIONS, the owner's call, so there are five, 19 px apart as in S17–S23. The setup, options
+// and key test screens draw on the same background.
 // A small "How to play" card sits beside the menu, between it and the shield (S12), and a gamepad-only player is told
 // to press a key or tap for sound (S13).
 // Without the image the screen is the margin colour with the name in the large font.
@@ -16,10 +17,10 @@ import { TITLE_ITEMS, titleOff } from './screens.js';
 
 /** The title art's menu area (x 44–350, y 196–292). */
 export const MENU = { x: 44, y: 196, w: 306, h: 96 };
-/** The menu's first row, from the top of the menu area, and the rows' step: four rows 24 px apart (S24: TOURNAMENT
- * moved inside 2 PLAYERS; five were 19 px apart from S17). */
-export const TITLE_TOP = 2;
-export const TITLE_ROW = 24;
+/** The menu's first row, from the top of the menu area, and the rows' step: five rows 19 px apart (as S17–S23 had;
+ * four 24 px apart in S24–S28, then FEEDBACK came under OPTIONS in 2.28.1, the owner's call). */
+export const TITLE_TOP = 1;
+export const TITLE_ROW = 19;
 /** The hint line's top, on the red band under the wall (y 296–322). */
 const HINT_Y = 305;
 

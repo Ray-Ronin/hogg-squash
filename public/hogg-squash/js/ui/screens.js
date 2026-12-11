@@ -85,7 +85,7 @@ import { HANDICAP_MAX, NO_HANDICAP, PRACTICE_DIFFICULTIES, keepStep, lowerStats 
  *  tsave: the tournament changed (save it); tclear: it's over (forget the save)
  *  skiprest: play the rest of the bots' match being watched out at once (sim/tournament.js, playOut)
  *  psave: Practice Mode's progress changed (save it)
- *  feedback: SEND FEEDBACK's box opened or closed (S28): show it while the screen is 'feedback', hide it otherwise
+ *  feedback: the feedback box opened or closed (S28, the title's FEEDBACK): show it while the screen is 'feedback', hide it otherwise
  * @typedef {null | 'prepare' | 'start' | 'resume' | 'restart' | 'rematch' | 'quit' | 'keys' | 'site' | 'sound' |
  *   'tsave' | 'tclear' | 'skiprest' | 'psave' | 'feedback'} Effect
  */
@@ -145,9 +145,12 @@ export const DEFAULT_SETTINGS = Object.freeze({ players: /** @type {1 | 2} */ (1
 /** The tap target (hit selection) that rolls the CPU's character again on the characters screen. */
 export const SELECT_REROLL = 100;
 
-export const TITLE_ITEMS = ['1 PLAYER', '2 PLAYERS', 'OPTIONS', 'GO TO HOME'];
+export const TITLE_ITEMS = ['1 PLAYER', '2 PLAYERS', 'OPTIONS', 'FEEDBACK', 'GO TO HOME'];
 /** The title's items' selections. */
-const [, TWO_PLAYERS, OPTIONS, HOME] = TITLE_ITEMS.map((_, i) => i);
+const [, TWO_PLAYERS, OPTIONS, FEEDBACK, HOME] = TITLE_ITEMS.map((_, i) => i);
+/** The title's FEEDBACK (S28; moved from the options in 2.28.1, the owner's call): OK opens the feedback box
+ * (js/ui/feedback.js) over the title. */
+export const FEEDBACK_SEL = FEEDBACK;
 /**
  * The 1 PLAYER and 2 PLAYERS menus (S24, the owner's call: the title keeps four items, so PRACTICE MODE goes inside
  * 1 PLAYER and TOURNAMENT inside 2 PLAYERS). Index 0 is ui.mode 1's, index 1 ui.mode 2's.
@@ -194,12 +197,10 @@ export const RANDOM_BOTS = 'RANDOM BOTS';
 /** A tournament slot left on "?": it gets a random character on that human's OK, or at START (S18b). */
 export const RANDOM_CHAR = '?';
 /** The options screen's buttons, under its 6 rows × 2 players of keys (selections 0–11, P1 then P2 on each row). */
-export const OPTION_ITEMS = ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'SEND FEEDBACK', 'BACK'];
+export const OPTION_ITEMS = ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'BACK'];
 /** The first button's selection. */
 export const KEY_CELLS = ACTIONS.length * 2;
-const [LAPTOP, RESET, KEY_TEST, EFFECTS, FEEDBACK, OPTIONS_BACK] = OPTION_ITEMS.map((_, i) => KEY_CELLS + i);
-/** SEND FEEDBACK's selection (S28): OK opens the feedback box (js/ui/feedback.js) over the options. */
-export const FEEDBACK_SEL = FEEDBACK;
+const [LAPTOP, RESET, KEY_TEST, EFFECTS, OPTIONS_BACK] = OPTION_ITEMS.map((_, i) => KEY_CELLS + i);
 /** The Effects item's selection: left / right change the level, OK steps it up (wrapping from 10 to Off, for taps). */
 export const EFFECTS_SEL = EFFECTS;
 
@@ -381,6 +382,10 @@ export function navigate(ui, nav, side = null) {
     case 'title':
       upDown(ui, nav, TITLE_ITEMS.length);
       if (isOk(nav) && ui.sel === HOME) return 'site';
+      if (isOk(nav) && ui.sel === FEEDBACK) {
+        go(ui, 'feedback');
+        return 'feedback';
+      }
       if (isOk(nav) && ui.sel === OPTIONS) {
         go(ui, 'options');
         ui.listen = false;
@@ -977,10 +982,6 @@ function options(ui, nav) {
     ui.listen = true;
     ui.note = `Press a key for ${cellName(cell)}     Esc: cancel`;
   } else if (isOk(nav) && ui.sel === KEY_TEST) go(ui, 'keytest');
-  else if (isOk(nav) && ui.sel === FEEDBACK) {
-    go(ui, 'feedback');
-    return 'feedback';
-  }
   else if (isOk(nav) && (ui.sel === LAPTOP || ui.sel === RESET)) {
     if (ui.sel === LAPTOP) laptopPreset(ui.keys); else resetLayouts(ui.keys);
     ui.note = duplicateNote(ui.keys)
@@ -991,12 +992,12 @@ function options(ui, nav) {
 }
 
 /**
- * SEND FEEDBACK's box closes (cancelled, sent, or back pressed): back to the options on SEND FEEDBACK.
+ * The feedback box closes (cancelled, sent, or back pressed): back to the title on FEEDBACK.
  * @param {Ui} ui @returns {Effect} 'feedback' if it was open
  */
 export function closeFeedback(ui) {
   if (ui.screen !== 'feedback') return null;
-  go(ui, 'options', FEEDBACK);
+  go(ui, 'title', FEEDBACK);
   return 'feedback';
 }
 

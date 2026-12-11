@@ -243,8 +243,6 @@ test('options: the Effects item, Off or 1–10; pause: Sound on/off; both report
   navigate(ui, 'ok');
   assert.equal(ui.sound.level, 1);
   navigate(ui, 'down');
-  assert.equal(OPTION_ITEMS[ui.sel - KEY_CELLS], 'SEND FEEDBACK');
-  navigate(ui, 'down');
   assert.equal(OPTION_ITEMS[ui.sel - KEY_CELLS], 'BACK');
 
   const m = makeUi({}, 'match');

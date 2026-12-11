@@ -90,15 +90,15 @@ test('a 2P match cannot be picked while the touch controls show (its TOURNAMENT 
 });
 
 test('the options have no touch setting; GO TO HOME on the title goes to the website', () => {
-  assert.deepEqual(OPTION_ITEMS, ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'SEND FEEDBACK', 'BACK']);
-  assert.equal(TITLE_ITEMS[3], 'GO TO HOME');
+  assert.deepEqual(OPTION_ITEMS, ['LAPTOP KEYS FOR P2', 'RESET TO DEFAULTS', 'KEY TEST', 'EFFECTS', 'BACK']);
+  assert.equal(TITLE_ITEMS[4], 'GO TO HOME');
   assert.equal(SITE_URL, 'https://roninray.com/');
   const ui = makeUi();
   assert.deepEqual(run(ui, ['up', 'ok']), [null, 'site'], 'up from 1 PLAYER wraps to it');
   assert.equal(ui.screen, 'title');
   const t = makeUi();
   setTouch(t, true);
-  assert.equal(tap(t, 3), 'site', 'by tapping, too');
+  assert.equal(tap(t, 4), 'site', 'by tapping, too');
 });
 
 test('taps: a menu item is picked; off the items, the controllers screen plays and the key test goes back', () => {

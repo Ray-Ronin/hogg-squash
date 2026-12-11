@@ -19,9 +19,9 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 
 - [x] **S26** FIND YOUR LEVEL: a game to 11 against a level-5 bot that places you on a practice level and suggests what to practise (2.26.0, 2026-12-10)
 - [x] **S27** Handicaps for 2 players (lower your stats, give a head start), also Practice Mode's difficulties *(2.27.0, 2026-12-10)*
 **Feedback** *(the owner's request, 2026-12-11)*
-- [x] **S28** SEND FEEDBACK on the options screen: players pick a category and type a message in the game; it is saved on the site's Cloudflare Worker (D1), and Claude can list it *(2.28.0, 2026-12-11)*
+- [x] **S28** FEEDBACK on the title (first built on the options screen): players pick a category and type a message in the game; it is saved on the site's Cloudflare Worker (D1), and Claude can list it *(2.28.0, 2026-12-11; moved to the title under OPTIONS in 2.28.1, the owner's call)*
 
-- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.28.0 (or a fix after it)
+- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.28.1 (or a fix after it)
 
 **Abilities** *(phase 3: written after the newcomers phase)*
 - [ ] **L5** Agree each character's ability *(you, planning only)*
@@ -323,7 +323,7 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, S28). B
 2. Play through the challenges yourself: are the order, goals and practice levels right? Do the Advanced and Expert ones help you practise what you're bad at? Any to add or drop?
 3. Does FIND YOUR LEVEL put you and a newcomer in the right place?
 4. 2P with handicaps: does a handicap make it fair?
-5. Send a message from SEND FEEDBACK on a computer and a phone; ask Claude to list the feedback.
+5. Send a message from the title's FEEDBACK on a computer and a phone; ask Claude to list the feedback.
 6. Anything to fix becomes a small fix-up session (S28b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window. Then L5 (abilities).
 
 **Starter prompt** (planning-only session; suggested effort: low)
@@ -432,4 +432,6 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **D1:** the database `hogg-squash-feedback` created on the owner's account (`d3901565-…`, region WNAM), with the `feedback` table (`migrations/0001_feedback.sql`) applied remotely and locally. To list it: `npx wrangler d1 execute hogg-squash-feedback --remote --command "SELECT created, category, version, message FROM feedback ORDER BY created DESC"` (wrangler logged in on this computer since 2026-12-11), or the Cloudflare dashboard (Storage & Databases → D1).
   - **Tests:** the new `test/feedback.test.js` (the check, the Worker with a fake D1 and rate limiter: saved, every refusal, only its path; the box's sending and messages; the options row and the screen flow; the keyboard and form fields; the six buttons fitting above the note, in the font); the options tests in `screens`, `touch` and `audio` moved to six buttons. `tsconfig.json` now checks `src/` too. Tests (274) and typecheck pass. Checked in the browser with `npm run dev` (the Worker and a local D1): the options' six rows, the box, "Pick a topic first.", a message with WASD and spaces typed and saved exactly in the local D1, back to the options, Esc closing it, the 4th send in a minute refused (429), a GET refused (405), the page still served, 2.28.0 in the corner, no console messages.
   - **After the push** (it deploys the Worker): send one real message on https://roninray.com/hogg-squash/ and list it.
+  - **Next:** CP-M (play-test 9: the newcomers phase and the feedback box).
+- 2026-12-11, **2.28.1: FEEDBACK moved to the title, under OPTIONS** (the owner's call, before the push). The title has five items again, 1 PLAYER, 2 PLAYERS, OPTIONS, FEEDBACK, GO TO HOME, 19 px apart as in S17–S23 (the first row 1 px higher so GO TO HOME stays in the menu area); labelled FEEDBACK, not SEND FEEDBACK, so its bar ends before the How to play card. The options screen is back to S27's five buttons, 24 px apart. The box closes back onto the title's FEEDBACK. Tests moved (`feedback`, `screens`, `touch`, `practice`, `audio`); a new one checks the five items fit and clear the card. Tests (274) and typecheck pass; checked in the browser: the title's five rows, the box over the title, Esc back on FEEDBACK, 2.28.1 in the corner.
   - **Next:** CP-M (play-test 9: the newcomers phase and the feedback box).

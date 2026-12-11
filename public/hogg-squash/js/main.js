@@ -14,7 +14,7 @@
 // menu items work by tapping. They show on the first touch and hide on a key press or pad use (no setting); 2P can't
 // be picked while they show. A portrait phone is told to turn sideways (and pauses).
 // The title's GO TO HOME goes back to the website's start page.
-// The options' SEND FEEDBACK (S28) opens an HTML box over the canvas (ui/feedback.js) while the screen is 'feedback';
+// The title's FEEDBACK (S28, under OPTIONS since 2.28.1) opens an HTML box over the canvas (ui/feedback.js) while the screen is 'feedback';
 // it posts to the site's Worker (src/worker.js), which keeps the message in D1.
 // The tournament (S17, title → 2 PLAYERS → TOURNAMENT since S24; rules in sim/tournament.js, screens in ui/screens.js and ui/tournament.js):
 // a knockout bracket of 2–16 with humans and bots, saved in localStorage after every match (and when it starts), so
@@ -349,7 +349,7 @@ const pads = createPads();
 const padIds = new Map();
 /** The on-screen controls, and whether they show (from the start only on a phone-like screen). */
 const touch = createTouchControls(document, () => { toggleSound(ui); soundChanged(); });
-/** SEND FEEDBACK's box (S28): shown while the screen is 'feedback'; closing it by itself goes back to the options. */
+/** The feedback box (S28): shown while the screen is 'feedback'; closing it by itself goes back to the title. */
 const feedbackBox = createFeedbackBox(document, { version: VERSION,
   onClose: () => doEffect(menuState(ui), closeFeedback(ui), 'back') });
 touch.setSound(ui.sound.on);
@@ -632,12 +632,12 @@ function render() {
   }
 
   clearHits();
-  if (ui.screen === 'title') drawTitle(ctx, ui, padUsed && !audio.unlocked() && ui.sound.on && ui.sound.level > 0);
+  if (ui.screen === 'title' || ui.screen === 'feedback') drawTitle(ctx, ui, padUsed && !audio.unlocked() && ui.sound.on && ui.sound.level > 0);
   else if (ui.screen === 'length' || ui.screen === 'level') drawSetup(ctx, ui);
   else if (ui.screen === 'select') {
     drawSelect(ctx, ui, { t: stepCount, chars: roster.map(c => ({ name: c.name, sheet: c.sheetOf, stats: c.stats,
       preview: (/** @type {number} */ kit) => previewOf(c, kit) })) });
-  } else if (ui.screen === 'options' || ui.screen === 'feedback') drawOptions(ctx, ui);
+  } else if (ui.screen === 'options') drawOptions(ctx, ui);
   else if (ui.screen === 'modes') drawModes(ctx, ui);
   else if (ui.screen === 'practice') drawPractice(ctx, ui);
   else if (ui.screen === 'handicap') drawHandicaps(ctx, ui);

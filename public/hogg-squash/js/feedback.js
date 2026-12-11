@@ -1,5 +1,5 @@
 // @ts-check
-// SEND FEEDBACK (S28): the rules both the game's box (js/ui/feedback.js) and the site's Worker (src/worker.js) use, so
+// FEEDBACK (S28): the rules both the game's box (js/ui/feedback.js) and the site's Worker (src/worker.js) use, so
 // they can't disagree: the categories, the longest message, where it is sent, and the check of what is sent.
 // Plain data only: no DOM here, so the Worker can import it.
 

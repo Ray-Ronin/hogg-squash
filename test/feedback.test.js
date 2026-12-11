@@ -9,10 +9,9 @@ import { checkFeedback, feedbackLength, FEEDBACK_CATEGORIES, FEEDBACK_MAX, FEEDB
 import worker from '../src/worker.js';
 import { handleFeedback, DAILY_CAP } from '../src/feedback.js';
 import { sendFeedback, sendBlocker, FEEDBACK_TEXT } from '../public/hogg-squash/js/ui/feedback.js';
-import { makeUi, navigate, tap, closeFeedback, OPTION_ITEMS, KEY_CELLS, FEEDBACK_SEL, optionLabels }
+import { makeUi, navigate, tap, closeFeedback, TITLE_ITEMS, OPTION_ITEMS, FEEDBACK_SEL }
   from '../public/hogg-squash/js/ui/screens.js';
-import { OPTIONS_LAYOUT, BUTTON_ROW, FEEDBACK_NOTE, OPTIONS_HINT } from '../public/hogg-squash/js/ui/options.js';
-import { ACTIONS } from '../public/hogg-squash/js/input/keymap.js';
+import { MENU, TITLE_TOP, TITLE_ROW, HOW_TO_PLAY } from '../public/hogg-squash/js/ui/title.js';
 import { BAR } from '../public/hogg-squash/js/ui/menu.js';
 import { typing, createKeyboard } from '../public/hogg-squash/js/input/keyboard.js';
 import { parseFonts, glyphFor, measureWith } from '../public/hogg-squash/js/render/text.js';
@@ -115,13 +114,12 @@ test('the box sends JSON to the path and says thanks, too many, or failed (never
   assert.match(FEEDBACK_TEXT.privacy, /name or email/);
 });
 
-test('SEND FEEDBACK sits above BACK; OK opens the box, back closes it on the same row', () => {
-  assert.equal(OPTION_ITEMS[FEEDBACK_SEL - KEY_CELLS], 'SEND FEEDBACK');
-  assert.equal(OPTION_ITEMS.at(-1), 'BACK');
+test('FEEDBACK sits under OPTIONS on the title; OK opens the box, back closes it on the same row', () => {
+  assert.deepEqual(TITLE_ITEMS, ['1 PLAYER', '2 PLAYERS', 'OPTIONS', 'FEEDBACK', 'GO TO HOME']);
+  assert.ok(!OPTION_ITEMS.some(it => /FEEDBACK/.test(it)), 'no longer on the options screen');
+  assert.equal(TITLE_ITEMS[FEEDBACK_SEL], 'FEEDBACK');
   const ui = makeUi();
-  navigate(ui, 'down'); navigate(ui, 'down'); navigate(ui, 'ok');           // OPTIONS
-  ui.sel = FEEDBACK_SEL - 1;
-  navigate(ui, 'down');
+  navigate(ui, 'down'); navigate(ui, 'down'); navigate(ui, 'down');
   assert.equal(ui.sel, FEEDBACK_SEL);
   assert.equal(navigate(ui, 'ok'), 'feedback');
   assert.equal(ui.screen, 'feedback');
@@ -130,12 +128,12 @@ test('SEND FEEDBACK sits above BACK; OK opens the box, back closes it on the sam
     assert.equal(ui.screen, 'feedback');
   }
   assert.equal(navigate(ui, 'back'), 'feedback', 'Esc / B / SOFT closes it');
-  assert.equal(ui.screen, 'options');
-  assert.equal(ui.sel, FEEDBACK_SEL, 'back on SEND FEEDBACK');
+  assert.equal(ui.screen, 'title');
+  assert.equal(ui.sel, FEEDBACK_SEL, 'back on FEEDBACK');
   assert.equal(closeFeedback(ui), null, 'closing again does nothing');
   navigate(ui, 'ok');
   assert.equal(closeFeedback(ui), 'feedback', 'the box closing by itself (CANCEL, sent)');
-  assert.equal(ui.screen, 'options');
+  assert.equal(ui.screen, 'title');
   assert.equal(tap(ui, FEEDBACK_SEL), 'feedback', 'a tap opens it too');
 });
 
@@ -159,16 +157,10 @@ test('the game leaves keys typed into a form field alone', () => {
   assert.deepEqual([...kb.takePresses()], ['KeyW']);
 });
 
-test('the options\' six buttons and the note fit on the panel, in the font', () => {
+test('the title\'s five items stay in its menu area, in the font, clear of the How to play card', () => {
   const fonts = parseFonts(JSON.parse(fs.readFileSync('public/hogg-squash/assets/font.json', 'utf8')));
-  const L = OPTIONS_LAYOUT, ui = makeUi();
-  for (const it of optionLabels(ui)) {
-    for (const ch of it) if (ch !== ' ') assert.ok(glyphFor(fonts['large-white'], ch), `large-white has ${ch}`);
-  }
-  for (const ch of FEEDBACK_NOTE) if (ch !== ' ') assert.ok(glyphFor(fonts.small, ch), `small has ${ch}`);
-  assert.ok(measureWith(fonts, 'small', FEEDBACK_NOTE) <= L.w - 16, 'the note fits');
-  const firstButton = L.y + 42 + ACTIONS.length * BAR.ROW + 4;
-  const lastBottom = firstButton + (OPTION_ITEMS.length - 1) * BUTTON_ROW + BAR.H - 3;   // the highlight bar starts 3 px above the text
-  assert.ok(lastBottom <= L.y + L.h - 32, `BACK (bottom ${lastBottom}) stays above the note line (${L.y + L.h - 32})`);
-  assert.ok(OPTIONS_HINT);
+  for (const it of TITLE_ITEMS) for (const ch of it) if (ch !== ' ') assert.ok(glyphFor(fonts['large-white'], ch), `large-white has ${ch}`);
+  assert.ok(TITLE_TOP + (TITLE_ITEMS.length - 1) * TITLE_ROW + 19 <= MENU.h, 'GO TO HOME stays in the menu area');
+  const barEnd = Math.max(...TITLE_ITEMS.map(it => MENU.x + 40 + measureWith(fonts, 'large-white', it) + BAR.PAD));
+  assert.ok(barEnd < HOW_TO_PLAY.x, `the widest bar ends at ${barEnd}, before the card at ${HOW_TO_PLAY.x}`);
 });
