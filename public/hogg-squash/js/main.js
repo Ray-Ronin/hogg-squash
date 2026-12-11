@@ -24,7 +24,8 @@
 // ui/practice.js): a drill plays in its own world (stepDrill in place of stepWorld: P1 alone, balls fed from the front
 // wall or serves to a target, its HUD from render/hud.js's drawDrillHud); a match challenge is a normal match at its
 // level and length (from its starting score, S25's Comeback). S25's bot drills (return of serve, long rally) are drills
-// with the bot on court: its CPU plays slot 1 and both players are drawn. Challenges with the white flash light P1 up white while the ball is in clean reach (inCleanReach;
+// with the bot on court: its CPU plays slot 1 and both players are drawn. FIND YOUR LEVEL (S26) is a match challenge
+// too; how P1 lost each point is logged (logLosses) and handed to the result, which places them and suggests a challenge. Challenges with the white flash light P1 up white while the ball is in clean reach (inCleanReach;
 // drawing only). The ticks and practice level are saved in localStorage when a challenge is first passed.
 // Sound (S13, js/audio/): silent until the first key, click or tap (the browser's rule; a gamepad-only player sees a
 // note on the title). The world's events and the menu moves play sounds by name; the Effects level is on the options
@@ -69,8 +70,8 @@ import { createTouchControls, makeTouchState, touchShowing, noteTouch, noteKeyOr
 import { browserStore, loadLayouts, saveLayouts, helpLines, seatLabel, TOUCH_HELP } from './input/keymap.js';
 import { makeWorld, stepWorld, turnOf } from './sim/world.js';
 import { inCleanReach } from './sim/player.js';
-import { makeDrillWorld, stepDrill, challengeStats, loadPractice, savePractice, hasBot, isDrillKind, applyStart }
-  from './sim/practice.js';
+import { makeDrillWorld, stepDrill, challengeStats, loadPractice, savePractice, hasBot, isDrillKind, applyStart,
+  makeLossLog, logLosses } from './sim/practice.js';
 import { makeCpu, cpuActions } from './sim/cpu.js';
 import { paramsFor, toLevel } from './sim/difficulty.js';
 import { BASE_STATS, parseStatsQuery } from './sim/stats.js';
@@ -195,6 +196,8 @@ let matchSeed = seed, nextSeed = seed;
 let world;
 /** The CPU for each slot it plays (P2 in 1P), else null. @type {(import('./sim/cpu.js').Cpu | null)[]} */
 let cpus = [];
+/** How P1 has lost points this match (S26: FIND YOUR LEVEL's suggestion). */
+let losses = makeLossLog();
 let effects = createEffects();
 /** Which pad plays which human (null: the CPU's slot). @type {(import('./input/actions.js').Seat | null)[]} */
 let seats = makeSeats([false, true]);
@@ -223,6 +226,7 @@ function newMatch(s) {
   cpus = 'drill' in world ? [null, ch && hasBot(ch) ? makeCpu(world, 1) : null]
     : world.cpu.map((on, i) => (on ? makeCpu(world, /** @type {0 | 1} */ (i)) : null));
   effects = createEffects();
+  losses = makeLossLog();
   matchSprites();
   overSteps = 0;
   lastEvent = null;
@@ -511,7 +515,7 @@ function simStep() {
     if (++overSteps >= RESULT_DELAY) {
       const m = world.match;
       const effect = matchOver(ui, 'drill' in world ? { winner: 0, scores: [0, 0], passed: true }   // a drill ends passed
-        : { winner: /** @type {0 | 1} */ (m.winner), scores: [m.scores[0], m.scores[1]] });
+        : { winner: /** @type {0 | 1} */ (m.winner), scores: [m.scores[0], m.scores[1]], lost: losses.lost });
       if (effect === 'tsave' && ui.tour.t) saveTournament(store, ui.tour.t);
       if (effect === 'psave') savePractice(store, ui.practice.progress);
     }
@@ -528,6 +532,7 @@ function simStep() {
   });
   const events = 'drill' in world ? stepDrill(/** @type {import('./sim/practice.js').DrillWorld} */ (world), a1, a2)
     : stepWorld(world, a1, a2);
+  logLosses(losses, events);
   for (const e of events) {
     if (e.type === 'ball') lastEvent = { ev: e.ev, frame: world.frame - 1 };
     else if (e.type === 'swing' || e.type === 'hit') lastContact = e;

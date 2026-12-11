@@ -1,6 +1,6 @@
 // @ts-check
-// The Practice Mode screen (S24), on a dark panel over the title art: FIND YOUR LEVEL at the top (S26 builds it; shown
-// faded until then), the four practice levels as tabs (left / right; your level is marked), the shown level's
+// The Practice Mode screen (S24), on a dark panel over the title art: FIND YOUR LEVEL at the top (S26: chosen with up
+// from the first challenge, and played like one), the four practice levels as tabs (left / right; your level is marked), the shown level's
 // challenges with a tick for each one passed (up / down, OK plays it), and what the selected one asks of you. A level
 // with no challenges would say more are coming (none since S25, which filled Advanced and Expert). The moves are screens.js's; this file
 // only draws (and records the tabs and rows for taps).
@@ -9,13 +9,14 @@ import { drawText, textWidth } from '../render/text.js';
 import { drawPanel } from '../render/ui.js';
 import { drawList, drawRow, hits } from './menu.js';
 import { drawTitleBack } from './title.js';
-import { PRACTICE_LEVELS } from '../sim/practice.js';
-import { practiceList, PRACTICE_TAB } from './screens.js';
+import { PRACTICE_LEVELS, FIND_LEVEL } from '../sim/practice.js';
+import { practiceList, PRACTICE_TAB, PRACTICE_FIND } from './screens.js';
 
 export const PRACTICE_TEXT = {
   heading: 'PRACTICE MODE',
   find: 'FIND YOUR LEVEL',
-  findNote: 'Coming soon: a quick game that finds your practice level',
+  findNote: 'A quick game to 11 that finds your practice level',
+  found: 'Played: it set your practice level. Play it again any time',
   yours: 'YOUR LEVEL',
   passed: 'PASSED',
   coming: ['Harder challenges are coming soon:', 'back corners, drops, length, return of serve and the toughest bots'],
@@ -62,10 +63,9 @@ export function drawPractice(ctx, ui) {
   drawPanel(ctx, 'panel dark', L.x, L.y, L.w, L.h);
   drawText(ctx, 'large-red', PRACTICE_TEXT.heading, cx, L.y + 8, 'center');
 
-  ctx.globalAlpha = 0.35;                                 // FIND YOUR LEVEL: S26
-  drawText(ctx, 'large-white', PRACTICE_TEXT.find, cx, L.FIND_Y, 'center');
-  ctx.globalAlpha = 1;
-  drawText(ctx, 'small-grey', PRACTICE_TEXT.findNote, cx, L.NOTE_Y, 'center');
+  drawList(ctx, [PRACTICE_TEXT.find], pr.find ? 0 : -1, cx, L.FIND_Y,   // FIND YOUR LEVEL (S26)
+    { font: 'large-white', center: true, base: PRACTICE_FIND });
+  drawText(ctx, 'small-grey', pr.progress.found ? PRACTICE_TEXT.found : PRACTICE_TEXT.findNote, cx, L.NOTE_Y, 'center');
 
   const from = hits.length;                               // the tabs: their taps are PRACTICE_TAB + level
   drawRow(ctx, PRACTICE_LEVELS, pr.tab, cx, L.TABS_Y, { font: 'large-white', gap: 26 });
@@ -84,11 +84,11 @@ export function drawPractice(ctx, ui) {
     PRACTICE_TEXT.coming.forEach((l, i) => drawText(ctx, 'small-grey', l, cx, L.LIST_Y + 40 + i * 12, 'center'));
   } else {
     list.forEach((c, i) => drawTick(ctx, L.TICK_X, L.LIST_Y + i * L.ROW + 3, L.TICK, pr.progress.passed.includes(c.id)));
-    drawList(ctx, list.map(c => c.name), ui.sel, L.NAME_X, L.LIST_Y, { font: 'large-white', row: L.ROW });
-    const ch = list[ui.sel];
+    drawList(ctx, list.map(c => c.name), pr.find ? -1 : ui.sel, L.NAME_X, L.LIST_Y, { font: 'large-white', row: L.ROW });
+    const ch = pr.find ? FIND_LEVEL : list[ui.sel];
     if (ch) {
       ch.about.forEach((l, i) => drawText(ctx, 'small', l, cx, L.ABOUT_Y + i * 12, 'center'));
-      const passed = pr.progress.passed.includes(ch.id);
+      const passed = !pr.find && pr.progress.passed.includes(ch.id);
       drawText(ctx, 'small-grey', challengeLine(ch), cx, L.LINE_Y, 'center');
       if (passed) drawText(ctx, 'small-red', PRACTICE_TEXT.passed, cx, L.LINE_Y + 12, 'center');
     }

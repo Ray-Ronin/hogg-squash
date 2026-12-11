@@ -33,7 +33,8 @@ import { ACTIONS, defaultLayouts, refusal, duplicateNote, keyLabel, resetLayouts
 import { defaultSound, SOUND_LEVELS } from '../audio/audio.js';
 import { cardBelow } from './cards.js';
 import { BASE_STATS } from '../sim/stats.js';
-import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, hasBot } from '../sim/practice.js';
+import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, hasBot, FIND_LEVEL, isFind, placeLevel,
+  suggestChallenge, recordFound } from '../sim/practice.js';
 
 /**
  * @typedef {'title' | 'length' | 'level' | 'select' | 'assign' | 'match' | 'pause' | 'result' | 'options' | 'keytest' |
@@ -106,14 +107,23 @@ import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, has
  * @property {PracticeUi} practice  Practice Mode (S24)
  */
 /**
- * Practice Mode's screens (S24).
+ * Practice Mode's screens (S24, S26).
  * @typedef {object} PracticeUi
  * @property {import('../sim/practice.js').PracticeProgress} progress  the ticks and your practice level (saved)
  * @property {number} tab       the practice level shown on the Practice Mode screen
- * @property {import('../sim/practice.js').Challenge | null} ch  the challenge being set up or played (null: none)
- * @property {{ ch: import('../sim/practice.js').Challenge, passed: boolean, first: boolean, up: number | null } | null} last
+ * @property {boolean} find     FIND YOUR LEVEL is selected on that screen (S26), not a challenge in the list
+ * @property {import('../sim/practice.js').Challenge | null} ch  the challenge being set up or played (null: none;
+ *   FIND_LEVEL for FIND YOUR LEVEL)
+ * @property {{ ch: import('../sim/practice.js').Challenge, passed: boolean, first: boolean, up: number | null,
+ *   find?: FindResult } | null} last
  *   the challenge just played (the result screen): passed it, for the first time, and the practice level that pass
- *   moved you up to (null: none)
+ *   moved you up to (null: none); after FIND YOUR LEVEL, how it placed you
+ */
+/**
+ * How FIND YOUR LEVEL placed you (S26): the practice level, the kind of point you lost most (null: none) and the
+ * challenge suggested for it, and the final score (yours, the bot's).
+ * @typedef {{ level: number, kind: import('../sim/practice.js').LossKind | null,
+ *   suggest: import('../sim/practice.js').Challenge, scores: [number, number] }} FindResult
  */
 
 /** The defaults: 1 player, first to 9, level 5 (the plan's suggestion; the owner decides at the end of S10), and no
@@ -252,7 +262,7 @@ export function makeUi(settings = {}, screen = 'title', keys = defaultLayouts(),
     note: '', touch: false, sound, roster: [], stats: {}, pick: { at: [0, 0], locked: [false, false], rolled: [false, false] },
     rand: Math.random,
     tour: { draft: { ...TOURNAMENT_DEFAULTS }, chars: [], t: null, match: null, watch: false, skipping: false, last: null },
-    mode: 1, practice: { progress: newProgress(), tab: 0, ch: null, last: null } };
+    mode: 1, practice: { progress: newProgress(), tab: 0, find: false, ch: null, last: null } };
 }
 
 /** A tournament was loaded from the browser (main.js, at the start): the title offers to continue it. @param {Ui} ui @param {import('../sim/tournament.js').Tournament | null} t */
@@ -512,8 +522,10 @@ function modes(ui, nav) {
     ui.settings.players = ui.mode;
     go(ui, 'length', MATCH_LENGTHS.indexOf(ui.settings.target));
   } else if (isOk(nav) && ui.mode === 1 && ui.sel === MODE_PRACTICE) {
-    ui.practice.tab = ui.practice.progress.level;
-    go(ui, 'practice', firstOpen(ui, ui.practice.tab));
+    const pr = ui.practice;
+    pr.tab = pr.progress.level;
+    pr.find = !pr.progress.found && !pr.progress.passed.length;   // a first visit opens on FIND YOUR LEVEL (S26)
+    go(ui, 'practice', firstOpen(ui, pr.tab));
   } else if (isOk(nav) && ui.mode === 2 && ui.sel === MODE_TOURNAMENT) {
     if (ui.tour.t) go(ui, 'tmenu');                         // one is saved: continue it, or start a new one
     else go(ui, 'tsetup');
@@ -523,6 +535,8 @@ function modes(ui, nav) {
 
 /** Taps on the Practice Mode screen's tabs: this plus the practice level. */
 export const PRACTICE_TAB = 200;
+/** A tap on FIND YOUR LEVEL (S26). */
+export const PRACTICE_FIND = 190;
 
 /** A practice level's first challenge without a tick (else its first). @param {Ui} ui @param {number} level */
 function firstOpen(ui, level) {
@@ -533,32 +547,49 @@ function firstOpen(ui, level) {
 /** The challenges on the Practice Mode screen's tab. @param {Ui} ui */
 export const practiceList = ui => challengesOf(ui.practice.tab);
 
-/** Back to the Practice Mode screen, on the challenge just played (or set up). @param {Ui} ui */
+/**
+ * Back to the Practice Mode screen, on the challenge just played (or set up). After FIND YOUR LEVEL placed you, on
+ * your new practice level's first challenge without a tick; when it was left unfinished, on FIND YOUR LEVEL.
+ * @param {Ui} ui
+ */
 function toPracticeList(ui) {
-  const ch = ui.practice.ch;
-  ui.practice.ch = null;
-  if (ch) ui.practice.tab = ch.level;
+  const pr = ui.practice, ch = pr.ch;
+  pr.ch = null;
+  pr.find = false;
+  if (isFind(ch)) {
+    if (pr.last?.find) pr.tab = pr.progress.level;
+    else pr.find = true;
+    go(ui, 'practice', firstOpen(ui, pr.tab));
+    return;
+  }
+  if (ch) pr.tab = ch.level;
   go(ui, 'practice', ch ? practiceList(ui).indexOf(ch) : 0);
 }
 
 /**
  * The Practice Mode screen (S24): left / right change the practice level shown (Beginner … Expert), up / down choose a
  * challenge in it, OK plays it (your character is chosen as for 1 PLAYER, then the controllers); back to the 1 PLAYER
- * menu. FIND YOUR LEVEL (S26) is shown but can't be chosen yet; the levels with no challenges yet say so.
+ * menu. FIND YOUR LEVEL (S26) sits above the list: up from the first challenge (or down from the last) selects it, and
+ * OK plays it as a challenge is played.
  * @param {Ui} ui @param {Nav} nav @returns {Effect}
  */
 function practice(ui, nav) {
-  const n = practiceList(ui).length;
+  const pr = ui.practice, n = practiceList(ui).length;
   if (nav === 'left' || nav === 'right') {
-    const t = Math.min(PRACTICE_LEVELS.length - 1, Math.max(0, ui.practice.tab + (nav === 'left' ? -1 : 1)));
-    if (t !== ui.practice.tab) {
-      ui.practice.tab = t;
+    const t = Math.min(PRACTICE_LEVELS.length - 1, Math.max(0, pr.tab + (nav === 'left' ? -1 : 1)));
+    if (t !== pr.tab) {
+      pr.tab = t;
       ui.sel = firstOpen(ui, t);
     }
-  } else if ((nav === 'up' || nav === 'down') && n) upDown(ui, nav, n);
-  else if (nav === 'back') toModes(ui, 1, MODE_PRACTICE);
-  else if (isOk(nav) && n) {
-    ui.practice.ch = practiceList(ui)[ui.sel];
+  } else if (nav === 'up' || nav === 'down') {
+    if (pr.find) {
+      pr.find = !n;
+      ui.sel = nav === 'down' ? 0 : Math.max(0, n - 1);
+    } else if (!n || ui.sel === (nav === 'up' ? 0 : n - 1)) pr.find = true;    // through FIND YOUR LEVEL
+    else upDown(ui, nav, n);
+  } else if (nav === 'back') toModes(ui, 1, MODE_PRACTICE);
+  else if (isOk(nav) && (pr.find || n)) {
+    ui.practice.ch = pr.find ? FIND_LEVEL : practiceList(ui)[ui.sel];
     ui.practice.last = null;
     ui.settings.players = 1;                                  // practice is one player (the CPU's side, if any, is a bot)
     return toSelect(ui);
@@ -572,12 +603,17 @@ export function nextChallenge(ch) {
   return i >= 0 && i + 1 < CHALLENGES.length ? CHALLENGES[i + 1] : null;
 }
 
-/** The practice result's items: NEXT CHALLENGE (passed, with one after it), TRY AGAIN, BACK TO PRACTICE. */
-export const PRACTICE_RESULT = { next: 'NEXT CHALLENGE', again: 'TRY AGAIN', back: 'BACK TO PRACTICE' };
+/**
+ * The practice result's items: NEXT CHALLENGE (passed, with one after it), TRY AGAIN, BACK TO PRACTICE; after FIND
+ * YOUR LEVEL (S26), TRY and the suggested challenge's name first, and PLAY AGAIN.
+ */
+export const PRACTICE_RESULT = { next: 'NEXT CHALLENGE', again: 'TRY AGAIN', back: 'BACK TO PRACTICE', tryIt: 'TRY ',
+  replay: 'PLAY AGAIN' };
 
 /** @param {Ui} ui */
 export function practiceResultItems(ui) {
   const l = ui.practice.last, P = PRACTICE_RESULT;
+  if (l?.find) return [P.tryIt + l.find.suggest.name, P.replay, P.back];
   return l?.passed && nextChallenge(l.ch) ? [P.next, P.again, P.back] : [P.again, P.back];
 }
 
@@ -591,9 +627,14 @@ function practiceResult(ui, nav) {
   upDown(ui, nav, items.length);
   if (!isOk(nav)) return null;
   const item = items[ui.sel], l = ui.practice.last;
-  if (item === P.again) {
+  if (item === P.again || item === P.replay) {
     go(ui, 'match');
     return 'rematch';
+  }
+  if (l?.find && ui.sel === 0) {                            // TRY the suggested challenge: straight to the controllers
+    ui.practice.ch = l.find.suggest;
+    ui.practice.last = null;
+    return toAssign(ui);
   }
   if (item === P.next && l) {
     const next = nextChallenge(l.ch);
@@ -866,14 +907,19 @@ export function tap(ui, sel) {
     if (sel !== null && sel < ui.tour.draft.size) ui.sel = sel;
     return null;
   }
-  if (ui.screen === 'practice') {              // a tab: show that practice level; a challenge: play it
+  if (ui.screen === 'practice') {              // a tab: show that practice level; a challenge or FIND YOUR LEVEL: play it
     if (sel === null) return null;
+    if (sel === PRACTICE_FIND) {
+      ui.practice.find = true;
+      return navigate(ui, 'ok');
+    }
     if (sel >= PRACTICE_TAB) {
       const t = sel - PRACTICE_TAB;
       if (t !== ui.practice.tab && t >= 0 && t < PRACTICE_LEVELS.length) { ui.practice.tab = t; ui.sel = firstOpen(ui, t); }
       return null;
     }
     ui.sel = sel;
+    ui.practice.find = false;
     return navigate(ui, 'ok');
   }
   if (ui.screen === 'modes' && sel !== null && modeOff(ui).includes(sel)) return null;
@@ -979,14 +1025,23 @@ function toAssign(ui) {
  * The match has been won: show the result. In a tournament the result is recorded too (the loser is out, S18b), and
  * the tournament is to be saved.
  * @param {Ui} ui
- * @param {{ winner: 0 | 1, scores: [number, number], passed?: boolean }} [end]  the winning slot and the scores by
- *   slot; passed: a practice drill's goal was reached (S24; a practice game is passed by winning it)
+ * @param {{ winner: 0 | 1, scores: [number, number], passed?: boolean, lost?: import('../sim/practice.js').Losses }} [end]
+ *   the winning slot and the scores by slot; passed: a practice drill's goal was reached (S24; a practice game is
+ *   passed by winning it); lost: how P1 lost their points (S26, FIND YOUR LEVEL's suggestion)
  * @returns {Effect}
  */
 export function matchOver(ui, end) {
   if (ui.screen !== 'match') return null;
   go(ui, 'result');
   const ch = ui.practice.ch;
+  if (ch && isFind(ch) && end) {                            // FIND YOUR LEVEL: placed, the level saved, a suggestion
+    const level = placeLevel(end.scores);
+    const s = suggestChallenge(level, end.lost ?? { deep: 0, drops: 0, tin: 0, out: 0 });
+    recordFound(ui.practice.progress, level);
+    ui.practice.last = { ch, passed: true, first: false, up: null,
+      find: { level, kind: s.kind, suggest: s.ch, scores: [end.scores[0], end.scores[1]] } };
+    return 'psave';
+  }
   if (ch) {                                                 // a challenge: passed (a drill's goal, or the game won)
     const passed = !!end && (end.passed ?? end.winner === 0), before = ui.practice.progress.level;
     const first = passed && recordPass(ui.practice.progress, ch);

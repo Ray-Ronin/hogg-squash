@@ -1,5 +1,5 @@
 // @ts-check
-// Practice Mode (S24, S25; docs/plan-v4.md, L6, S24 and S25): challenges, each practising one skill with a goal,
+// Practice Mode (S24, S25, S26; docs/plan-v4.md, L6, S24–S26): challenges, each practising one skill with a goal,
 // grouped in four practice levels (Beginner, Improver, Advanced, Expert; S24 built the first two, S25 the others). A
 // challenge is data (CHALLENGES): its name, what it practises, whether the white flash shows, any change to the
 // player's stats, and either a bot to beat in a game (kind 'match': the normal world and CPU, from 0–0 or a set score),
@@ -14,6 +14,8 @@
 // the world's serve and rally too, with the bot (a CPU, made by main.js) serving each point; no score is kept.
 // Pure sim code: no DOM. Deterministic (the feeds are a fixed list; nothing random).
 // Progress (the ticks and the practice level) is saved in the browser by main.js (loadPractice / savePractice).
+// FIND YOUR LEVEL (S26, FIND_LEVEL) is a normal game against a level-5 bot; how many points the bot gets places you on
+// a practice level (placeLevel), and the kind of point you lost most (logLosses) picks a challenge to try first.
 import { FP, makeBall, predict } from '../squash-physics.js';
 import { makeWorld, setupServe, stepServe, turnOf, landingSpot } from './world.js';
 import { levelParams } from './difficulty.js';
@@ -148,6 +150,20 @@ export const CHALLENGES = [
     about: ['A level-9 bot with 5 in every stat, and you start 0-7 down.', 'Come back and win the game to 11.'],
     goal: { type: 'win' }, pass: 'What a comeback!' },
 ];
+
+/**
+ * FIND YOUR LEVEL (S26): a normal game to 11 against a level-5 bot with 5 in every stat, no flash, played from the
+ * top of the Practice Mode screen. Not in CHALLENGES (no tick, no practice level of its own: `level` is unused); how it
+ * went places you on a practice level (placeLevel) and suggests a challenge (suggestChallenge).
+ * @type {Challenge}
+ */
+export const FIND_LEVEL = { id: 'find-your-level', level: 0, name: 'FIND YOUR LEVEL', kind: 'match', flash: false,
+  pace: 5, target: 11, botBase: true,
+  about: ['A normal game to 11 against a level-5 bot with 5 in every stat.', 'How you do picks your practice level.'],
+  goal: { type: 'win' }, pass: 'Your practice level is set.' };
+
+/** Whether a challenge is FIND YOUR LEVEL. @param {Challenge | null | undefined} ch */
+export const isFind = ch => ch?.id === FIND_LEVEL.id;
 
 /** Whether a challenge has a bot on court (a game, or S25's bot drills), not the ball feeder. @param {Challenge} ch */
 export const hasBot = ch => ch.kind === 'match' || ch.kind === 'receive' || ch.kind === 'rally';
@@ -693,23 +709,126 @@ export function progressLines(g, c) {
   return [];
 }
 
+// --- FIND YOUR LEVEL (S26) ---------------------------------------------------------------------------------------
+
+/**
+ * How the points were lost in FIND YOUR LEVEL: a ball not got back that first landed deep (behind the short line) or
+ * short (a drop), or your own shot in the tin (or onto the floor before the wall: too low), or out.
+ * @typedef {{ deep: number, drops: number, tin: number, out: number }} Losses
+ */
+/** @typedef {keyof Losses} LossKind */
+
+/**
+ * A log of how one side's points were lost, fed with the world's events each step (logLosses). `by` and `bounce`
+ * follow the ball: who struck it last, and where it first landed since.
+ * @typedef {{ lost: Losses, by: 0 | 1 | null, bounce: number | null }} LossLog
+ */
+
+/** @returns {LossLog} */
+export const makeLossLog = () => ({ lost: { deep: 0, drops: 0, tin: 0, out: 0 }, by: null, bounce: null });
+
+/**
+ * Feed a step's events into the log for `side` (the human): each rally `side` loses is put down to a kind.
+ * @param {LossLog} log @param {import('./world.js').WorldEvent[]} events @param {0 | 1} [side]
+ */
+export function logLosses(log, events, side = 0) {
+  for (const e of events) {
+    if (e.type === 'serve' || e.type === 'hit') { log.by = e.side; log.bounce = null; }
+    else if (e.type === 'ball' && e.ev === 'floor' && log.bounce === null) log.bounce = e.z;
+    else if (e.type === 'rally') {
+      if (e.winner !== side) log.lost[lossKind(e.reason, log.bounce)]++;
+      log.by = null;
+      log.bounce = null;
+    }
+  }
+}
+
+/**
+ * A lost rally's kind: your shot in the tin or down (too low) or out; otherwise (a second bounce) the ball you didn't
+ * get back, by where it first landed.
+ * @param {import('./rally.js').RallyReason} reason @param {number | null} bounce  its first landing's depth (units)
+ * @returns {LossKind}
+ */
+export function lossKind(reason, bounce) {
+  if (reason === 'tin' || reason === 'down') return 'tin';
+  if (reason === 'out') return 'out';
+  return bounce !== null && bounce <= LINES.SHORT_Z ? 'drops' : 'deep';
+}
+
+/**
+ * The placing: in a game you win, the most points the bot may get for each practice level above Beginner (measured
+ * with `node test/measure-find.js`: the beginner-like reference player wins about 11–4 and a level-7 CPU in your place
+ * the same, a level-9 CPU 11–1, a level-11 CPU 11–0). A lost game, or the bot on 3 or more, is Beginner.
+ */
+export const FIND_PLACES = { IMPROVER: 2, ADVANCED: 1, EXPERT: 0 };
+
+/**
+ * The practice level FIND YOUR LEVEL places you on (an index into PRACTICE_LEVELS), from the final score.
+ * @param {[number, number]} scores  yours, the bot's
+ * @returns {number}
+ */
+export function placeLevel([mine, bot]) {
+  const P = FIND_PLACES;
+  if (mine <= bot) return 0;
+  return bot <= P.EXPERT ? 3 : bot <= P.ADVANCED ? 2 : bot <= P.IMPROVER ? 1 : 0;
+}
+
+/**
+ * The challenge to try first, on each practice level, for the kind of point you lost most (the first of deep, drops,
+ * tin, out on a tie). Some point a level down, where that skill is drilled.
+ * @type {Record<LossKind, string[]>}
+ */
+export const FIND_SUGGEST = {
+  deep: ['run-and-hit', 'corners', 'back-corners', 'pressure'],
+  drops: ['run-and-hit', 'corners', 'drop-chase', 'pressure'],
+  tin: ['hard-and-soft', 'hard-and-soft', 'tight-drops', 'tight-drops'],
+  out: ['hard-and-soft', 'hard-and-soft', 'length', 'length'],
+};
+
+/**
+ * What FIND YOUR LEVEL suggests: the kind of point you lost most (null if you lost none) and the challenge for it on
+ * your new practice level (with none lost, that level's last, hardest challenge).
+ * @param {number} level @param {Losses} lost
+ * @returns {{ kind: LossKind | null, ch: Challenge }}
+ */
+export function suggestChallenge(level, lost) {
+  /** @type {LossKind[]} */
+  const kinds = ['deep', 'drops', 'tin', 'out'];
+  const kind = kinds.reduce((a, k) => (lost[k] > lost[a] ? k : a), kinds[0]);
+  if (lost[kind] === 0) {
+    const list = challengesOf(level);
+    return { kind: null, ch: list[list.length - 1] };
+  }
+  return { kind, ch: /** @type {Challenge} */ (challengeById(FIND_SUGGEST[kind][level])) };
+}
+
 // --- progress: the ticks and the practice level, saved in the browser --------------------------------------------
 
 /**
- * @typedef {{ passed: string[], level: number }} PracticeProgress  passed: the challenges' ids with a tick; level: your
- *   practice level (the Practice Mode screen opens on it)
+ * @typedef {{ passed: string[], level: number, found: boolean }} PracticeProgress  passed: the challenges' ids with a
+ *   tick; level: your practice level (the Practice Mode screen opens on it); found: FIND YOUR LEVEL has been played
+ *   (S26; until then, with nothing passed, the screen opens on it)
  */
 
 /** Where it's kept, and its version (a save of another version is ignored). */
 export const PRACTICE_KEY = 'hogg-squash.practice';
 const PRACTICE_VERSION = 1;
 
-/** No ticks yet, Beginner. @returns {PracticeProgress} */
-export const newProgress = () => ({ passed: [], level: 0 });
+/** No ticks yet, Beginner, FIND YOUR LEVEL not played. @returns {PracticeProgress} */
+export const newProgress = () => ({ passed: [], level: 0, found: false });
+
+/**
+ * FIND YOUR LEVEL placed you: your practice level is set to it (up or down), and it has been played. The ticks stay.
+ * @param {PracticeProgress} p @param {number} level
+ */
+export function recordFound(p, level) {
+  p.level = level;
+  p.found = true;
+}
 
 /**
  * A challenge was passed: its tick, and when that completes your practice level's list, your level moves up one
- * (until S26's FIND YOUR LEVEL sets it too). Returns whether anything changed.
+ * (FIND YOUR LEVEL sets it too, recordFound). Returns whether anything changed.
  * @param {PracticeProgress} p @param {Challenge} ch
  */
 export function recordPass(p, ch) {
@@ -732,7 +851,8 @@ export function loadPractice(store) {
     const data = JSON.parse(raw);
     if (data?.version !== PRACTICE_VERSION || !Array.isArray(data.passed)) return newProgress();
     const level = Number.isInteger(data.level) && data.level >= 0 && data.level < PRACTICE_LEVELS.length ? data.level : 0;
-    return { passed: data.passed.filter((/** @type {unknown} */ id) => typeof id === 'string' && challengeById(id)), level };
+    return { passed: data.passed.filter((/** @type {unknown} */ id) => typeof id === 'string' && challengeById(id)), level,
+      found: data.found === true };   // a save from before S26 has none: not played
   } catch {
     return newProgress();
   }
@@ -745,7 +865,8 @@ export function loadPractice(store) {
 export function savePractice(store, p) {
   if (!store) return false;
   try {
-    store.setItem(PRACTICE_KEY, JSON.stringify({ version: PRACTICE_VERSION, passed: p.passed, level: p.level }));
+    store.setItem(PRACTICE_KEY, JSON.stringify({ version: PRACTICE_VERSION, passed: p.passed, level: p.level,
+      found: !!p.found }));
     return true;
   } catch {
     return false;

@@ -3,7 +3,9 @@
 // dark panel over the floor saying who won by how much ("RONIN WINS 9–5": the winner's name as the HUD shows it, in
 // capitals), and Rematch (the same settings and characters) or Menu; in a tournament, Back to the bracket. After a
 // Practice Mode challenge (S24): PASSED! (or NOT YET after a lost game) with the challenge's own message, a note when
-// it's the first tick or moved your practice level up, and Next challenge / Try again / Back to practice.
+// it's the first tick or moved your practice level up, and Next challenge / Try again / Back to practice. After FIND
+// YOUR LEVEL (S26): YOUR LEVEL and the practice level it placed you on, the score, and the challenge to try first and
+// why (practiceLines).
 import { WIDTH } from '../engine/screen.js';
 import { drawText, textWidth } from '../render/text.js';
 import { drawPanel } from '../render/ui.js';
@@ -39,7 +41,12 @@ export const tourLine = last => `TOURNAMENT, ${last.info.name}, FIRST TO ${last.
 
 /** The practice result's wording. */
 export const PRACTICE_RESULT_TEXT = { passed: 'PASSED!', notYet: 'NOT YET', ticked: 'Ticked on the practice list',
-  up: 'Your practice level is now ' };
+  up: 'Your practice level is now ', yours: 'YOUR LEVEL: ', won: 'You won ', lostGame: 'You lost ',
+  tryFirst: 'Try this first: ', none: 'You lost no points: try the hardest one' };
+
+/** Why FIND YOUR LEVEL suggests its challenge: the kind of point you lost most. */
+export const FIND_WHY = { deep: 'You lost most points to deep balls', drops: 'You lost most points to drop shots',
+  tin: 'You hit most of your lost points into the tin', out: 'You hit most of your lost points out' };
 
 /**
  * After a challenge: the heading, and the small lines under it.
@@ -48,7 +55,12 @@ export const PRACTICE_RESULT_TEXT = { passed: 'PASSED!', notYet: 'NOT YET', tick
  * @returns {{ head: string, lines: string[] }}
  */
 export function practiceLines(last, w, names) {
-  const T = PRACTICE_RESULT_TEXT, ch = last.ch;
+  const T = PRACTICE_RESULT_TEXT, ch = last.ch, f = last.find;
+  if (f) {
+    const [a, b] = f.scores;
+    return { head: T.yours + PRACTICE_LEVELS[f.level], lines: [`${a > b ? T.won : T.lostGame}${a}–${b}`,
+      f.kind ? FIND_WHY[f.kind] : T.none, T.tryFirst + f.suggest.name] };
+  }
   if (!last.passed) return { head: `${T.notYet}: ${ch.name}`, lines: [resultLine(w, names)].filter(Boolean) };
   const lines = [ch.pass];
   if (last.up !== null) lines.push(T.up + PRACTICE_LEVELS[last.up]);

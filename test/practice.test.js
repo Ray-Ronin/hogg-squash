@@ -9,18 +9,20 @@ import fs from 'node:fs';
 import { FP, predict } from '../public/hogg-squash/js/squash-physics.js';
 import { CHALLENGES, PRACTICE_LEVELS, challengesOf, challengeById, challengeStats, feedBall, serveTargetBox,
   makeDrillWorld, stepDrill, judge, goalCounts, goalMet, progressLines, newProgress, recordPass, loadPractice,
-  savePractice, PRACTICE_KEY, DRILL_TIMING, hasBot, isDrillKind, applyStart } from '../public/hogg-squash/js/sim/practice.js';
+  savePractice, PRACTICE_KEY, DRILL_TIMING, hasBot, isDrillKind, applyStart, FIND_LEVEL, isFind, makeLossLog, logLosses,
+  lossKind, placeLevel, suggestChallenge, recordFound, FIND_SUGGEST } from '../public/hogg-squash/js/sim/practice.js';
 import { levelParams } from '../public/hogg-squash/js/sim/difficulty.js';
 import { BASE_STATS } from '../public/hogg-squash/js/sim/stats.js';
 import { makeCpu, cpuActions } from '../public/hogg-squash/js/sim/cpu.js';
 import { inCleanReach, pressContact, STRETCH_FLAG, PLAYER_LIMITS } from '../public/hogg-squash/js/sim/player.js';
-import { turnOf, makeWorld } from '../public/hogg-squash/js/sim/world.js';
+import { turnOf, makeWorld, stepWorld } from '../public/hogg-squash/js/sim/world.js';
+import { makeRef, refActions } from './reference-player.js';
 import { LINES } from '../public/hogg-squash/js/sim/court-rules.js';
 import { makeUi, navigate, matchOver, setRoster, setPractice, tap, pauseLabels, resultItems, isDrill, practiceList,
-  nextChallenge, PRACTICE_TAB, PRACTICE_RESULT, PAUSE_PRACTICE, MODE_ITEMS, TITLE_ITEMS } from '../public/hogg-squash/js/ui/screens.js';
+  nextChallenge, PRACTICE_TAB, PRACTICE_FIND, PRACTICE_RESULT, PAUSE_PRACTICE, MODE_ITEMS, TITLE_ITEMS } from '../public/hogg-squash/js/ui/screens.js';
 import { PRACTICE_TEXT, PRACTICE_LAYOUT, challengeLine } from '../public/hogg-squash/js/ui/practice.js';
 import { MODES_HINT, MODES_TOUCH_HINT } from '../public/hogg-squash/js/ui/modes.js';
-import { PRACTICE_RESULT_TEXT, practiceLines } from '../public/hogg-squash/js/ui/result.js';
+import { PRACTICE_RESULT_TEXT, practiceLines, FIND_WHY } from '../public/hogg-squash/js/ui/result.js';
 import { DRILL_TEXT, drillIntro } from '../public/hogg-squash/js/render/hud.js';
 import { selectLine } from '../public/hogg-squash/js/ui/select.js';
 import { parseFonts, glyphFor, measureWith } from '../public/hogg-squash/js/render/text.js';
@@ -264,7 +266,7 @@ test('the serve drill: a serve from the box, the target box moving on after each
 
 test('the ticks and practice level: recorded once, the level moves up when its list is done, saved and loaded', () => {
   const p = newProgress();
-  assert.deepEqual(p, { passed: [], level: 0 });
+  assert.deepEqual(p, { passed: [], level: 0, found: false });
   const beg = challengesOf(0);
   assert.equal(recordPass(p, beg[0]), true);
   assert.equal(recordPass(p, beg[0]), false, 'a second pass changes nothing');
@@ -285,7 +287,7 @@ test('the ticks and practice level: recorded once, the level moves up when its l
   assert.deepEqual(loadPractice(store), p);
   assert.equal(savePractice(null, p), false, 'storage blocked');
   kept[PRACTICE_KEY] = JSON.stringify({ version: 1, passed: ['serve', 'gone', 3], level: 1 });
-  assert.deepEqual(loadPractice(store), { passed: ['serve'], level: 1 }, 'unknown ids dropped');
+  assert.deepEqual(loadPractice(store), { passed: ['serve'], level: 1, found: false }, 'unknown ids dropped; a save from before S26');
   for (const bad of ['{', '{"version":2,"passed":[]}', '{"version":1,"passed":[],"level":9}']) {
     kept[PRACTICE_KEY] = bad;
     const l = loadPractice(store);
@@ -294,12 +296,15 @@ test('the ticks and practice level: recorded once, the level moves up when its l
   assert.deepEqual(loadPractice(null), newProgress());
 });
 
-/** A ui with a roster, on the Practice Mode screen. @param {any} [progress] */
-function onPractice(progress) {
+/**
+ * A ui with a roster, on the Practice Mode screen. Without a progress, one that has played FIND YOUR LEVEL (so the
+ * screen opens on the list, as S24's did). @param {any} [progress]
+ */
+function onPractice(progress = { passed: [], level: 0, found: true }) {
   const ui = makeUi();
   setRoster(ui, ['alvarado', 'canales', 'sells', 'zain']);
   ui.rand = () => 0.6;
-  if (progress) setPractice(ui, progress);
+  setPractice(ui, progress);
   run(ui, ['ok', 'down', 'ok']);                           // 1 PLAYER, PRACTICE MODE
   assert.equal(ui.screen, 'practice');
   return ui;
@@ -411,6 +416,14 @@ test('Practice Mode\'s words are in the font and fit', () => {
   fits('large-white', PRACTICE_TEXT.find, L.w);
   for (const t of [PRACTICE_TEXT.findNote, ...PRACTICE_TEXT.coming]) fits('small-grey', t, L.w - 24);
   fits('small', PRACTICE_TEXT.hint, L.w - 16);
+  fits('small-grey', PRACTICE_TEXT.found, L.w - 24);
+  for (const a of FIND_LEVEL.about) fits('small', a, L.w - 24);
+  fits('small-grey', challengeLine(FIND_LEVEL), L.w - 24);
+  fits('large-white', PRACTICE_RESULT_TEXT.yours + 'IMPROVER', 400);
+  for (const t of [...Object.values(FIND_WHY), PRACTICE_RESULT_TEXT.none, PRACTICE_RESULT_TEXT.won + '11–10',
+    ...CHALLENGES.map(c => PRACTICE_RESULT_TEXT.tryFirst + c.name)]) fits('small-grey', t, 400);
+  for (const c of CHALLENGES) fits('large-white', PRACTICE_RESULT.tryIt + c.name, 400);   // the result's first item
+  fits('large-white', PRACTICE_RESULT.replay, 400);
   fits('small', PRACTICE_TEXT.touch, L.w - 16);
   fits('large-white', PRACTICE_LEVELS.join(' '.repeat(5)), L.w - 60);
   for (const c of CHALLENGES) {
@@ -536,4 +549,122 @@ test('S25\'s setup lines and wall intros', () => {
   assert.equal(line('back-corners'), 'Balls fed to you, at level-9 pace, no flash');
   assert.deepEqual(['run-and-hit', 'serve', 'return-serve', 'long-rally'].map(id => drillIntro(/** @type {any} */ (challengeById(id)))),
     [DRILL_TEXT.ready, DRILL_TEXT.serve, DRILL_TEXT.receive, DRILL_TEXT.rally]);
+});
+
+test('FIND YOUR LEVEL (S26): a game to 11 against a level-5 bot on 5s, no flash; not on any list', () => {
+  assert.deepEqual([FIND_LEVEL.kind, FIND_LEVEL.pace, FIND_LEVEL.target, FIND_LEVEL.botBase, FIND_LEVEL.flash], ['match', 5, 11, true, false]);
+  assert.ok(isFind(FIND_LEVEL) && !CHALLENGES.includes(FIND_LEVEL) && !CHALLENGES.some(isFind));
+  assert.equal(challengeLine(FIND_LEVEL), 'A level-5 bot with 5 in every stat, first to 11, no flash');
+});
+
+test('the lost points: your tins (and balls down), outs, and the balls you didn\'t get back, deep or short', () => {
+  assert.deepEqual([lossKind('tin', 150), lossKind('down', null), lossKind('out', 40), lossKind('notUp', 150),
+    lossKind('notUp', LINES.SHORT_Z), lossKind('notUp', null)], ['tin', 'tin', 'out', 'deep', 'drops', 'deep']);
+  const log = makeLossLog();
+  const ev = (/** @type {any[]} */ ...e) => logLosses(log, /** @type {any} */ (e));
+  ev({ type: 'serve', side: 1, button: 'hard' });
+  ev({ type: 'ball', ev: 'frontWall', x: 0, y: 80, z: 0 }, { type: 'ball', ev: 'floor', x: 50, y: 0, z: 160 });
+  ev({ type: 'ball', ev: 'floor', x: 50, y: 0, z: 170 }, { type: 'rally', winner: 1, reason: 'notUp', scores: [0, 1] });
+  ev({ type: 'hit', side: 1 }, { type: 'ball', ev: 'floor', x: 90, y: 0, z: 50 },
+    { type: 'ball', ev: 'floor', x: 92, y: 0, z: 60 }, { type: 'rally', winner: 1, reason: 'notUp', scores: [0, 2] });
+  ev({ type: 'hit', side: 0 }, { type: 'rally', winner: 1, reason: 'tin', scores: [0, 3] });
+  ev({ type: 'hit', side: 0 }, { type: 'rally', winner: 0, reason: 'notUp', scores: [1, 3] });
+  assert.deepEqual(log.lost, { deep: 1, drops: 1, tin: 1, out: 0 }, 'the first landing counts; points you won don\'t');
+});
+
+test('the placing: a lost game or the bot on 3+ is Beginner; 2 Improver, 1 Advanced, 11–0 Expert', () => {
+  assert.deepEqual([[5, 11], [10, 12], [11, 9], [11, 3], [11, 2], [11, 1], [11, 0], [13, 11]].map(sc => placeLevel(/** @type {any} */ (sc))),
+    [0, 0, 0, 0, 1, 2, 3, 0]);
+});
+
+test('the placing, played: the reference beginner lands on Beginner, a strong CPU on Advanced or Expert', () => {
+  const play = (/** @type {(w: any) => (w: any) => any} */ make, /** @type {number} */ seed) => {
+    const w = makeWorld({ target: 11, seed, params: levelParams(FIND_LEVEL.pace), cpu: [false, true] });
+    const me = make(w), bot = makeCpu(w, 1);
+    for (let i = 0; i < 300000 && w.phase !== 'over'; i++) stepWorld(w, me(w), cpuActions(bot, w));
+    return placeLevel(w.match.scores);
+  };
+  const ref = Array.from({ length: 12 }, (_, g) => play(w => { const r = makeRef(w, 0); return ww => refActions(r, ww); }, 500 + g));
+  const strong = Array.from({ length: 12 }, (_, g) => play(w => {
+    const own = { ...w.params }, sk = levelParams(11);
+    for (const k of ['cpuReaction', 'cpuErrorStep', 'cpuSense', 'cpuTiming', 'cpuAimJitter', 'cpuSoftScale', 'cpuVolley']) own[k] = sk[k];
+    const c = makeCpu({ ...w, params: own }, 0);
+    return ww => { const keep = ww.params; ww.params = own; const a = cpuActions(c, ww); ww.params = keep; return a; };
+  }, 500 + g));
+  assert.ok(ref.filter(l => l === 0).length > ref.length / 2, `reference: ${ref.join(' ')}`);
+  assert.ok(strong.filter(l => l >= 2).length > strong.length * 0.7, `level-11 CPU: ${strong.join(' ')}`);
+});
+
+test('the suggestion: the kind of point lost most, on your new level (ties: deep, drops, tin, out); none lost: the hardest', () => {
+  const lost = (/** @type {any} */ x) => ({ deep: 0, drops: 0, tin: 0, out: 0, ...x });
+  assert.deepEqual([suggestChallenge(0, lost({ drops: 4, deep: 2 })).ch.id, suggestChallenge(0, lost({ drops: 4 })).kind], ['run-and-hit', 'drops']);
+  assert.equal(suggestChallenge(2, lost({ drops: 3, tin: 3 })).ch.id, 'drop-chase', 'a tie goes to drops before tins');
+  assert.equal(suggestChallenge(3, lost({ out: 2 })).ch.id, 'length');
+  assert.deepEqual(suggestChallenge(3, lost({})), { kind: null, ch: challengesOf(3)[challengesOf(3).length - 1] });
+  for (const ids of Object.values(FIND_SUGGEST)) {
+    assert.equal(ids.length, PRACTICE_LEVELS.length);
+    ids.forEach((id, lv) => assert.ok(challengeById(id) && /** @type {any} */ (challengeById(id)).level <= lv, id));
+  }
+  const p = { passed: ['serve'], level: 3, found: false };
+  recordFound(p, 1);
+  assert.deepEqual(p, { passed: ['serve'], level: 1, found: true }, 'it can move you down; the ticks stay');
+});
+
+test('the Practice Mode screen: a first visit opens on FIND YOUR LEVEL; up and down move through it; it plays', () => {
+  const ui = onPractice({ passed: [], level: 0, found: false });
+  assert.ok(ui.practice.find, 'first visit');
+  assert.ok(!onPractice({ passed: ['serve'], level: 0, found: false }).practice.find, 'something passed: the list');
+  run(ui, ['down']);
+  assert.deepEqual([ui.practice.find, ui.sel], [false, 0]);
+  run(ui, ['up']);
+  assert.ok(ui.practice.find, 'up from the first challenge');
+  run(ui, ['up']);
+  assert.deepEqual([ui.practice.find, ui.sel], [false, challengesOf(0).length - 1], 'and on to the last');
+  run(ui, ['down']);
+  assert.ok(ui.practice.find, 'down from the last');
+  run(ui, ['right']);
+  assert.ok(ui.practice.find && ui.practice.tab === 1, 'the tabs change under it');
+  assert.deepEqual(run(ui, ['ok']), [null]);
+  assert.deepEqual([ui.screen, ui.practice.ch], ['select', FIND_LEVEL]);
+  assert.ok(!isDrill(ui), 'a game: both sides');
+  assert.equal(selectLine(ui), 'PRACTICE MODE: FIND YOUR LEVEL');
+  run(ui, ['ok', 'ok']);
+  assert.equal(ui.screen, 'match');
+  run(ui, ['back']);                                        // pause, QUIT TO PRACTICE: back on FIND YOUR LEVEL
+  ui.sel = pauseLabels(ui).indexOf(PAUSE_PRACTICE.quit);
+  assert.deepEqual(run(ui, ['ok']), ['quit']);
+  assert.deepEqual([ui.screen, ui.practice.find, ui.practice.tab], ['practice', true, 1]);
+  assert.deepEqual(ui.practice.progress, { passed: [], level: 0, found: false }, 'unfinished: nothing saved');
+  // a tap on it plays it too
+  const t = onPractice();
+  assert.ok(!t.practice.find);
+  assert.equal(tap(t, PRACTICE_FIND), null);
+  assert.deepEqual([t.screen, t.practice.ch], ['select', FIND_LEVEL]);
+});
+
+test('FIND YOUR LEVEL\'s result: placed and saved, the score, why, and TRY the suggested challenge', () => {
+  const ui = onPractice({ passed: ['run-and-hit'], level: 0, found: false });
+  run(ui, ['up', 'up', 'ok', 'ok', 'ok']);
+  assert.equal(ui.practice.ch, FIND_LEVEL);
+  assert.equal(matchOver(ui, { winner: 0, scores: [11, 1], lost: { deep: 0, drops: 1, tin: 0, out: 0 } }), 'psave');
+  assert.deepEqual(ui.practice.progress, { passed: ['run-and-hit'], level: 2, found: true }, 'Advanced, saved; no tick');
+  assert.deepEqual(resultItems(ui), [PRACTICE_RESULT.tryIt + 'DROP CHASE', PRACTICE_RESULT.replay, PRACTICE_RESULT.back]);
+  assert.deepEqual(practiceLines(/** @type {any} */ (ui.practice.last), /** @type {any} */ ({}), []), { head: 'YOUR LEVEL: ADVANCED',
+    lines: ['You won 11–1', FIND_WHY.drops, PRACTICE_RESULT_TEXT.tryFirst + 'DROP CHASE'] });
+  ui.sel = 0;
+  assert.deepEqual(run(ui, ['ok']), ['prepare'], 'TRY DROP CHASE: straight to the controllers');
+  assert.equal(ui.practice.ch?.id, 'drop-chase');
+  // lost: Beginner, PLAY AGAIN replays it, BACK TO PRACTICE opens on your level
+  const b = onPractice({ passed: [], level: 3, found: true });
+  run(b, ['up', 'ok', 'ok', 'ok']);
+  matchOver(b, { winner: 1, scores: [4, 11], lost: { deep: 6, drops: 1, tin: 4, out: 0 } });
+  assert.equal(b.practice.progress.level, 0, 'placed down to Beginner');
+  assert.equal(practiceLines(/** @type {any} */ (b.practice.last), /** @type {any} */ ({}), []).lines[0], 'You lost 4–11');
+  b.sel = 1;
+  assert.deepEqual(run(b, ['ok']), ['rematch'], 'PLAY AGAIN');
+  matchOver(b, { winner: 0, scores: [11, 2], lost: { deep: 0, drops: 0, tin: 1, out: 1 } });
+  assert.equal(b.practice.progress.level, 1);
+  b.sel = 2;
+  assert.deepEqual(run(b, ['ok']), ['quit']);
+  assert.deepEqual([b.screen, b.practice.tab, b.practice.find, b.sel], ['practice', 1, false, 0], 'on Improver\'s first');
 });
