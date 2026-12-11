@@ -70,7 +70,7 @@ import { createTouchControls, makeTouchState, touchShowing, noteTouch, noteKeyOr
 import { browserStore, loadLayouts, saveLayouts, helpLines, seatLabel, TOUCH_HELP } from './input/keymap.js';
 import { makeWorld, stepWorld, turnOf } from './sim/world.js';
 import { inCleanReach } from './sim/player.js';
-import { makeDrillWorld, stepDrill, challengeStats, loadPractice, savePractice, hasBot, isDrillKind, applyStart,
+import { makeDrillWorld, stepDrill, loadPractice, savePractice, hasBot, isDrillKind, applyStart,
   makeLossLog, logLosses } from './sim/practice.js';
 import { makeCpu, cpuActions } from './sim/cpu.js';
 import { paramsFor, toLevel } from './sim/difficulty.js';
@@ -90,9 +90,12 @@ import { useUi } from './render/ui.js';
 import { useFx } from './render/fx.js';
 import { drawDebug, createShotLog } from './render/debug.js';
 import { makeUi, navigate, captureKey, matchOver, autoPause, assignInMatch, showsMatch, setTouch, tap, toggleSound,
-  setRoster, pickIndices, setTournament, setPractice, matchPicks, cardOver, DEFAULT_SETTINGS, SITE_URL } from './ui/screens.js';
+  setRoster, pickIndices, setTournament, setPractice, matchPicks, cardOver, DEFAULT_SETTINGS, SITE_URL, matchHandicaps,
+  sideStats } from './ui/screens.js';
+import { headStartScores, handicapMarks, PRACTICE_DIFFICULTIES } from './sim/handicap.js';
 import { drawModes } from './ui/modes.js';
 import { drawPractice } from './ui/practice.js';
+import { drawHandicaps } from './ui/handicap.js';
 import { drawTourMenu, drawTourSetup, drawTourSelect, drawBracket, drawRoundCard, drawChampion, useTournamentArt }
   from './ui/tournament.js';
 import { createAudio, loadSound, saveSound } from './audio/audio.js';
@@ -217,10 +220,11 @@ function newMatch(s) {
   if (ch && isDrillKind(ch)) {                           // a drill: P1 with the feeder, or with a bot serving (S25)
     const chars = matchCharacters();
     world = makeDrillWorld(ch, { seed: matchSeed, stats: chars[0]?.stats ?? BASE_STATS,
-      botStats: chars[1]?.stats ?? BASE_STATS, humanReach: REACH_TRY ?? undefined });
+      botStats: chars[1]?.stats ?? BASE_STATS, humanReach: REACH_TRY ?? undefined, lower: matchHandicaps(ui)[0].lower });
   } else {
     world = makeWorld({ target: tm ? tm.length : ch?.target ?? set.target, seed: matchSeed, params, cpu, stats: matchStats() });
     if (ch) applyStart(world, ch);                       // Comeback starts 0–7 down
+    else if (!tm && two) world.match.scores = headStartScores(matchHandicaps(ui));   // 2P head starts (S27)
   }
   // the feeder, not a CPU, plays a feed or serve drill's balls; a bot drill's bot is a CPU in slot 1
   cpus = 'drill' in world ? [null, ch && hasBot(ch) ? makeCpu(world, 1) : null]
@@ -247,11 +251,11 @@ function matchCharacters() {
  * @returns {[import('./sim/stats.js').Stats, import('./sim/stats.js').Stats]}
  */
 function matchStats() {
-  const chars = matchCharacters(), ch = ui.practice.ch;
-  const st = /** @type {[import('./sim/stats.js').Stats, import('./sim/stats.js').Stats]} */ (
-    [chars[0]?.stats ?? BASE_STATS, chars[1]?.stats ?? BASE_STATS]);
-  // a practice match: the challenge's changes to P1's stats, and a bot with 5s if it says so
-  return ch ? [challengeStats(ch, st[0]), ch.botBase ? BASE_STATS : st[1]] : st;
+  const chars = matchCharacters();
+  // a practice match: the challenge's changes to P1's stats (and a bot with 5s if it says so); then each side's
+  // handicap or practice difficulty (S27)
+  return /** @type {[import('./sim/stats.js').Stats, import('./sim/stats.js').Stats]} */ (
+    [0, 1].map(i => sideStats(ui, /** @type {0 | 1} */ (i), chars[i]?.stats ?? BASE_STATS)));
 }
 
 /** The match's sprites: each player's character in their kit (P1 red, P2 / CPU white), built now if not kept. */
@@ -572,7 +576,8 @@ function drawMatch() {
     seats.some(s => s?.pad === null) ? '  (any button joins)' : ''}`;
   if (drill) {
     drawDrillHud(ctx, /** @type {import('./sim/practice.js').DrillWorld} */ (world),
-      { keys: ui.touch ? TOUCH_HELP : helpLines(layouts[0], 0), footer, slow: SLOW });
+      { keys: ui.touch ? TOUCH_HELP : helpLines(layouts[0], 0), footer, slow: SLOW,
+        difficulty: ui.practice.diff ? PRACTICE_DIFFICULTIES[ui.practice.diff].name : '' });
     return;
   }
   drawHud(ctx, world, {
@@ -581,6 +586,7 @@ function drawMatch() {
     footer,
     slow: SLOW,
     names: names(),
+    marks: matchHandicaps(ui).map(handicapMarks),         // S27: under each handicapped player's score panel
   });
 }
 
@@ -625,6 +631,7 @@ function render() {
   } else if (ui.screen === 'options') drawOptions(ctx, ui);
   else if (ui.screen === 'modes') drawModes(ctx, ui);
   else if (ui.screen === 'practice') drawPractice(ctx, ui);
+  else if (ui.screen === 'handicap') drawHandicaps(ctx, ui);
   else if (ui.screen === 'tmenu' || ui.screen === 'tconfirm') drawTourMenu(ctx, ui);
   else if (ui.screen === 'tsetup') drawTourSetup(ctx, ui);
   else if (ui.screen === 'tselect') drawTourSelect(ctx, ui, tourView());

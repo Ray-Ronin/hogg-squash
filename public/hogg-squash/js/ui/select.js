@@ -11,7 +11,8 @@
 // shows its character's stat bars under the name, and each side's choice its bars with their words under its figure
 // (statbars.js; none for "?").
 // For a Practice Mode challenge (S24) the line under the title names it; a drill has no CPU side (only P1 is drawn and
-// framed), and the big bars show the stats it plays with (a changed reach, a bot with 5s).
+// framed), and the big bars show the stats it plays with (a changed reach, a bot with 5s; S27: a handicap or the
+// practice difficulty lowers them too).
 import { WIDTH } from '../engine/screen.js';
 import { SELECT_LAYOUT, cardRect, cardName, CARD_FRAME } from './cards.js';
 export { SELECT_LAYOUT, cardRect, cardX, cardBelow, cardName, CARD_FRAME } from './cards.js';
@@ -21,9 +22,8 @@ import { createAnimator, drawSprite, ART_HEIGHT } from '../render/sprites.js';
 import { previewTag } from '../render/roster.js';
 import { hits } from './menu.js';
 import { drawTitleBack } from './title.js';
-import { SELECT_REROLL, isDrill } from './screens.js';
-import { challengeStats } from '../sim/practice.js';
-import { BASE_STATS } from '../sim/stats.js';
+import { SELECT_REROLL, isDrill, sideStats, matchHandicaps } from './screens.js';
+import { anyHandicap, PRACTICE_DIFFICULTIES } from '../sim/handicap.js';
 import { modeLine } from './setup.js';
 import { drawStatBars } from './statbars.js';
 
@@ -50,6 +50,7 @@ export const SELECT_TEXT = {
   hint2: 'Each player: left / right to choose, HARD to pick, SOFT to undo     Esc: back',
   touchHint: 'Tap a player to pick them     SOFT: back',
   practice: 'PRACTICE MODE',
+  handicaps: ', WITH HANDICAPS',
 };
 
 /**
@@ -58,8 +59,9 @@ export const SELECT_TEXT = {
  */
 export function selectLine(ui) {
   const s = ui.settings, ch = ui.practice.ch;
-  if (ch) return `${SELECT_TEXT.practice}: ${ch.name}`;
-  return `${modeLine(s)}${s.players === 1 ? `, LEVEL ${s.level}` : ''}, FIRST TO ${s.target}`;
+  const h = matchHandicaps(ui);
+  if (ch) return `${SELECT_TEXT.practice}: ${ch.name}${h[0].lower ? `, ${PRACTICE_DIFFICULTIES[ui.practice.diff].name}` : ''}`;
+  return `${modeLine(s)}${s.players === 1 ? `, LEVEL ${s.level}` : ''}, FIRST TO ${s.target}${anyHandicap(h) ? SELECT_TEXT.handicaps : ''}`;
 }
 
 /**
@@ -104,7 +106,7 @@ export function drawSelect(ctx, ui, view) {
   drawPanel(ctx, 'panel dark', L.x, L.y, L.w, L.h);
   drawText(ctx, 'large-red', SELECT_TEXT.title[one ? 0 : 1], cx, L.y + 8, 'center');
   drawText(ctx, 'small-grey', selectLine(ui), cx, L.y + 30, 'center');
-  const drill = isDrill(ui), pch = ui.practice.ch, sides = drill ? [0] : [0, 1];
+  const drill = isDrill(ui), sides = drill ? [0] : [0, 1];
 
   // the cards, then the "?" card (index view.chars.length)
   const count = view.chars.length + 1;
@@ -143,7 +145,7 @@ export function drawSelect(ctx, ui, view) {
     // is tapped to roll another
     const top = cpu && ui.touch ? L.y + 58 : L.FEET + 30;
     lines.forEach((l, i) => drawText(ctx, p.locked[side] && !cpu ? 'small-red' : 'small-grey', l, x, top + i * 11, 'center'));
-    const st = ch?.stats && pch ? (side === 0 ? challengeStats(pch, ch.stats) : pch.botBase ? BASE_STATS : ch.stats) : ch?.stats;
+    const st = ch?.stats && sideStats(ui, /** @type {0 | 1} */ (side), ch.stats);   // as played: changes, handicaps (S27)
     if (st) drawStatBars(ctx, st, x, L.FEET + L.STATS_DY, 'big', { red: side === 0 });
     if (cpu) hits.push({ x: x - 60, y: L.y + 44, w: 120, h: L.FEET + 4 - L.y - 44, sel: SELECT_REROLL });
   });

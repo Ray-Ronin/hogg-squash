@@ -146,7 +146,8 @@ export function pickVariant(count, last, random) {
 
 /**
  * The part of the screens' state a menu sound depends on (pick: the characters screen's choices and picks, the
- * tournament's characters or setup, the practice level Practice Mode shows (S24); else '').
+ * tournament's characters or setup, the practice level Practice Mode shows (S24) and its FIND YOUR LEVEL, DIFFICULTY
+ * row and difficulty (S27), the 2P handicaps (S27); else '').
  * @typedef {{ screen: string, sel: number, listen: boolean, pick?: string }} MenuState
  */
 
@@ -154,7 +155,8 @@ export function pickVariant(count, last, random) {
 export const menuState = ui => ({ screen: ui.screen, sel: ui.sel, listen: ui.listen,
   pick: ui.screen === 'select' ? `${ui.pick.at}|${ui.pick.locked}`
     : ui.screen === 'tselect' ? ui.tour.chars.join() : ui.screen === 'tsetup' ? JSON.stringify(ui.tour.draft)
-    : ui.screen === 'practice' ? String(ui.practice.tab) : '' });
+    : ui.screen === 'practice' ? `${ui.practice.tab}|${ui.practice.find}|${ui.practice.onDiff}|${ui.practice.diff}`
+    : ui.screen === 'handicap' ? JSON.stringify(ui.settings.handicaps) : '' });
 
 /**
  * The sound a menu move makes: back for a step back, OK for a step on (or anything done), a tick for a new

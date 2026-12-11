@@ -23,6 +23,7 @@ import { makeRally, rallyStrike, stepBall } from './rally.js';
 import { stepPlayer, PLAYER_LIMITS } from './player.js';
 import { LINES } from './court-rules.js';
 import { BASE_STATS, STAT_MIN, STAT_MAX } from './stats.js';
+import { lowerStats } from './handicap.js';
 
 /** The practice levels, easiest first (S24 filled the first two; S25 the others). */
 export const PRACTICE_LEVELS = ['BEGINNER', 'IMPROVER', 'ADVANCED', 'EXPERT'];
@@ -333,13 +334,14 @@ export function goalCounts(g) {
  * parked behind the glass, out of the way, and not drawn); a bot drill (S25) has the bot as P2, with its own stats
  * (5, 5, 5 if the challenge says so), played by a CPU that the caller makes for slot 1.
  * @param {Challenge} ch
- * @param {{ seed?: number, stats?: import('./stats.js').Stats, botStats?: import('./stats.js').Stats, humanReach?: any }} [o]
+ * @param {{ seed?: number, stats?: import('./stats.js').Stats, botStats?: import('./stats.js').Stats, humanReach?: any,
+ *   lower?: number }} [o]  lower: Practice Mode's difficulty, steps off the player's stats after the challenge's changes (S27)
  * @returns {DrillWorld}
  */
-export function makeDrillWorld(ch, { seed = 0, stats = BASE_STATS, botStats = BASE_STATS, humanReach } = {}) {
+export function makeDrillWorld(ch, { seed = 0, stats = BASE_STATS, botStats = BASE_STATS, humanReach, lower = 0 } = {}) {
   const params = levelParams(ch.pace);
   if (humanReach !== undefined) params.humanReach = humanReach;
-  const st = challengeStats(ch, stats);
+  const st = lowerStats(challengeStats(ch, stats), lower);
   const bot = ch.botBase ? BASE_STATS : botStats;
   const w = makeWorld({ target: 5, seed, params, cpu: [false, true], stats: [st, bot] });
   /** @type {DrillWorld} */

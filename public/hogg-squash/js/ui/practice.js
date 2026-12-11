@@ -2,15 +2,17 @@
 // The Practice Mode screen (S24), on a dark panel over the title art: FIND YOUR LEVEL at the top (S26: chosen with up
 // from the first challenge, and played like one), the four practice levels as tabs (left / right; your level is marked), the shown level's
 // challenges with a tick for each one passed (up / down, OK plays it), and what the selected one asks of you. A level
-// with no challenges would say more are coming (none since S25, which filled Advanced and Expert). The moves are screens.js's; this file
+// with no challenges would say more are coming (none since S25, which filled Advanced and Expert). Under them (S27) the
+// DIFFICULTY row: NORMAL, HARDER or HARDEST, your stats lowered as a 2P handicap lowers them. The moves are screens.js's; this file
 // only draws (and records the tabs and rows for taps).
 import { WIDTH } from '../engine/screen.js';
 import { drawText, textWidth } from '../render/text.js';
 import { drawPanel } from '../render/ui.js';
-import { drawList, drawRow, hits } from './menu.js';
+import { drawList, drawRow, drawHighlight, drawCursor, hits, BAR } from './menu.js';
 import { drawTitleBack } from './title.js';
 import { PRACTICE_LEVELS, FIND_LEVEL } from '../sim/practice.js';
-import { practiceList, PRACTICE_TAB, PRACTICE_FIND } from './screens.js';
+import { PRACTICE_DIFFICULTIES } from '../sim/handicap.js';
+import { practiceList, PRACTICE_TAB, PRACTICE_FIND, PRACTICE_DIFF } from './screens.js';
 
 export const PRACTICE_TEXT = {
   heading: 'PRACTICE MODE',
@@ -22,11 +24,15 @@ export const PRACTICE_TEXT = {
   coming: ['Harder challenges are coming soon:', 'back corners, drops, length, return of serve and the toughest bots'],
   hint: 'Left / right: practice level     Up / down: challenge     Enter or A: play     Esc or B: back',
   touch: 'Tap a level, then a challenge to play it     SOFT: back',
+  difficulty: 'DIFFICULTY',
+  diffHint: 'Left / right: difficulty     Up / down: challenge     Esc or B: back',
+  findNormal: 'Always played at NORMAL',
 };
 
 /** The layout: the panel, the rows' tops, the list's left edge (names) and step, the tick boxes' left edge. */
 export const PRACTICE_LAYOUT = { x: 16, y: 6, w: 608, h: 348, FIND_Y: 36, NOTE_Y: 58, TABS_Y: 78, COUNT_Y: 103,
-  LIST_Y: 120, ROW: 22, NAME_X: 196, TICK_X: 160, TICK: 11, ABOUT_Y: 258, LINE_Y: 288, HINT_Y: 330 };
+  LIST_Y: 120, ROW: 22, NAME_X: 196, TICK_X: 160, TICK: 11, ABOUT_Y: 256, LINE_Y: 281, DIFF_Y: 306, DIFF_GAP: 32, LABEL_GAP: 18,
+  HINT_Y: 330 };
 
 /**
  * A challenge's setup in a line: what it's played against, the flash, and any change to your stats.
@@ -84,14 +90,56 @@ export function drawPractice(ctx, ui) {
     PRACTICE_TEXT.coming.forEach((l, i) => drawText(ctx, 'small-grey', l, cx, L.LIST_Y + 40 + i * 12, 'center'));
   } else {
     list.forEach((c, i) => drawTick(ctx, L.TICK_X, L.LIST_Y + i * L.ROW + 3, L.TICK, pr.progress.passed.includes(c.id)));
-    drawList(ctx, list.map(c => c.name), pr.find ? -1 : ui.sel, L.NAME_X, L.LIST_Y, { font: 'large-white', row: L.ROW });
+    drawList(ctx, list.map(c => c.name), pr.find || pr.onDiff ? -1 : ui.sel, L.NAME_X, L.LIST_Y, { font: 'large-white', row: L.ROW });
     const ch = pr.find ? FIND_LEVEL : list[ui.sel];
     if (ch) {
       ch.about.forEach((l, i) => drawText(ctx, 'small', l, cx, L.ABOUT_Y + i * 12, 'center'));
       const passed = !pr.find && pr.progress.passed.includes(ch.id);
-      drawText(ctx, 'small-grey', challengeLine(ch), cx, L.LINE_Y, 'center');
-      if (passed) drawText(ctx, 'small-red', PRACTICE_TEXT.passed, cx, L.LINE_Y + 12, 'center');
+      drawText(ctx, 'small-grey', challengeLine(ch) + difficultyLine(ui, pr.find), cx, L.LINE_Y, 'center');
+      if (passed) drawText(ctx, 'small-red', PRACTICE_TEXT.passed, cx, L.LINE_Y + 11, 'center');
     }
   }
-  drawText(ctx, 'small', ui.touch ? PRACTICE_TEXT.touch : PRACTICE_TEXT.hint, cx, L.HINT_Y, 'center');
+  drawDifficulty(ctx, ui);
+  drawText(ctx, 'small', ui.touch ? PRACTICE_TEXT.touch : pr.onDiff ? PRACTICE_TEXT.diffHint : PRACTICE_TEXT.hint, cx,
+    L.HINT_Y, 'center');
+}
+
+/**
+ * What the difficulty adds to a challenge's setup line (S27): ", HARDER: your stats –2"; nothing at NORMAL, and FIND
+ * YOUR LEVEL says it's always NORMAL.
+ * @param {import('./screens.js').Ui} ui @param {boolean} find
+ */
+export function difficultyLine(ui, find) {
+  const d = PRACTICE_DIFFICULTIES[ui.practice.diff];
+  if (!d?.lower) return '';
+  return find ? `. ${PRACTICE_TEXT.findNormal}` : `, ${d.name}: your stats –${d.lower}`;
+}
+
+/**
+ * The DIFFICULTY row (S27): the word, then NORMAL, HARDER and HARDEST, the chosen one white (on the bar, with a cursor
+ * each side, while the row is selected), the others faded. A tap on it steps it on.
+ * @param {CanvasRenderingContext2D} ctx @param {import('./screens.js').Ui} ui
+ */
+export function drawDifficulty(ctx, ui) {
+  const L = PRACTICE_LAYOUT, pr = ui.practice, names = PRACTICE_DIFFICULTIES.map(d => d.name);
+  const label = PRACTICE_TEXT.difficulty, lw = textWidth('small', label) + L.LABEL_GAP;
+  const widths = names.map(n => textWidth('large-white', n));
+  const total = lw + widths.reduce((a, b) => a + b, 0) + L.DIFF_GAP * (names.length - 1);
+  let x = Math.round(WIDTH / 2 - total / 2);
+  drawText(ctx, pr.onDiff ? 'small' : 'small-grey', label, x, L.DIFF_Y + 5);
+  const left = x;
+  x += lw;
+  names.forEach((n, i) => {
+    const chosen = i === pr.diff;
+    if (chosen && pr.onDiff) {
+      drawHighlight(ctx, x, L.DIFF_Y, widths[i], false);
+      drawCursor(ctx, x - BAR.PAD - 4, L.DIFF_Y, 1);
+      drawCursor(ctx, x + widths[i] + BAR.PAD + 4, L.DIFF_Y, -1);
+    }
+    if (!chosen) ctx.globalAlpha = 0.35;
+    drawText(ctx, chosen ? 'large-white' : 'large-red', n, x, L.DIFF_Y);
+    ctx.globalAlpha = 1;
+    x += widths[i] + L.DIFF_GAP;
+  });
+  hits.push({ x: left - BAR.PAD, y: L.DIFF_Y - 3, w: total + 2 * BAR.PAD, h: BAR.ROW, sel: PRACTICE_DIFF });
 }

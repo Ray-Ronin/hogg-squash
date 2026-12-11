@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { HCAP_NEXT } from '../public/hogg-squash/js/ui/screens.js';
 import { makeUi, navigate, matchOver, autoPause, assignInMatch, showsMatch, DEFAULT_SETTINGS, TITLE_ITEMS, PAUSE_ITEMS,
   RESULT_ITEMS, OPTION_ITEMS, KEY_CELLS, keyCell, captureKey, setRoster, tap, pickIndices, SELECT_REROLL }
   from '../public/hogg-squash/js/ui/screens.js';
@@ -26,8 +27,8 @@ const run = (ui, navs) => navs.map(n => navigate(ui, /** @type {any} */ (n)));
 test('the defaults: the title, 1 player, first to 9, level 5, no characters picked yet', () => {
   const ui = makeUi();
   assert.equal(ui.screen, 'title');
-  assert.deepEqual(ui.settings, { players: 1, target: 9, level: 5, picks: [] });
-  assert.deepEqual(DEFAULT_SETTINGS, { players: 1, target: 9, level: 5, picks: [] });
+  assert.deepEqual(ui.settings, { players: 1, target: 9, level: 5, picks: [], handicaps: [{ lower: 0, head: 0 }, { lower: 0, head: 0 }] });
+  assert.deepEqual(DEFAULT_SETTINGS, { players: 1, target: 9, level: 5, picks: [], handicaps: [{ lower: 0, head: 0 }, { lower: 0, head: 0 }] });
 });
 
 test('1P: title → length → level → controllers → match, with the choices kept', () => {
@@ -42,7 +43,7 @@ test('1P: title → length → level → controllers → match, with the choices
   run(ui, ['left', 'left', 'left', 'left', 'left', 'right']);   // stops at 1, then 2
   assert.deepEqual(run(ui, ['ok']), ['prepare'], 'the match is built for the controllers screen');
   assert.equal(ui.screen, 'assign');
-  assert.deepEqual(ui.settings, { players: 1, target: 11, level: 2, picks: [] }, 'no roster: no characters screen');
+  assert.deepEqual(ui.settings, { players: 1, target: 11, level: 2, picks: [], handicaps: [{ lower: 0, head: 0 }, { lower: 0, head: 0 }] }, 'no roster: no characters screen');
   assert.deepEqual(run(ui, ['ok']), ['start']);
   assert.equal(ui.screen, 'match');
 });
@@ -54,7 +55,7 @@ test('every match length and level can be picked', () => {
       run(ui, ['ok', 'ok', 'left', 'left', 'left', ...Array(i).fill('right'), 'ok',
         ...Array(8).fill('left'), ...Array(level - 1).fill('right'), 'ok']);
       assert.equal(ui.screen, 'assign');
-      assert.deepEqual(ui.settings, { players: 1, target, level, picks: [] });
+      assert.deepEqual(ui.settings, { players: 1, target, level, picks: [], handicaps: [{ lower: 0, head: 0 }, { lower: 0, head: 0 }] });
     }
   }
 });
@@ -64,10 +65,15 @@ test('2P skips the level', () => {
   run(ui, ['down', 'ok', 'ok']);
   assert.equal(ui.settings.players, 2);
   assert.equal(ui.screen, 'length');
+  assert.deepEqual(run(ui, ['ok']), [null]);
+  assert.equal(ui.screen, 'handicap', 'S27: the handicaps, on NEXT');
+  assert.equal(ui.sel, HCAP_NEXT);
   assert.deepEqual(run(ui, ['ok']), ['prepare']);
   assert.equal(ui.screen, 'assign');
   run(ui, ['back']);
-  assert.equal(ui.screen, 'length', 'back from the controllers goes to the length in 2P');
+  assert.equal(ui.screen, 'handicap', 'back from the controllers goes to the handicaps in 2P');
+  run(ui, ['back']);
+  assert.equal(ui.screen, 'length', '…and back again to the length');
 });
 
 test('back steps through the setup to the title, keeping the selection', () => {
@@ -202,7 +208,7 @@ test('pausing without a key only pauses a match being played', () => {
 
 test('the result: Rematch keeps the settings, Menu goes to the title', () => {
   const ui = makeUi();
-  run(ui, ['down', 'ok', 'ok', 'right', 'ok', 'ok']);           // 2P, first to 11
+  run(ui, ['down', 'ok', 'ok', 'right', 'ok', 'ok', 'ok']);           // 2P, first to 11, no handicaps
   matchOver(ui);
   assert.equal(ui.screen, 'result');
   assert.equal(ui.sel, 0);
@@ -401,7 +407,7 @@ test('S15, 1P: level → characters → controllers; P1 starts on Ronin, the CPU
 
 test('S15, 2P: each player picks with their own controls; Enter picks for the first still choosing; back undoes', () => {
   const ui = withRoster();
-  run(ui, ['down', 'ok', 'ok', 'ok']);                            // 2P, first to 9 (no level)
+  run(ui, ['down', 'ok', 'ok', 'ok', 'ok']);                            // 2P, first to 9 (no level)
   assert.equal(ui.screen, 'select');
   assert.deepEqual(ui.pick, { at: [0, 1], locked: [false, false], rolled: [false, false] }, 'P1 on Ronin, P2 on Adam');
   navigate(ui, 'right', 1);
@@ -421,7 +427,7 @@ test('S15, 2P: each player picks with their own controls; Enter picks for the fi
   assert.equal(ui.screen, 'select', 'back from the controllers goes to the characters');
   assert.deepEqual(ui.pick, { at: [0, 3], locked: [false, false], rolled: [false, false] }, 'both choosing again, from their picks');
   run(ui, ['back']);
-  assert.equal(ui.screen, 'length', 'back with nothing picked: the match length (2P)');
+  assert.equal(ui.screen, 'handicap', 'back with nothing picked: the handicaps (2P, S27)');
 });
 
 test('S15: a mirror match is allowed; rematch and restart keep the picks; the next visit starts on them', () => {
@@ -463,10 +469,10 @@ test('S15: back steps out of the characters (1P) to the level; touch picks by ta
 test('S15: without a roster (the sprites didn\'t load) the characters screen is skipped', () => {
   const ui = makeUi();
   run(ui, ['down', 'ok', 'ok']);
-  assert.deepEqual(run(ui, ['ok']), ['prepare']);
+  assert.deepEqual(run(ui, ['ok', 'ok']), [null, 'prepare']);
   assert.equal(ui.screen, 'assign');
   run(ui, ['back']);
-  assert.equal(ui.screen, 'length');
+  assert.equal(ui.screen, 'handicap');
 });
 
 test('S15: the characters screen\'s words are in the font and fit its panel', () => {
@@ -948,7 +954,7 @@ test('S18b, 1P: the "?" card picks a random character; undo goes back to "?"; a 
 
 test('S18b, 2P: each side has the "?" card; undo returns to it', () => {
   const ui = withRoster([0.5, 0.0]);
-  run(ui, ['down', 'ok', 'ok', 'ok']);
+  run(ui, ['down', 'ok', 'ok', 'ok', 'ok']);
   navigate(ui, 'left', 1);
   navigate(ui, 'left', 1);
   assert.equal(ui.pick.at[1], 4, 'P2 on "?" (left from Adam, past Ronin)');
@@ -1100,7 +1106,7 @@ function onSelect(n, players = 2, rolls = [0]) {
   setRoster(ui, Array.from({ length: n }, (_, i) => `c${i}`));
   let k = 0;
   ui.rand = () => rolls[k++ % rolls.length];
-  run(ui, players === 2 ? ['down', 'ok', 'ok', 'ok'] : ['ok', 'ok', 'ok', 'ok']);
+  run(ui, players === 2 ? ['down', 'ok', 'ok', 'ok', 'ok'] : ['ok', 'ok', 'ok', 'ok']);
   assert.equal(ui.screen, 'select');
   return ui;
 }
@@ -1242,7 +1248,7 @@ test('S19: a saved pick of a character who has left falls back; so does a saved 
   assert.deepEqual(pickIndices({ ...DEFAULT_SETTINGS, picks: ['zain', 'ben'] }, roster), [2, 1], 'P2\'s (or the CPU\'s): the second');
   const ui = makeUi({ picks: ['ben', 'ben'] });
   setRoster(ui, roster);
-  run(ui, ['down', 'ok', 'ok', 'ok']);
+  run(ui, ['down', 'ok', 'ok', 'ok', 'ok']);
   assert.deepEqual(ui.pick.at, [0, 1], 'the characters screen starts on Ronin and Adam');
   assert.equal(navigate(ui, 'ok', 0), null);
   assert.equal(navigate(ui, 'ok', 1), 'prepare');

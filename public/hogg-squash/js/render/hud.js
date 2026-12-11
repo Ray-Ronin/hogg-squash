@@ -48,6 +48,11 @@ const LAYOUT = {
   KEYS_Y: 306,          // the first line of each margin's controls
 };
 
+/** The handicap strips under the score panels (S27): their top (just under the 84 px panels), the first line's
+ * offset in the strip and the step between lines. */
+const MARK_Y = LAYOUT.PANEL_Y + 86;
+const MARK = { TOP: 4, ROW: 10 };
+
 /** Sim frames the point flash lasts (S12): the winner's new score lights up white and fades, about 0.4 s. */
 export const POINT_FLASH = 24;
 
@@ -165,9 +170,10 @@ export function loadLogo(on) {
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {World} w
- * @param {{ help: HelpInfo, footer: string, slow: number, names: string[] }} opts
+ * @param {{ help: HelpInfo, footer: string, slow: number, names: string[], marks?: string[][] }} opts
  *   footer: one line under the court (pause and controller hints); slow: the ?slow factor (1: normal speed); names:
- *   each side's name (P1 first)
+ *   each side's name (P1 first); marks: each side's handicap lines (S27: "STATS –2", "GAVE 2 PTS"; none: no handicap),
+ *   drawn on a dark strip under its score panel, with the FIRST TO panel and the logo moved down under the strips
  */
 export function drawHud(ctx, w, opts) {
   const m = w.match;
@@ -176,14 +182,23 @@ export function drawHud(ctx, w, opts) {
   const margin = marginW(), px = Math.round(margin / 2 - 33);
   scorePanel(ctx, w, 0, px, LAYOUT.PANEL_Y, opts.names[0]);
   scorePanel(ctx, w, 1, WIDTH - px - 66, LAYOUT.PANEL_Y, opts.names[1]);
-  drawPanel(ctx, 'panel dark', px, LAYOUT.INFO_Y, 66, LAYOUT.INFO_H);
-  drawText(ctx, 'small', `FIRST TO ${m.target}`, margin / 2, LAYOUT.INFO_Y + 7, 'center');
-  drawText(ctx, 'small-grey', 'WIN BY 2', margin / 2, LAYOUT.INFO_Y + 17, 'center');
+  const marks = opts.marks ?? [[], []], most = Math.max(marks[0]?.length ?? 0, marks[1]?.length ?? 0);
+  const infoY = most ? MARK_Y + MARK.TOP + most * MARK.ROW + 4 : LAYOUT.INFO_Y;
+  [0, 1].forEach(side => {                              // the handicaps (S27), each on a strip under its panel
+    const lines = marks[side] ?? [];
+    if (!lines.length) return;
+    drawPanel(ctx, 'panel dark', side === 0 ? px : WIDTH - px - 66, MARK_Y, 66, MARK.TOP + lines.length * MARK.ROW);
+    lines.forEach((l, i) => drawText(ctx, side === 0 ? 'small-red' : 'small', l, side === 0 ? margin / 2 : WIDTH - margin / 2,
+      MARK_Y + MARK.TOP - 1 + i * MARK.ROW, 'center'));
+  });
+  drawPanel(ctx, 'panel dark', px, infoY, 66, LAYOUT.INFO_H);
+  drawText(ctx, 'small', `FIRST TO ${m.target}`, margin / 2, infoY + 7, 'center');
+  drawText(ctx, 'small-grey', 'WIN BY 2', margin / 2, infoY + 17, 'center');
   if (logo) {
     const k = Math.min(1, LOGO.SIZE / logo.width, LOGO.SIZE / logo.height);
     const lw = Math.round(logo.width * k), lh = Math.round(logo.height * k);
     ctx.imageSmoothingEnabled = k < 1;                  // a big file is shrunk smoothly; one made to size stays 1:1
-    ctx.drawImage(logo, Math.round(WIDTH - margin / 2 - lw / 2), LAYOUT.INFO_Y, lw, lh);
+    ctx.drawImage(logo, Math.round(WIDTH - margin / 2 - lw / 2), infoY, lw, lh);
     ctx.imageSmoothingEnabled = false;
   }
   for (const side of [0, 1]) {
@@ -249,7 +264,8 @@ export const drillIntro = ch => (ch.kind === 'serve' ? DRILL_TEXT.serve : ch.kin
  * A drill's HUD: the challenge's name and count (left margin, where P1's score goes in a match), the practice level
  * (right), each ball's verdict on the wall for a moment (TIN, OUT and DOWN as the match's callouts), PASSED! at the end.
  * @param {CanvasRenderingContext2D} ctx @param {import('../sim/practice.js').DrillWorld} w
- * @param {{ keys: string[], footer: string, slow: number }} opts  keys: P1's control lines
+ * @param {{ keys: string[], footer: string, slow: number, difficulty?: string }} opts  keys: P1's control lines;
+ *   difficulty: Practice Mode's difficulty when it isn't NORMAL (S27), under the practice level
  */
 export function drawDrillHud(ctx, w, opts) {
   const d = w.drill, ch = d.ch, margin = marginW(), lx = margin / 2, rx = WIDTH - margin / 2;
@@ -267,9 +283,10 @@ export function drawDrillHud(ctx, w, opts) {
   const lost = ch.goal.type === 'rally' ? DRILL_TEXT.rallies : DRILL_TEXT.misses;   // a long rally counts rallies, not misses
   drawText(ctx, 'small-grey', `${lost} ${d.misses}`, lx, y0 + lines.length * 34 + 2, 'center');
 
-  drawPanel(ctx, 'panel dark', Math.round(rx - 36), top, 72, 30);
+  drawPanel(ctx, 'panel dark', Math.round(rx - 36), top, 72, opts.difficulty ? 40 : 30);
   drawText(ctx, 'small', DRILL_TEXT.practice, rx, top + 7, 'center');
   drawText(ctx, 'small-grey', PRACTICE_LEVELS[ch.level], rx, top + 17, 'center');
+  if (opts.difficulty) drawText(ctx, 'small-red', opts.difficulty, rx, top + 27, 'center');
   opts.keys.forEach((l, i) => drawText(ctx, i === 0 ? 'small' : 'small-grey', l, lx, LAYOUT.KEYS_Y + i * 11, 'center'));
   const bot = hasBot(ch);                                 // where the CPU's level goes: the feeder, or the bot (S25)
   drawText(ctx, 'small', bot ? DRILL_TEXT.bot : DRILL_TEXT.feeder, rx, LAYOUT.KEYS_Y, 'center');

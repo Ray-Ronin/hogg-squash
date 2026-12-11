@@ -24,6 +24,9 @@
 // START), and RANDOM BOTS gives every bot a new random character.
 //   In a tournament match the pause menu quits to the title (the tournament stays saved; that match starts again) and,
 //   in a bots' match, has Skip match; the result screen only goes back to the bracket.
+// Handicaps (S27): a 2P match goes match length → HANDICAPS (each player can lower their own stats and give the other
+// a head start; all off by default, kept between matches) → characters. Practice Mode's screen has a DIFFICULTY row
+// under the challenges (NORMAL, HARDER, HARDEST: your stats lowered as by the handicap). Tournaments have none.
 // Each screen's drawing is in its own file in js/ui/; the menus' words are here, so the tests can check the font.
 import { MATCH_LENGTHS } from '../sim/match.js';
 import { LEVELS, DEFAULT_LEVEL } from '../sim/difficulty.js';
@@ -34,11 +37,13 @@ import { defaultSound, SOUND_LEVELS } from '../audio/audio.js';
 import { cardBelow } from './cards.js';
 import { BASE_STATS } from '../sim/stats.js';
 import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, hasBot, FIND_LEVEL, isFind, placeLevel,
-  suggestChallenge, recordFound } from '../sim/practice.js';
+  suggestChallenge, recordFound, challengeStats } from '../sim/practice.js';
+import { HANDICAP_MAX, NO_HANDICAP, PRACTICE_DIFFICULTIES, keepStep, lowerStats } from '../sim/handicap.js';
 
 /**
  * @typedef {'title' | 'length' | 'level' | 'select' | 'assign' | 'match' | 'pause' | 'result' | 'options' | 'keytest' |
- *   'tmenu' | 'tconfirm' | 'tsetup' | 'tselect' | 'bracket' | 'tcard' | 'champion' | 'modes' | 'practice'} ScreenName
+ *   'tmenu' | 'tconfirm' | 'tsetup' | 'tselect' | 'bracket' | 'tcard' | 'champion' | 'modes' | 'practice' |
+ *   'handicap'} ScreenName
  */
 /**
  * The tournament setup screen's choices (kept between visits).
@@ -58,8 +63,10 @@ import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, has
  *   result screen)
  */
 /**
- * @typedef {{ players: 1 | 2, target: number, level: number, picks: string[] }} Settings  target: points to win; level:
- *   1P only; picks: P1's and P2's (or the CPU's) character ids, once picked (empty: the roster's first two)
+ * @typedef {{ players: 1 | 2, target: number, level: number, picks: string[],
+ *   handicaps: import('../sim/handicap.js').Handicap[] }} Settings  target: points to win; level: 1P only; picks: P1's
+ *   and P2's (or the CPU's) character ids, once picked (empty: the roster's first two); handicaps: P1's and P2's for a
+ *   2P match (S27; kept between matches, never saved)
  */
 
 /**
@@ -112,6 +119,9 @@ import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, has
  * @property {import('../sim/practice.js').PracticeProgress} progress  the ticks and your practice level (saved)
  * @property {number} tab       the practice level shown on the Practice Mode screen
  * @property {boolean} find     FIND YOUR LEVEL is selected on that screen (S26), not a challenge in the list
+ * @property {boolean} onDiff   the DIFFICULTY row is selected on that screen (S27), not a challenge in the list
+ * @property {number} diff      the difficulty challenges are played at (S27; an index into PRACTICE_DIFFICULTIES;
+ *   not saved: NORMAL each time the page loads)
  * @property {import('../sim/practice.js').Challenge | null} ch  the challenge being set up or played (null: none;
  *   FIND_LEVEL for FIND YOUR LEVEL)
  * @property {{ ch: import('../sim/practice.js').Challenge, passed: boolean, first: boolean, up: number | null,
@@ -129,7 +139,7 @@ import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, has
 /** The defaults: 1 player, first to 9, level 5 (the plan's suggestion; the owner decides at the end of S10), and no
  * characters picked yet (P1 starts on the roster's first, Ronin; P2 on its second). */
 export const DEFAULT_SETTINGS = Object.freeze({ players: /** @type {1 | 2} */ (1), target: 9, level: DEFAULT_LEVEL,
-  picks: /** @type {string[]} */ ([]) });
+  picks: /** @type {string[]} */ ([]), handicaps: [NO_HANDICAP, NO_HANDICAP] });
 
 /** The tap target (hit selection) that rolls the CPU's character again on the characters screen. */
 export const SELECT_REROLL = 100;
@@ -258,11 +268,13 @@ export function setPractice(ui, p) {
  * @returns {Ui}
  */
 export function makeUi(settings = {}, screen = 'title', keys = defaultLayouts(), sound = defaultSound()) {
-  return { screen, settings: { ...DEFAULT_SETTINGS, picks: [], ...settings }, sel: 0, inMatch: false, keys, listen: false,
+  return { screen, settings: { ...DEFAULT_SETTINGS, picks: [], handicaps: [{ ...NO_HANDICAP }, { ...NO_HANDICAP }],
+    ...settings }, sel: 0, inMatch: false, keys, listen: false,
     note: '', touch: false, sound, roster: [], stats: {}, pick: { at: [0, 0], locked: [false, false], rolled: [false, false] },
     rand: Math.random,
     tour: { draft: { ...TOURNAMENT_DEFAULTS }, chars: [], t: null, match: null, watch: false, skipping: false, last: null },
-    mode: 1, practice: { progress: newProgress(), tab: 0, find: false, ch: null, last: null } };
+    mode: 1, practice: { progress: newProgress(), tab: 0, find: false, onDiff: false, diff: 0, ch: null,
+      last: null } };
 }
 
 /** A tournament was loaded from the browser (main.js, at the start): the title offers to continue it. @param {Ui} ui @param {import('../sim/tournament.js').Tournament | null} t */
@@ -374,6 +386,8 @@ export function navigate(ui, nav, side = null) {
       return null;
     case 'modes':
       return modes(ui, nav);
+    case 'handicap':
+      return handicapScreen(ui, nav);
     case 'practice':
       return practice(ui, nav);
     case 'options':
@@ -386,7 +400,7 @@ export function navigate(ui, nav, side = null) {
       if (isOk(nav)) {
         s.target = MATCH_LENGTHS[ui.sel];
         if (s.players === 1) go(ui, 'level', LEVELS.indexOf(s.level));
-        else return toSelect(ui);                          // 2P has no CPU, so no level
+        else go(ui, 'handicap', HCAP_NEXT);                // 2P has no CPU, so no level: the handicaps (S27)
       } else if (nav === 'back') toModes(ui, s.players, MODE_MATCH);
       return null;
     case 'level':
@@ -525,6 +539,7 @@ function modes(ui, nav) {
     const pr = ui.practice;
     pr.tab = pr.progress.level;
     pr.find = !pr.progress.found && !pr.progress.passed.length;   // a first visit opens on FIND YOUR LEVEL (S26)
+    pr.onDiff = false;
     go(ui, 'practice', firstOpen(ui, pr.tab));
   } else if (isOk(nav) && ui.mode === 2 && ui.sel === MODE_TOURNAMENT) {
     if (ui.tour.t) go(ui, 'tmenu');                         // one is saved: continue it, or start a new one
@@ -533,10 +548,93 @@ function modes(ui, nav) {
   return null;
 }
 
+/**
+ * The 2P handicaps screen (S27), between the match length and the characters in a 2P match: each player's two
+ * handicaps (P1's rows, then P2's), then NEXT. Selections 0–3 are the rows (HCAP_ROW: which player and which
+ * handicap), 4 is NEXT.
+ */
+export const HCAP_ROWS = ['P1 LOWER MY STATS', 'P1 HEAD START', 'P2 LOWER MY STATS', 'P2 HEAD START', 'NEXT'];
+/** Each row's player and handicap. */
+export const HCAP_ROW = /** @type {const} */ ([{ side: 0, key: 'lower' }, { side: 0, key: 'head' },
+  { side: 1, key: 'lower' }, { side: 1, key: 'head' }]);
+/** NEXT's selection (the screen opens on it: handicaps are off unless someone chooses one). */
+export const HCAP_NEXT = HCAP_ROWS.length - 1;
+
+/** A handicap row's value as shown: OFF, –2 (stats), 2 POINTS (head start). @param {'lower' | 'head'} key @param {number} v */
+export const handicapLabel = (key, v) => (!v ? 'OFF' : key === 'lower' ? `–${v}` : `${v} POINT${v > 1 ? 'S' : ''}`);
+
+/**
+ * What a player's handicap does, in words (under the rows): "P1: speed, reach and power 2 lower, and P2 starts 1 point up".
+ * @param {import('../sim/handicap.js').Handicap} h @param {0 | 1} side
+ */
+export function handicapNote(h, side) {
+  const me = `P${side + 1}`, them = `P${2 - side}`, parts = [];
+  if (h.lower) parts.push(`speed, reach and power ${h.lower} lower`);
+  if (h.head) parts.push(`${them} starts ${h.head} point${h.head > 1 ? 's' : ''} up`);
+  return parts.length ? `${me}: ${parts.join(', and ')}` : `${me}: no handicap`;
+}
+
+/**
+ * Change a handicap row by `step` (stopping at 0 and HANDICAP_MAX, or wrapping for a tap).
+ * @param {Ui} ui @param {number} row @param {number} step @param {boolean} [wrap]
+ */
+export function changeHandicap(ui, row, step, wrap = false) {
+  const r = HCAP_ROW[row];
+  if (!r) return;
+  const hs = ui.settings.handicaps, h = { ...NO_HANDICAP, ...hs[r.side] }, n = HANDICAP_MAX + 1;
+  h[r.key] = wrap ? (keepStep(h[r.key]) + step + n) % n : keepStep(h[r.key] + step);
+  hs[r.side] = h;
+}
+
+/**
+ * The handicaps screen: up / down through the rows and NEXT, left / right change a row, OK on a row goes down (on
+ * NEXT: the characters); back to the match length.
+ * @param {Ui} ui @param {Nav} nav @returns {Effect}
+ */
+function handicapScreen(ui, nav) {
+  if (nav === 'up' || nav === 'down') upDown(ui, nav, HCAP_ROWS.length);
+  else if ((nav === 'left' || nav === 'right') && ui.sel < HCAP_NEXT) changeHandicap(ui, ui.sel, nav === 'left' ? -1 : 1);
+  else if (isOk(nav) && ui.sel === HCAP_NEXT) return toSelect(ui);
+  else if (isOk(nav)) upDown(ui, 'down', HCAP_ROWS.length);
+  else if (nav === 'back') go(ui, 'length', MATCH_LENGTHS.indexOf(ui.settings.target));
+  return null;
+}
+
+/**
+ * The handicaps of the match being set up or played (S27), P1's then P2's: a 2P single match's chosen ones; in a
+ * practice challenge P1's stats lowered by its difficulty (FIND YOUR LEVEL always plays NORMAL); none in a 1P match
+ * or a tournament.
+ * @param {Ui} ui @returns {import('../sim/handicap.js').Handicap[]}
+ */
+export function matchHandicaps(ui) {
+  const ch = ui.practice.ch;
+  if (ch) return [{ lower: isFind(ch) ? 0 : practiceSteps(ui), head: 0 }, NO_HANDICAP];
+  if (ui.tour.match || ui.settings.players !== 2) return [NO_HANDICAP, NO_HANDICAP];
+  return [0, 1].map(i => ({ lower: keepStep(ui.settings.handicaps[i]?.lower), head: keepStep(ui.settings.handicaps[i]?.head) }));
+}
+
+/**
+ * The stats a side plays with (S27): its character's, with a practice challenge's changes (a bot with 5s if it says
+ * so), then lowered by the side's handicap (or practice difficulty). main.js builds the match with it, and the
+ * characters screen's big bars show it.
+ * @param {Ui} ui @param {0 | 1} side @param {import('../sim/stats.js').Stats} base  the character's stats
+ * @returns {import('../sim/stats.js').Stats}
+ */
+export function sideStats(ui, side, base) {
+  const ch = ui.practice.ch;
+  const st = ch ? (side === 0 ? challengeStats(ch, base) : ch.botBase ? BASE_STATS : base) : base;
+  return lowerStats(st, matchHandicaps(ui)[side].lower);
+}
+
+/** The practice difficulty's stat steps (S27). @param {Ui} ui */
+export const practiceSteps = ui => PRACTICE_DIFFICULTIES[ui.practice.diff]?.lower ?? 0;
+
 /** Taps on the Practice Mode screen's tabs: this plus the practice level. */
 export const PRACTICE_TAB = 200;
 /** A tap on FIND YOUR LEVEL (S26). */
 export const PRACTICE_FIND = 190;
+/** A tap on the DIFFICULTY row (S27): it steps on. */
+export const PRACTICE_DIFF = 195;
 
 /** A practice level's first challenge without a tick (else its first). @param {Ui} ui @param {number} level */
 function firstOpen(ui, level) {
@@ -556,6 +654,7 @@ function toPracticeList(ui) {
   const pr = ui.practice, ch = pr.ch;
   pr.ch = null;
   pr.find = false;
+  pr.onDiff = false;
   if (isFind(ch)) {
     if (pr.last?.find) pr.tab = pr.progress.level;
     else pr.find = true;
@@ -575,6 +674,10 @@ function toPracticeList(ui) {
  */
 function practice(ui, nav) {
   const pr = ui.practice, n = practiceList(ui).length;
+  if (pr.onDiff && (nav === 'left' || nav === 'right' || isOk(nav))) {   // the DIFFICULTY row (S27)
+    stepDifficulty(ui, nav === 'left' ? -1 : 1, isOk(nav));
+    return null;
+  }
   if (nav === 'left' || nav === 'right') {
     const t = Math.min(PRACTICE_LEVELS.length - 1, Math.max(0, pr.tab + (nav === 'left' ? -1 : 1)));
     if (t !== pr.tab) {
@@ -582,10 +685,17 @@ function practice(ui, nav) {
       ui.sel = firstOpen(ui, t);
     }
   } else if (nav === 'up' || nav === 'down') {
+    // round and round: FIND YOUR LEVEL, the challenges, DIFFICULTY (S27)
     if (pr.find) {
-      pr.find = !n;
-      ui.sel = nav === 'down' ? 0 : Math.max(0, n - 1);
-    } else if (!n || ui.sel === (nav === 'up' ? 0 : n - 1)) pr.find = true;    // through FIND YOUR LEVEL
+      pr.find = false;
+      if (nav === 'down' && n) ui.sel = 0;
+      else { pr.onDiff = true; ui.sel = Math.max(0, n - 1); }
+    } else if (pr.onDiff) {
+      pr.onDiff = false;
+      if (nav === 'up' && n) ui.sel = n - 1;
+      else pr.find = true;
+    } else if (!n || (nav === 'up' && ui.sel === 0)) pr.find = true;
+    else if (nav === 'down' && ui.sel === n - 1) pr.onDiff = true;
     else upDown(ui, nav, n);
   } else if (nav === 'back') toModes(ui, 1, MODE_PRACTICE);
   else if (isOk(nav) && (pr.find || n)) {
@@ -595,6 +705,15 @@ function practice(ui, nav) {
     return toSelect(ui);
   }
   return null;
+}
+
+/**
+ * Change Practice Mode's difficulty (S27): left / right stop at NORMAL and HARDEST; OK (or a tap) steps on, wrapping.
+ * @param {Ui} ui @param {number} step @param {boolean} [wrap]
+ */
+export function stepDifficulty(ui, step, wrap = false) {
+  const n = PRACTICE_DIFFICULTIES.length, d = ui.practice.diff;
+  ui.practice.diff = wrap ? (d + 1) % n : Math.max(0, Math.min(n - 1, d + step));
 }
 
 /** The challenge after this one in the lists (Beginner's, then Improver's …), or null after the last. @param {import('../sim/practice.js').Challenge} ch */
@@ -911,6 +1030,12 @@ export function tap(ui, sel) {
     if (sel === null) return null;
     if (sel === PRACTICE_FIND) {
       ui.practice.find = true;
+      ui.practice.onDiff = false;
+      return navigate(ui, 'ok');
+    }
+    if (sel === PRACTICE_DIFF) {
+      ui.practice.find = false;
+      ui.practice.onDiff = true;
       return navigate(ui, 'ok');
     }
     if (sel >= PRACTICE_TAB) {
@@ -920,7 +1045,15 @@ export function tap(ui, sel) {
     }
     ui.sel = sel;
     ui.practice.find = false;
+    ui.practice.onDiff = false;
     return navigate(ui, 'ok');
+  }
+  if (ui.screen === 'handicap') {              // a row: select it, and step its value on (wrapping); NEXT: OK
+    if (sel === null) return null;
+    ui.sel = sel;
+    if (sel === HCAP_NEXT) return navigate(ui, 'ok');
+    changeHandicap(ui, sel, 1, true);
+    return null;
   }
   if (ui.screen === 'modes' && sel !== null && modeOff(ui).includes(sel)) return null;
   if (ui.screen === 'select') {                // touch is 1P: a character (or "?") is P1's pick; the CPU's panel rolls again
@@ -944,7 +1077,7 @@ function backFromSelect(ui) {
   const s = ui.settings;
   if (ui.practice.ch) toPracticeList(ui);
   else if (s.players === 1) go(ui, 'level', LEVELS.indexOf(s.level));
-  else go(ui, 'length', MATCH_LENGTHS.indexOf(s.target));
+  else go(ui, 'handicap', HCAP_NEXT);
 }
 
 /**
