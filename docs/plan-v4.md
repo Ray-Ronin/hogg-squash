@@ -26,14 +26,21 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), the stats are released as 2.23.0 (CP-
 - [x] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.29.0 (or a fix after it) *(2026-12-12, replayed: nothing to fix)*
 
 **Abilities** *(phase 3: written after the newcomers phase)*
-- [ ] **L5** Agree each character's ability *(you, planning only)*
+- [x] **L5** Agree each character's ability *(you, planning only)* *(2026-12-12)*
+- [ ] **A20** Ability mockups: the meter, the effects, the screens, pose sketches *(art)*
+- [ ] **S29** The ability framework (key, meter, ON / OFF, the characters screens) and Mr. Canales's level-ups *(2.30.0)*
+- [ ] **S30** Mr. Alvarado's throw, Mr. Sells's encore, Coach Zain's timeout, with effects drawn in code *(2.31.0)*
+- [ ] **S31** Bots use abilities, by level *(2.32.0)*
+- [ ] **A21** The four ability poses on the sheets *(art, SpriteCook)*
+- [ ] **S32** Practice Mode's four ability challenges and the new poses in play *(2.33.0)*
+- [ ] **CP-N** Play-test 10 and go-live *(you)*: the abilities, version 2.33.0 (or a fix after it)
 
 ---
 
 ## Rules for every session
 
 1. plan-v3's and plan-v2's rules still apply (one session per line, the Session log, tests and typecheck pass, ask before pushing).
-2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 (easier bots) 2.22.0, S23 (stat bars) 2.23.0, a fix after any bumps the last number; the newcomers sessions carry on: S24 2.24.0 to S27 2.27.0, S28 (feedback) is 2.28.0, and S28b (CP-M's fixes) 2.29.0. Planning lines (L4, L5, L6) don't change the version.
+2. **Versions: `2.<session>.<fix>`, carrying on.** S21 is 2.21.0, S22 (easier bots) 2.22.0, S23 (stat bars) 2.23.0, a fix after any bumps the last number; the newcomers sessions carry on: S24 2.24.0 to S27 2.27.0, S28 (feedback) is 2.28.0, and S28b (CP-M's fixes) 2.29.0; the abilities sessions carry on: S29 2.30.0, S30 2.31.0, S31 2.32.0, S32 2.33.0 (art lines A20 and A21 don't change it). Planning lines (L4, L5, L6) don't change the version.
 3. **The sim stays deterministic.** Stats are whole numbers from 1 to 10 read from `assets/characters.json`; each point is a fixed whole-number percentage of today's value (see L4), so no floats creep into `js/sim/`.
 4. **5 is today's value.** A character with 5 in every stat plays exactly as everyone does in 2.20.0; a test proves it.
 
@@ -41,9 +48,9 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), the stats are released as 2.23.0 (CP-
 
 | Effort | Lines |
 |---|---|
-| `low` | L4, L5, L6, CP-L, CP-M planning: interviews and plan edits |
-| `medium` | S28: a screen, an HTML box and a small Worker script; S23: one screen, small drawing code; S25: challenges on S24's framework; S26, S27: a match type, setup rows and a panel mark |
-| `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them; S22: retuning nine levels and adding two; S24: a new mode with a ball feeder |
+| `low` | L4, L5, L6, CP-L, CP-M, CP-N planning: interviews and plan edits |
+| `medium` | S28: a screen, an HTML box and a small Worker script; S23: one screen, small drawing code; S25: challenges on S24's framework; S26, S27: a match type, setup rows and a panel mark; A20, A21: mockups and poses; S32: challenges and frame hooks |
+| `high` | S21: touches the sim's speed, reach and power, and the CPU's use of them; S22: retuning nine levels and adding two; S24: a new mode with a ball feeder; S29, S30, S31: the ability framework, three new rules in the sim, the CPU's use of them |
 
 ## Decisions made while writing this plan (2026-12-08, the owner's calls)
 
@@ -357,24 +364,146 @@ If there's something to fix, add a fix-up session and don't tick CP-M. If not, t
 
 ---
 
-## L5: Agree each character's ability *(phase 3, written at CP-M)*
-
-Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "shortcut" (a sudden drop shot), Mr. Sells's trombone "slide" (a long lunge), Coach Zain's "timeout" (a brief slow-down). How it's triggered (a meter filled by rallies, or once a game), and what art or sounds each needs, is settled here.
+## L5: Agree each character's ability *(phase 3, written at CP-M)* *(done 2026-12-12)*
 
 **Goal:** one ability per character, agreed well enough to write the build sessions (S29 on, versions 2.30.0 on) and any art (A…) or sound lines they need.
 
-**Settle:**
-- **What each ability does:** starting from the ideas above, and how it fits the character's stats (L4) so no one is simply best.
-- **How it's triggered:** a meter filled by rallies or points won, once a game, or something else; which button; how a player sees it's ready.
-- **Who gets it:** humans and bots (when and how often each bot level uses it), single matches, tournaments; off in Practice Mode and FIND YOUR LEVEL, or its own challenges; a 2P handicap or an option to switch abilities off.
-- **Art and sounds:** new frames on the characters' sheets, an effect on the court, a sound for each (ElevenLabs, as A6), and whether the owner wants mockups first.
-- **On the characters screens:** a name and a line for each ability by the stat bars.
-- **How it's split** into sessions, and the play-test checkpoint after them (CP-N).
+**Agreed with the owner (2026-12-12):**
+- **Called "ABILITY" everywhere:** no names of their own. On the characters screens, by the stat bars: ABILITY and one line saying what it does.
+- **Mr. Alvarado (5 / 3 / 7): the throw** (makes up for his reach of 3). With his meter full, he presses the ability key **at the moment** a ball is passing out of his reach (not armed beforehand): he throws it back with a normal-power return, and the meter empties. Pressed when no ball is out of reach, nothing happens and the meter stays full. Line: "Press it as a ball gets past you: he throws it back."
+- **Mr. Canales (5 / 5 / 5): levels up when he loses a point** *(passive, no meter, no key).* In a game to 9 or 11, each point he loses adds 1 to one random stat. In a game to 5 or 7, each point he loses adds 2: either +1 to two different stats or +2 to one (random). A stat stops at 10 (a full stat isn't picked; with all three at 10 nothing changes). **Back to 5 / 5 / 5 at the start of each game.** The random picks come from the match's seeded random numbers, so replays and tests stay deterministic. Line: "Every point he loses makes him stronger."
+- **Mr. Sells (3 / 7 / 5): encore.** With his meter full, the ability key gives his **next 3 shots** extra speed, each faster than the one before (default +10%, +20%, +30% of the shot's power), and each ricochets **off one extra wall** before it can be played (an extra side-wall bounce on its way back). The extra bounce is done in the sim around the physics core, never in `squash-physics.js`; S30 settles exactly how and measures it. Line: "His next 3 shots speed up and bounce off an extra wall."
+- **Coach Zain (7 / 5 / 3): timeout.** With his meter full, the ability key slows **the ball to half speed for 2 seconds**; the players move as normal, so his speed of 7 gets him there. Done with a whole-number frame step for the ball (it moves every other frame, or half its step), so nothing turns into floats. Line: "Slows the ball down for 2 seconds."
+- **The meter** (Alvarado, Sells, Zain): a bar under the score panel, **20 pips, one for each hit you make** (about 3 long rallies to fill), kept between points, empties on use, **reset to empty at the start of each game**. It flashes when full. Mr. Canales has no meter; his panel shows his current stats instead (three small pips bars).
+- **The ability key:** **P1 `H`** (beside F and G), **P2 Numpad Enter** (the "Laptop keys for P2" button puts it on `;`), **pads Y / Triangle**, **touch: a third round button above HARD and SOFT** (shown only for a character with an active ability). Remappable on the options screen; the key test shows it. Input gains a seventh action, `ability`.
+- **Bots use them, by level:** never at levels 1–2; sometimes at 3–7 (a chance each time it would help); at 8–11 as soon as it helps (Alvarado: a ball it can't reach; Sells: a point it's attacking; Zain: a ball it's late for).
+- **ABILITIES ON / OFF:** a row on the 1P and 2P match setup and the tournament setup (default **ON**), and on Practice Mode's screen (default **OFF** in the challenges); always OFF in FIND YOUR LEVEL. Saved with the other settings. OFF plays exactly as 2.29.0; a test proves it.
+- **Practice Mode gets four ability challenges**, one per character (that character picked for you, abilities on): e.g. Alvarado: save 3 balls with the throw; Canales: come back from 0–5 down in a game to 7; Sells: win 3 points with encore; Zain: reach 3 drops with the timeout. They go on the Improver level (S32 settles the goals and measures them).
+- **Art: effects drawn in code** (Zain's slow-mo tint and a clock, Sells's ball trail and a note symbol, Canales's "+1 SPEED" pop-up, Alvarado's throw arc), **plus new sheet frames from SpriteCook** (Alvarado's throw pose; Sells's trombone blast; Zain's "T" timeout sign; Canales's arms-up level-up), and **mockups first** (A20) before the frames are made (A21).
+- **Sound:** nothing new for now (the owner didn't pick it); the effects use the existing sounds. A sound line can be added after CP-N.
+- **Balance** is judged in play at CP-N; S31 measures each character against the others with abilities on (CPU against CPU, as S21 did) and notes the shares.
+
+**Lines:** A20 (mockups), S29 (the framework and Mr. Canales), S30 (the three active abilities, effects in code), S31 (bots), A21 (sheet frames), S32 (practice challenges and the frames in the game), CP-N.
 
 **Starter prompt** (planning-only session; suggested effort: low, an interview and plan edits)
 ```text
 Planning only: change no files except docs/plan-v4.md, docs/decisions.md and CLAUDE.md's status line.
 Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L4, L5). Interview me about each character's ability, starting from L5's ideas and its list of things to settle. Write what's agreed into L5, add the build sessions (S29 on, versions 2.30.0 on), any art or sound lines and a CP-N checkpoint, each with a starter prompt, update the Session log, decisions.md and CLAUDE.md's status line, tick L5 and commit. Ask me before pushing.
+```
+
+---
+
+## A20: Ability mockups *(art, no version change)*
+
+**Goal:** the owner sees how the abilities look before any code or frames.
+
+**In scope:** mockups (PNG, 640×360, in the game's style, not committed to `public/`) of: the score panel with the meter (empty, part-full, full and flashing) and Mr. Canales's stat pips instead; the characters screen with ABILITY and its line under the big stat bars; each effect on the court (Zain's slow-mo tint and clock, Sells's trail and note, Canales's "+1 SPEED" pop-up, Alvarado's throw arc); the touch ability button. Rough sketches of the four new poses for A21. The owner picks; what's picked goes into L5 and decisions.md.
+
+**Starter prompt** (suggested effort: medium, mockups and the owner's picks)
+```text
+Read CLAUDE.md, docs/decisions.md, docs/art-style-guide.md and docs/plan-v4.md (L5, A20). Make A20's mockups and show them to me; write what I pick into L5 and decisions.md, update the Session log, tick A20 and commit. Ask me before pushing.
+```
+
+---
+
+## S29: The ability framework and Mr. Canales *(2.30.0)*
+
+**Goal:** everything abilities share, with the one passive ability working.
+
+**In scope**
+1. `ability` in `assets/characters.json` for each character (kind, the line for the characters screen) and `js/sim/abilities.js`.
+2. The seventh input action, `ability`: P1 `H`, P2 Numpad Enter (laptop keys `;`), pads Y / Triangle, touch button (only for an active ability); remappable, in the key test; `docs/controls.md` updated.
+3. The meter in the sim (20 pips, a pip a hit, kept between points, reset each game, empties on use) and under the score panel (flashing when full); Mr. Canales's stat pips instead of a meter.
+4. **Mr. Canales's ability** as L5 says, with seeded random picks.
+5. ABILITIES ON / OFF on the 1P and 2P match setup, the tournament setup and Practice Mode (defaults as L5), saved; FIND YOUR LEVEL always off. Pressing the key with the active abilities not built yet does nothing.
+6. ABILITY and its line on the characters screens.
+- Tests: OFF and every bot-free match without the key play exactly as 2.29.0; the meter's fill, keep, reset; Canales's gains (to 9/11 and to 5/7, the cap, the reset, deterministic); the key mapping and remap; the words in the font.
+
+**Done when…** as above; tests and typecheck pass; no console messages; 2.30.0 in the corner.
+
+**Starter prompt** (suggested effort: high, a new input action, a sim module and several screens)
+```text
+Read CLAUDE.md, docs/decisions.md, docs/controls.md and docs/plan-v4.md (rules, L5, A20, S29). Build S29 as written, version 2.30.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S29 and commit. Ask me before pushing.
+```
+
+---
+
+## S30: The three active abilities *(2.31.0)*
+
+**Goal:** Mr. Alvarado's throw, Mr. Sells's encore and Coach Zain's timeout, for human players, with their effects drawn in code (as A20 picked).
+
+**In scope**
+1. **Throw:** pressed with a full meter while a ball is passing out of his reach (the window: from leaving his hit zone until it would be his lost point); a normal-power return from where the ball is; otherwise nothing and the meter stays full.
+2. **Encore:** the next 3 shots +10% / +20% / +30% power (whole-number percentages) and one extra wall bounce each, done around the physics core (`squash-physics.js` untouched; its tests pass); measure how often encore shots are returned (CPU at levels 5 and 9) and note it.
+3. **Timeout:** the ball at half speed for 2 seconds (about 115 frames), whole numbers only; the opponent's ball too if it's in play.
+4. The effects (A20's picks), using existing sounds.
+- Tests: each ability does what L5 says and only then; the meter empties; determinism (a replay with abilities matches); OFF unchanged.
+
+**Done when…** all three play as written; tests and typecheck pass; no console messages; 2.31.0 in the corner.
+
+**Starter prompt** (suggested effort: high, three new rules in the sim, one needing measuring)
+```text
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, L5, A20, S29, S30). Build S30 as written, version 2.31.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S30 and commit. Ask me before pushing.
+```
+
+---
+
+## S31: Bots use abilities *(2.32.0)*
+
+**Goal:** bots use their character's ability as L5 says, by level.
+
+**In scope:** never at 1–2, a chance when it helps at 3–7, as soon as it helps at 8–11 (seeded, deterministic); in single matches, tournaments (a skipped match plays them too) and bot drills. **Measure** (CPU against CPU, levels 1, 5 and 9, abilities on): each character against each other and against the same character with abilities off; note the shares in the Session log for CP-N.
+- Tests: no use at 1–2; use at 8–11 when it helps; skip = watch with abilities.
+
+**Done when…** as above; tests and typecheck pass; 2.32.0 in the corner.
+
+**Starter prompt** (suggested effort: high, CPU decisions and measuring)
+```text
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, L5, S29, S30, S31). Build S31 as written, version 2.32.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S31 and commit. Ask me before pushing.
+```
+
+---
+
+## A21: Ability poses on the sheets *(art, SpriteCook, no version change)*
+
+**Goal:** the four new poses from A20's sketches: Mr. Alvarado's throw, Mr. Sells's trombone blast, Coach Zain's "T" timeout sign, Mr. Canales's arms-up level-up; on each character's sheet, in the same size, palette and pipeline as A14–A19 (SpriteCook, then cleaned up), with their frame names in `assets/characters.json`. The owner approves each.
+
+**Starter prompt** (suggested effort: medium, generation and clean-up of four poses)
+```text
+Read CLAUDE.md, docs/decisions.md, docs/art-style-guide.md, art/spritecook-manifest.md and docs/plan-v4.md (L5, A20, A21). Make A21's four poses, show me each, add them to the sheets and the manifest, update the Session log, tick A21 and commit. Ask me before pushing.
+```
+
+---
+
+## S32: Ability challenges and the new poses *(2.33.0)*
+
+**Goal:** Practice Mode's four ability challenges, and A21's poses in play.
+
+**In scope:** the four challenges on the Improver level, as L5 lists (goals settled and measured with `test/measure-practice.js`), with that character picked and abilities on; each pose shown when its ability fires (a character without the frame keeps its normal one).
+- Tests: the challenges' goals; the poses picked at the right moment; a missing frame falls back.
+
+**Done when…** as above; tests and typecheck pass; no console messages; 2.33.0 in the corner.
+
+**Starter prompt** (suggested effort: medium, challenges on S24's framework and frame hooks)
+```text
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, L5, A21, S32). Build S32 as written, version 2.33.0. Update the Session log, decisions.md and CLAUDE.md's status line, tick S32 and commit. Ask me before pushing.
+```
+
+---
+
+## CP-N: Play-test 10 and go-live *(you)*
+
+1. Play each character with abilities on, 1P and 2P, computer and phone: is the key easy to reach, the meter clear, each ability fun? Is any character now clearly best or worst?
+2. Play bots at low and high levels: do they use abilities fairly?
+3. Abilities OFF: does it play as before? The four practice challenges: do they teach each ability?
+4. Do you want a sound for each ability (an ElevenLabs line)?
+5. Anything to fix becomes a small fix-up session (S32b …) and this is replayed. When nothing is left: approve the push and check https://roninray.com/hogg-squash/ in a private window.
+
+**Starter prompt** (planning-only session; suggested effort: low)
+```text
+Planning only: change no files except docs/plan-v4.md, docs/decisions.md, the version (js/version.js, package.json) and CLAUDE.md's status line.
+Read docs/plan-v4.md and its Session log. My CP-N feedback: <notes>.
+If there's something to fix, add a fix-up session and don't tick CP-N. If not, tick CP-N and commit. Ask me before pushing.
 ```
 
 ---
@@ -487,3 +616,5 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L4, L5)
   - **Next:** CP-M replayed (play-test 9).
 - 2026-12-12, CP-M (replayed): **play-test 9 found nothing more to fix; the newcomers phase (Practice Mode, FIND YOUR LEVEL, the handicaps) and the feedback box are released as 2.29.0.** CP-M is ticked; the push and the check at https://roninray.com/hogg-squash/ wait for the owner's go-ahead.
   - **Next:** L5 (agree each character's ability; phase 3).
+- 2026-12-12, **L5 ticked: the abilities agreed with the owner.** Called ABILITY everywhere (no names of their own). Mr. Alvarado throws back a ball out of his reach (key pressed at the moment, full meter); Mr. Canales gains stats each point he loses (+1 random in a game to 9 or 11, +2 split or together in a game to 5 or 7; cap 10; reset each game; passive); Mr. Sells's next 3 shots get faster and faster and each bounces off an extra wall (full meter; first a push away, then changed, the owner's call); Coach Zain slows the ball to half speed for 2 seconds (full meter). A meter of 20 pips, a pip a hit, reset each game. Key: P1 H (the owner's call), P2 Numpad Enter, pads Y, a touch button. Bots by level (never 1–2, sometimes 3–7, when it helps 8–11). ABILITIES ON / OFF in matches, tournaments and Practice Mode; four ability challenges. Effects drawn in code plus four new poses (SpriteCook), mockups first; no new sounds for now.
+  - **Next:** A20 (mockups), then S29.

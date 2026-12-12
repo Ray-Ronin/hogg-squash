@@ -454,3 +454,13 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 
 ## After the newcomers phase (2026-12-12, CP-M)
 - **The newcomers phase and the feedback box are released as 2.29.0:** CP-M's replay found nothing more to fix. Next is phase 3, abilities (L5).
+
+## Abilities (2026-12-12, L5, the owner's calls)
+- **One ability per character, called ABILITY** on the characters screens (no names of their own), with one line saying what it does.
+- **Mr. Alvarado:** with a full meter, the ability key pressed as a ball passes out of his reach throws it back (normal power). **Mr. Canales (passive):** each point he loses adds +1 to a random stat (games to 9 or 11) or +2, split or together (games to 5 or 7); cap 10; back to 5 / 5 / 5 each game; seeded random. **Mr. Sells:** with a full meter, his next 3 shots get progressively faster and each bounces off one extra wall. **Coach Zain:** with a full meter, the ball goes half speed for 2 seconds.
+- **Meter:** 20 pips, a pip per hit made, kept between points, reset each game, empties on use, flashes when full.
+- **Key:** a seventh action, `ability`: P1 **H**, P2 Numpad Enter (laptop `;`), pads Y / Triangle, a touch button; remappable.
+- **Bots:** never at levels 1–2, sometimes at 3–7, whenever it helps at 8–11.
+- **ABILITIES ON / OFF** on match, tournament and Practice Mode setup (ON in matches, OFF in practice challenges except the four ability challenges); always OFF in FIND YOUR LEVEL. OFF plays as 2.29.0.
+- **Art:** effects drawn in code and four new poses (SpriteCook), mockups first (A20, A21). No new sounds for now.
+- **The sim stays deterministic and the physics core untouched:** whole numbers only; the encore's extra bounce and the timeout's slow-down are done around `squash-physics.js`.
