@@ -38,12 +38,12 @@ import { cardBelow } from './cards.js';
 import { BASE_STATS } from '../sim/stats.js';
 import { CHALLENGES, PRACTICE_LEVELS, challengesOf, newProgress, recordPass, hasBot, FIND_LEVEL, isFind, placeLevel,
   suggestChallenge, recordFound, challengeStats } from '../sim/practice.js';
-import { HANDICAP_MAX, NO_HANDICAP, PRACTICE_DIFFICULTIES, keepStep, lowerStats } from '../sim/handicap.js';
+import { NO_HANDICAP, PRACTICE_DIFFICULTIES, keepStep, keepHead, handicapMax, lowerStats } from '../sim/handicap.js';
 
 /**
  * @typedef {'title' | 'length' | 'level' | 'select' | 'assign' | 'match' | 'pause' | 'result' | 'options' | 'keytest' |
  *   'tmenu' | 'tconfirm' | 'tsetup' | 'tselect' | 'bracket' | 'tcard' | 'champion' | 'modes' | 'practice' |
- *   'handicap' | 'feedback'} ScreenName
+ *   'handicap' | 'feedback' | 'flash'} ScreenName
  */
 /**
  * The tournament setup screen's choices (kept between visits).
@@ -403,6 +403,10 @@ export function navigate(ui, nav, side = null) {
     case 'keytest':
       if (nav === 'back') go(ui, 'options', KEY_TEST);
       return null;
+    case 'flash':                        // the flash card (S28b): OK (or Start, or a tap) plays; back pauses
+      if (isOk(nav)) go(ui, 'match');
+      else if (nav === 'back') go(ui, 'pause');
+      return null;
     case 'feedback':                     // the box takes the typing; only back (Esc, B, SOFT) closes it from here
       return nav === 'back' ? closeFeedback(ui) : null;
     case 'length':
@@ -410,7 +414,10 @@ export function navigate(ui, nav, side = null) {
       if (isOk(nav)) {
         s.target = MATCH_LENGTHS[ui.sel];
         if (s.players === 1) go(ui, 'level', LEVELS.indexOf(s.level));
-        else go(ui, 'handicap', HCAP_NEXT);                // 2P has no CPU, so no level: the handicaps (S27)
+        else {                                             // 2P has no CPU, so no level: the handicaps (S27)
+          s.handicaps = s.handicaps.map(h => ({ ...NO_HANDICAP, ...h, head: keepHead(h?.head, s.target) }));   // S28b: below the length
+          go(ui, 'handicap', HCAP_NEXT);
+        }
       } else if (nav === 'back') toModes(ui, s.players, MODE_MATCH);
       return null;
     case 'level':
@@ -429,7 +436,7 @@ export function navigate(ui, nav, side = null) {
         return 'resume';
       }
       if (isOk(nav)) {
-        go(ui, 'match');
+        go(ui, startScreen(ui));                          // a flash challenge first explains the flash (S28b)
         return 'start';
       }
       if (nav === 'back' && ui.tour.match) {              // a tournament match: back to the bracket
@@ -456,7 +463,7 @@ export function navigate(ui, nav, side = null) {
         return 'resume';
       }
       if (nav === 'ok' && item === PAUSE_ITEMS[1]) {
-        go(ui, 'match');
+        go(ui, startScreen(ui));
         return 'restart';
       }
       if ((nav === 'ok' || nav === 'left' || nav === 'right') && item === PAUSE_ITEMS[2]) return toggleSound(ui);
@@ -585,14 +592,16 @@ export function handicapNote(h, side) {
 }
 
 /**
- * Change a handicap row by `step` (stopping at 0 and HANDICAP_MAX, or wrapping for a tap).
+ * Change a handicap row by `step` (stopping at 0 and the row's most, 3 stat steps or a 5-point head start (S28b), or
+ * wrapping for a tap).
  * @param {Ui} ui @param {number} row @param {number} step @param {boolean} [wrap]
  */
 export function changeHandicap(ui, row, step, wrap = false) {
   const r = HCAP_ROW[row];
   if (!r) return;
-  const hs = ui.settings.handicaps, h = { ...NO_HANDICAP, ...hs[r.side] }, n = HANDICAP_MAX + 1;
-  h[r.key] = wrap ? (keepStep(h[r.key]) + step + n) % n : keepStep(h[r.key] + step);
+  const hs = ui.settings.handicaps, h = { ...NO_HANDICAP, ...hs[r.side] }, max = handicapMax(r.key, ui.settings.target);
+  const n = max + 1;
+  h[r.key] = wrap ? (keepStep(h[r.key], max) + step + n) % n : keepStep(h[r.key] + step, max);
   hs[r.side] = h;
 }
 
@@ -620,7 +629,7 @@ export function matchHandicaps(ui) {
   const ch = ui.practice.ch;
   if (ch) return [{ lower: isFind(ch) ? 0 : practiceSteps(ui), head: 0 }, NO_HANDICAP];
   if (ui.tour.match || ui.settings.players !== 2) return [NO_HANDICAP, NO_HANDICAP];
-  return [0, 1].map(i => ({ lower: keepStep(ui.settings.handicaps[i]?.lower), head: keepStep(ui.settings.handicaps[i]?.head) }));
+  return [0, 1].map(i => ({ lower: keepStep(ui.settings.handicaps[i]?.lower), head: keepHead(ui.settings.handicaps[i]?.head, ui.settings.target) }));
 }
 
 /**
@@ -757,7 +766,7 @@ function practiceResult(ui, nav) {
   if (!isOk(nav)) return null;
   const item = items[ui.sel], l = ui.practice.last;
   if (item === P.again || item === P.replay) {
-    go(ui, 'match');
+    go(ui, startScreen(ui));
     return 'rematch';
   }
   if (l?.find && ui.sel === 0) {                            // TRY the suggested challenge: straight to the controllers
@@ -1083,7 +1092,7 @@ export function tap(ui, sel) {
     return navigate(ui, 'ok', 0);
   }
   if (sel === null) {
-    if (ui.screen === 'assign' || ui.screen === 'tcard') return navigate(ui, 'ok');
+    if (ui.screen === 'assign' || ui.screen === 'tcard' || ui.screen === 'flash') return navigate(ui, 'ok');
     if (ui.screen === 'keytest') return navigate(ui, 'back');
     return null;
   }
@@ -1229,5 +1238,16 @@ export function assignInMatch(ui) {
 
 /** The screens that draw the match (with their own panel over it, apart from 'match'). @param {Ui} ui */
 export function showsMatch(ui) {
-  return ui.screen === 'assign' || ui.screen === 'match' || ui.screen === 'pause' || ui.screen === 'result';
+  return ui.screen === 'assign' || ui.screen === 'match' || ui.screen === 'pause' || ui.screen === 'result' ||
+    ui.screen === 'flash';
 }
+
+/**
+ * Whether a challenge with the white flash is being played (S28b, the owner's CP-M notes): each time one starts (from
+ * the controllers, TRY AGAIN or START AGAIN) a card over the court first says what the flash means.
+ * @param {Ui} ui
+ */
+export const flashCard = ui => !!ui.practice.ch?.flash;
+
+/** The screen a match or challenge starts on: the flash card, or straight into play. @param {Ui} ui @returns {ScreenName} */
+const startScreen = ui => (flashCard(ui) ? 'flash' : 'match');

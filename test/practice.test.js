@@ -10,7 +10,8 @@ import { FP, predict } from '../public/hogg-squash/js/squash-physics.js';
 import { CHALLENGES, PRACTICE_LEVELS, challengesOf, challengeById, challengeStats, feedBall, serveTargetBox,
   makeDrillWorld, stepDrill, judge, goalCounts, goalMet, progressLines, newProgress, recordPass, loadPractice,
   savePractice, PRACTICE_KEY, DRILL_TIMING, hasBot, isDrillKind, applyStart, FIND_LEVEL, isFind, makeLossLog, logLosses,
-  lossKind, placeLevel, suggestChallenge, recordFound, FIND_SUGGEST } from '../public/hogg-squash/js/sim/practice.js';
+  lossKind, placeLevel, suggestChallenge, recordFound, FIND_SUGGEST, FIND_PLACES, paceStep, fasterParams, PACE_STEP
+} from '../public/hogg-squash/js/sim/practice.js';
 import { levelParams } from '../public/hogg-squash/js/sim/difficulty.js';
 import { BASE_STATS } from '../public/hogg-squash/js/sim/stats.js';
 import { makeCpu, cpuActions } from '../public/hogg-squash/js/sim/cpu.js';
@@ -19,11 +20,13 @@ import { turnOf, makeWorld, stepWorld } from '../public/hogg-squash/js/sim/world
 import { makeRef, refActions } from './reference-player.js';
 import { LINES } from '../public/hogg-squash/js/sim/court-rules.js';
 import { makeUi, navigate, matchOver, setRoster, setPractice, tap, pauseLabels, resultItems, isDrill, practiceList,
-  nextChallenge, PRACTICE_TAB, PRACTICE_FIND, PRACTICE_RESULT, PAUSE_PRACTICE, MODE_ITEMS, TITLE_ITEMS } from '../public/hogg-squash/js/ui/screens.js';
+  nextChallenge, PRACTICE_TAB, PRACTICE_FIND, PRACTICE_RESULT, PAUSE_PRACTICE, MODE_ITEMS, TITLE_ITEMS, flashCard, showsMatch,
+  autoPause } from '../public/hogg-squash/js/ui/screens.js';
+import { FLASH_TEXT, FLASH_LAYOUT } from '../public/hogg-squash/js/ui/flash.js';
 import { PRACTICE_TEXT, PRACTICE_LAYOUT, challengeLine } from '../public/hogg-squash/js/ui/practice.js';
 import { MODES_HINT, MODES_TOUCH_HINT } from '../public/hogg-squash/js/ui/modes.js';
 import { PRACTICE_RESULT_TEXT, practiceLines, FIND_WHY } from '../public/hogg-squash/js/ui/result.js';
-import { DRILL_TEXT, drillIntro } from '../public/hogg-squash/js/render/hud.js';
+import { DRILL_TEXT, drillIntro, fasterLine } from '../public/hogg-squash/js/render/hud.js';
 import { selectLine } from '../public/hogg-squash/js/ui/select.js';
 import { parseFonts, glyphFor, measureWith } from '../public/hogg-squash/js/render/text.js';
 
@@ -366,6 +369,8 @@ test('a drill: characters (P1 only) → controllers → play; pause says START A
 test('the result: passed (ticked, saved once), NEXT CHALLENGE, TRY AGAIN, BACK TO PRACTICE; a lost game is NOT YET', () => {
   const ui = onPractice();
   run(ui, ['ok', 'ok', 'ok']);                             // RUN AND HIT, the character, the controllers
+  assert.equal(ui.screen, 'flash', 'the flash card first (S28b)');
+  run(ui, ['ok']);
   assert.equal(ui.screen, 'match');
   assert.equal(matchOver(ui, { winner: 0, scores: [0, 0], passed: true }), 'psave', 'the first pass is saved');
   assert.deepEqual(ui.practice.progress.passed, ['run-and-hit']);
@@ -374,6 +379,8 @@ test('the result: passed (ticked, saved once), NEXT CHALLENGE, TRY AGAIN, BACK T
     { head: 'PASSED! RUN AND HIT', lines: ['You can run and hit!', PRACTICE_RESULT_TEXT.ticked] });
   ui.sel = 1;
   assert.deepEqual(run(ui, ['ok']), ['rematch'], 'TRY AGAIN');
+  assert.equal(ui.screen, 'flash', 'TRY AGAIN shows the flash card again');
+  run(ui, ['ok']);
   assert.equal(matchOver(ui, { winner: 0, scores: [0, 0], passed: true }), null, 'passed again: nothing new to save');
   ui.sel = 0;
   assert.deepEqual(run(ui, ['ok']), ['prepare'], 'NEXT CHALLENGE: straight to the controllers');
@@ -385,7 +392,7 @@ test('the result: passed (ticked, saved once), NEXT CHALLENGE, TRY AGAIN, BACK T
   run(m, ['down', 'down', 'down', 'down', 'ok']);           // FIRST RALLY
   assert.equal(m.practice.ch?.kind, 'match');
   assert.ok(!isDrill(m));
-  run(m, ['ok', 'ok']);
+  run(m, ['ok', 'ok', 'ok']);                                 // the character, the controllers, the flash card
   assert.equal(matchOver(m, { winner: 1, scores: [3, 5] }), null);
   assert.deepEqual(resultItems(m), [PRACTICE_RESULT.again, PRACTICE_RESULT.back]);
   assert.equal(practiceLines(/** @type {any} */ (m.practice.last), /** @type {any} */ ({ match: { winner: 1, scores: [3, 5] } }),
@@ -396,12 +403,81 @@ test('the result: passed (ticked, saved once), NEXT CHALLENGE, TRY AGAIN, BACK T
   assert.deepEqual(m.practice.progress.passed, []);
   // the last Beginner challenge passed moves your level up, and the result says so
   const u = onPractice({ passed: challengesOf(0).slice(0, 5).map(c => c.id), level: 0 });
-  run(u, ['ok', 'ok', 'ok']);
+  run(u, ['ok', 'ok', 'ok', 'ok']);                         // with the flash card
   assert.equal(u.practice.ch?.id, 'shorter-reach', 'opens on the one without a tick');
   matchOver(u, { winner: 0, scores: [0, 0], passed: true });
   assert.equal(u.practice.progress.level, 1);
   assert.equal(practiceLines(/** @type {any} */ (u.practice.last), /** @type {any} */ ({ match: {} }), []).lines[1],
     PRACTICE_RESULT_TEXT.up + 'IMPROVER');
+});
+
+test('S28b: the flash card before each flash challenge (from the controllers, TRY AGAIN and START AGAIN), not the others', () => {
+  const ui = onPractice();
+  run(ui, ['ok', 'ok']);                                   // RUN AND HIT, the character: the controllers
+  assert.ok(flashCard(ui));
+  assert.deepEqual(run(ui, ['ok']), ['start']);
+  assert.equal(ui.screen, 'flash');
+  assert.ok(showsMatch(ui), 'the court is drawn behind it');
+  assert.equal(autoPause(ui), false, 'nothing is playing yet');
+  assert.deepEqual(run(ui, ['back']), [null]);
+  assert.equal(ui.screen, 'pause', 'back: the pause menu');
+  ui.sel = pauseLabels(ui).indexOf(PAUSE_PRACTICE.restart);
+  assert.deepEqual(run(ui, ['ok']), ['restart']);
+  assert.equal(ui.screen, 'flash', 'START AGAIN: the card again');
+  assert.deepEqual(tap(ui, null), null);
+  assert.equal(ui.screen, 'match', 'a tap plays');
+  run(ui, ['back']);
+  ui.sel = 0;
+  run(ui, ['ok']);
+  assert.equal(ui.screen, 'match', 'resuming skips it');
+  // Start (Enter, a pad's Start) plays too
+  run(ui, ['back']);
+  ui.sel = pauseLabels(ui).indexOf(PAUSE_PRACTICE.restart);
+  run(ui, ['ok', 'start']);
+  assert.equal(ui.screen, 'match');
+  // every flash challenge has it, no other one does, and FIND YOUR LEVEL doesn't
+  for (const c of [...CHALLENGES, FIND_LEVEL]) {
+    const u = onPractice();
+    u.practice.ch = c;
+    assert.equal(flashCard(u), c.flash, c.id);
+  }
+  const n = onPractice();
+  run(n, ['right', 'ok', 'ok', 'ok']);                     // Improver: NO FLASH, straight in
+  assert.equal(n.practice.ch?.id, 'no-flash');
+  assert.equal(n.screen, 'match');
+});
+
+test('S28b: Pressure speeds up every 3 in a row, to 4 steps past level 9\'s pace; a miss starts it at the start pace', () => {
+  const ch = /** @type {any} */ (challengeById('pressure'));
+  assert.deepEqual(ch.speedUp, { every: 3, steps: 4 });
+  assert.ok(CHALLENGES.every(c => c === ch || !c.speedUp), 'only Pressure');
+  const w = makeDrillWorld(ch), base = levelParams(9);
+  const steps = [0, 1, 2, 3, 5, 6, 8, 9, 12, 14, 40].map(done => { w.drill.counts.done = done; return paceStep(w.drill); });
+  assert.deepEqual(steps, [0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 4]);
+  assert.equal(fasterParams(base, 2).speed, levelParams(11).speed, 'two steps: level 11\'s pace');
+  assert.equal(fasterParams(base, 2).gravity, levelParams(11).gravity);
+  assert.equal(fasterParams(base, 4).speed, base.speed + 4 * PACE_STEP.speed);
+  assert.equal(fasterParams(base, 0), base);
+  assert.equal(base.speed, levelParams(9).speed, 'the base is kept');
+  w.drill.counts.done = 0;
+  const toFeed = () => { for (let i = 0; i < 2000 && w.drill.phase !== 'feed'; i++) stepDrill(w, STILL); };
+  const toEnd = () => { const n = w.drill.n; for (let i = 0; i < 2000 && w.drill.n === n; i++) stepDrill(w, STILL); };
+  toFeed();
+  assert.equal(w.params.speed, base.speed, 'the first feed: level 9\'s pace');
+  toEnd();                                                 // missed
+  w.drill.counts.done = 7;                                 // as if 7 in a row
+  toFeed();
+  assert.equal(w.params.speed, base.speed + 2 * PACE_STEP.speed);
+  const spot = ch.feeds[w.drill.n % ch.feeds.length], l = /** @type {any} */ (w.landing);
+  assert.ok(Math.abs(l.x - spot.x) <= 2 && Math.abs(l.z - spot.z) <= 2, `the faster feed still lands on its spot (${l.x}, ${l.z})`);
+  toEnd();
+  assert.equal(w.drill.counts.done, 0, 'the miss starts the run again');
+  toFeed();
+  assert.equal(w.params.speed, base.speed, 'and the pace');
+  assert.equal(levelParams(9).speed, base.speed);
+  const other = makeDrillWorld(/** @type {any} */ (challengeById('back-corners')));
+  other.drill.counts.done = 9;
+  assert.equal(paceStep(other.drill), 0, 'other drills keep their pace');
 });
 
 test('Practice Mode\'s words are in the font and fit', () => {
@@ -424,6 +500,10 @@ test('Practice Mode\'s words are in the font and fit', () => {
     ...CHALLENGES.map(c => PRACTICE_RESULT_TEXT.tryFirst + c.name)]) fits('small-grey', t, 400);
   for (const c of CHALLENGES) fits('large-white', PRACTICE_RESULT.tryIt + c.name, 400);   // the result's first item
   fits('large-white', PRACTICE_RESULT.replay, 400);
+  fits('large-red', FLASH_TEXT.heading, 600);                // S28b: the flash card, over the court
+  for (const l of [...FLASH_TEXT.lines, FLASH_TEXT.hint]) fits('small', l, 600 - 2 * FLASH_LAYOUT.PAD);
+  fits('small-grey', FLASH_TEXT.touchHint, 600);
+  for (let n = 1; n <= 4; n++) fits('small-red', fasterLine(n), 72);
   fits('small', PRACTICE_TEXT.touch, L.w - 16);
   fits('large-white', PRACTICE_LEVELS.join(' '.repeat(5)), L.w - 60);
   for (const c of CHALLENGES) {
@@ -572,12 +652,13 @@ test('the lost points: your tins (and balls down), outs, and the balls you didn\
   assert.deepEqual(log.lost, { deep: 1, drops: 1, tin: 1, out: 0 }, 'the first landing counts; points you won don\'t');
 });
 
-test('the placing: a lost game or the bot on 3+ is Beginner; 2 Improver, 1 Advanced, 11–0 Expert', () => {
-  assert.deepEqual([[5, 11], [10, 12], [11, 9], [11, 3], [11, 2], [11, 1], [11, 0], [13, 11]].map(sc => placeLevel(/** @type {any} */ (sc))),
-    [0, 0, 0, 0, 1, 2, 3, 0]);
+test('the placing (S28b): a lost game or the bot on 6+ is Beginner; 4–5 Improver, 2–3 Advanced, 0–1 Expert', () => {
+  assert.deepEqual(FIND_PLACES, { IMPROVER: 5, ADVANCED: 3, EXPERT: 1 });
+  assert.deepEqual([[5, 11], [10, 12], [11, 9], [11, 6], [11, 5], [11, 4], [11, 3], [11, 2], [11, 1], [11, 0], [13, 11]]
+    .map(sc => placeLevel(/** @type {any} */ (sc))), [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 0], '11–1 is Expert (the owner, CP-M)');
 });
 
-test('the placing, played: the reference beginner lands on Beginner, a strong CPU on Advanced or Expert', () => {
+test('the placing, played: the reference beginner lands mostly below Expert, a strong CPU on Expert', () => {
   const play = (/** @type {(w: any) => (w: any) => any} */ make, /** @type {number} */ seed) => {
     const w = makeWorld({ target: 11, seed, params: levelParams(FIND_LEVEL.pace), cpu: [false, true] });
     const me = make(w), bot = makeCpu(w, 1);
@@ -591,8 +672,9 @@ test('the placing, played: the reference beginner lands on Beginner, a strong CP
     const c = makeCpu({ ...w, params: own }, 0);
     return ww => { const keep = ww.params; ww.params = own; const a = cpuActions(c, ww); ww.params = keep; return a; };
   }, 500 + g));
-  assert.ok(ref.filter(l => l === 0).length > ref.length / 2, `reference: ${ref.join(' ')}`);
-  assert.ok(strong.filter(l => l >= 2).length > strong.length * 0.7, `level-11 CPU: ${strong.join(' ')}`);
+  assert.ok(ref.filter(l => l <= 2).length >= ref.length * 0.7, `reference: ${ref.join(' ')}`);
+  assert.ok(ref.filter(l => l === 3).length < ref.length / 3, `reference: ${ref.join(' ')}`);
+  assert.ok(strong.filter(l => l === 3).length > strong.length * 0.7, `level-11 CPU: ${strong.join(' ')}`);
 });
 
 test('the suggestion: the kind of point lost most, on your new level (ties: deep, drops, tin, out); none lost: the hardest', () => {
@@ -646,11 +728,11 @@ test('FIND YOUR LEVEL\'s result: placed and saved, the score, why, and TRY the s
   const ui = onPractice({ passed: ['run-and-hit'], level: 0, found: false });
   run(ui, ['up', 'up', 'ok', 'ok', 'ok']);
   assert.equal(ui.practice.ch, FIND_LEVEL);
-  assert.equal(matchOver(ui, { winner: 0, scores: [11, 1], lost: { deep: 0, drops: 1, tin: 0, out: 0 } }), 'psave');
+  assert.equal(matchOver(ui, { winner: 0, scores: [11, 3], lost: { deep: 0, drops: 1, tin: 0, out: 0 } }), 'psave');
   assert.deepEqual(ui.practice.progress, { passed: ['run-and-hit'], level: 2, found: true }, 'Advanced, saved; no tick');
   assert.deepEqual(resultItems(ui), [PRACTICE_RESULT.tryIt + 'DROP CHASE', PRACTICE_RESULT.replay, PRACTICE_RESULT.back]);
   assert.deepEqual(practiceLines(/** @type {any} */ (ui.practice.last), /** @type {any} */ ({}), []), { head: 'YOUR LEVEL: ADVANCED',
-    lines: ['You won 11–1', FIND_WHY.drops, PRACTICE_RESULT_TEXT.tryFirst + 'DROP CHASE'] });
+    lines: ['You won 11–3', FIND_WHY.drops, PRACTICE_RESULT_TEXT.tryFirst + 'DROP CHASE'] });
   ui.sel = 0;
   assert.deepEqual(run(ui, ['ok']), ['prepare'], 'TRY DROP CHASE: straight to the controllers');
   assert.equal(ui.practice.ch?.id, 'drop-chase');
@@ -662,7 +744,7 @@ test('FIND YOUR LEVEL\'s result: placed and saved, the score, why, and TRY the s
   assert.equal(practiceLines(/** @type {any} */ (b.practice.last), /** @type {any} */ ({}), []).lines[0], 'You lost 4–11');
   b.sel = 1;
   assert.deepEqual(run(b, ['ok']), ['rematch'], 'PLAY AGAIN');
-  matchOver(b, { winner: 0, scores: [11, 2], lost: { deep: 0, drops: 0, tin: 1, out: 1 } });
+  matchOver(b, { winner: 0, scores: [11, 4], lost: { deep: 0, drops: 0, tin: 1, out: 1 } });
   assert.equal(b.practice.progress.level, 1);
   b.sel = 2;
   assert.deepEqual(run(b, ['ok']), ['quit']);

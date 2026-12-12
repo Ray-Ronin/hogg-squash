@@ -1,6 +1,6 @@
 // Practice Mode's challenges played by a CPU in the player's place (S24, S25): how many feeds each drill takes to
 // pass, how often a feed is returned, where the fed balls land, at a few CPU levels (the CPU's skill columns of that
-// level, at the challenge's own pace); the bot drills (S25: return of serve, long rally) and the Advanced and Expert
+// level, at the challenge's own pace; S28b: Pressure's feeds by speed as its run speeds up); the bot drills (S25: return of serve, long rally) and the Advanced and Expert
 // games, as passes per try. `node test/measure-practice.js [feeds] [levels] [tries]`, e.g. 200 3,7,11 40.
 import * as SP from '../public/hogg-squash/js/squash-physics.js';
 const { FP } = SP;
@@ -42,7 +42,7 @@ function actionsWith(cpu, w, level) {
 function play(ch, level, feeds, button = null, stats = BASE_STATS) {
   const w = makeDrillWorld(ch, { seed: 7, stats });
   const cpu = playerCpu(w, level), bot = ch.kind === 'feed' || ch.kind === 'serve' ? null : makeCpu(w, 1);
-  const res = { feeds: 0, returned: 0, passedAt: null, lands: [], reasons: {} };
+  const res = { feeds: 0, returned: 0, passedAt: null, lands: [], reasons: {}, bySpeed: {} };
   let guard = 0;
   while (res.feeds < feeds && guard++ < feeds * 3000) {
     let a = actionsWith(cpu, w, level);
@@ -52,6 +52,11 @@ function play(ch, level, feeds, button = null, stats = BASE_STATS) {
     if (w.drill.n > before) {
       res.feeds++;
       if (w.drill.msg && w.drill.good) res.returned++;
+      if (ch.speedUp) {                        // S28b: how a Pressure run's feeds go at each speed (the last feed's)
+        const k = w.params.speed, t = res.bySpeed[k] ??= [0, 0];
+        t[1]++;
+        if (w.drill.good) t[0]++;
+      }
       const key = w.drill.msg.replace(/\d+/, 'n');
       res.reasons[key] = (res.reasons[key] ?? 0) + 1;
       if (w.drill.passed && res.passedAt === null) res.passedAt = res.feeds;
@@ -69,6 +74,8 @@ function report(label, r) {
   const top = Object.entries(r.reasons).sort((a, b2) => b2[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ');
   console.log(`  ${label}: good ${(100 * r.returned / Math.max(1, r.feeds)).toFixed(0)}%, ` +
     `passed after ${r.passedAt ?? '—'}; ${top}`);
+  const sp = Object.entries(r.bySpeed);
+  if (sp.length) console.log('    by speed: ' + sp.map(([k, [g, n]]) => `${k} ${(100 * g / n).toFixed(0)}% of ${n}`).join(', '));
 }
 
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;

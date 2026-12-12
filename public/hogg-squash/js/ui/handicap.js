@@ -1,7 +1,7 @@
 // @ts-check
 // The 2P handicaps screen (S27; docs/plan-v4.md, S27), between the match length and the characters in a 2P match, on a
 // dark panel over the title art like the tournament setup: each player's LOWER MY STATS (–1 to –3: a point off speed,
-// reach and power each) and HEAD START (the other player starts 1 to 3 points up), OFF by default, then NEXT. Under
+// reach and power each) and HEAD START (the other player starts 1 to 5 points up; 3 before S28b), OFF by default, then NEXT. Under
 // the rows, what each player's choice does. The moves are screens.js's; this file only draws (and records the rows
 // for taps).
 import { WIDTH } from '../engine/screen.js';

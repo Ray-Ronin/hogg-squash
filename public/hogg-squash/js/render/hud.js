@@ -20,7 +20,7 @@ import { LINES } from '../sim/court-rules.js';
 import { drawText, lineHeight, capsHeight, textWidth } from './text.js';
 import { drawSlice, drawPanel, slice } from './ui.js';
 import { nameLines } from './roster.js';
-import { PRACTICE_LEVELS, DRILL_TIMING, progressLines, hasBot } from '../sim/practice.js';
+import { PRACTICE_LEVELS, DRILL_TIMING, progressLines, hasBot, paceStep } from '../sim/practice.js';
 
 /** @typedef {import('../sim/world.js').World} World */
 /** @typedef {import('./text.js').FontName} FontName */
@@ -256,6 +256,9 @@ export const DRILL_TEXT = { ready: 'GET READY', serve: 'Serve into the red box',
   practice: 'PRACTICE', feeder: 'BALL FEEDER', bot: 'CPU', receive: 'Return the serve', rally: 'Keep the rally going',
   rallies: 'RALLIES' };
 
+/** How much faster a Pressure run's feeds are now, under the feeder's pace (S28b). @param {number} n */
+export const fasterLine = n => `FASTER +${n}`;
+
 /** The line under a drill's name on the wall before it starts (S24, S25). @param {import('../sim/practice.js').Challenge} ch */
 export const drillIntro = ch => (ch.kind === 'serve' ? DRILL_TEXT.serve : ch.kind === 'receive' ? DRILL_TEXT.receive
   : ch.kind === 'rally' ? DRILL_TEXT.rally : DRILL_TEXT.ready);
@@ -291,6 +294,8 @@ export function drawDrillHud(ctx, w, opts) {
   const bot = hasBot(ch);                                 // where the CPU's level goes: the feeder, or the bot (S25)
   drawText(ctx, 'small', bot ? DRILL_TEXT.bot : DRILL_TEXT.feeder, rx, LAYOUT.KEYS_Y, 'center');
   drawText(ctx, 'small-grey', bot ? `level ${ch.pace}` : `level ${ch.pace} pace`, rx, LAYOUT.KEYS_Y + 11, 'center');
+  const faster = paceStep(d);                             // S28b: a Pressure run speeding up
+  if (faster) drawText(ctx, 'small-red', fasterLine(faster), rx, LAYOUT.KEYS_Y + 22, 'center');
   drawText(ctx, 'small-grey', opts.footer, WIDTH / 2, HEIGHT - lineHeight('small') - 1, 'center');
   if (opts.slow > 1) drawText(ctx, 'small-red', `SLOW x${opts.slow}`, 4, HEIGHT - lineHeight('small') - 1);
 

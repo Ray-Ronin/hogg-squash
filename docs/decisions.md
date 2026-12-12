@@ -430,7 +430,7 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 
 ## FIND YOUR LEVEL (2026-12-10, S26, 2.26.0)
 - **Where:** the top of the Practice Mode screen; up from the first challenge (or down from the last) selects it. A first visit (never played, nothing passed) opens on it. A normal game to 11 against a level-5 bot with 5 in every stat, no flash; no tick of its own.
-- **The placing is by the bot's points in a game you win** (measured: almost everyone wins it, so the margin tells players apart): lost, or the bot on 3+, Beginner; 2 Improver; 1 Advanced; 0 Expert. The reference beginner places Beginner three times in four; a CPU at level 11's skill in your place, Advanced or Expert nine times in ten. The placing sets your saved practice level, up or down; ticks stay. Quitting it saves nothing.
+- **The placing is by the bot's points in a game you win** (measured: almost everyone wins it, so the margin tells players apart): lost, or the bot on 3+, Beginner; 2 Improver; 1 Advanced; 0 Expert. *(Replaced in S28b: 0–1 Expert, 2–3 Advanced, 4–5 Improver; see "CP-M fixes".)* The reference beginner places Beginner three times in four; a CPU at level 11's skill in your place, Advanced or Expert nine times in ten. The placing sets your saved practice level, up or down; ticks stay. Quitting it saves nothing.
 - **The suggestion** is from the kind of point lost most (deep ball not got back, drop not got back, your tin, your out), one challenge per kind and practice level (the table is in `js/sim/practice.js`, FIND_SUGGEST); nothing lost: the level's last challenge. The result offers TRY <it>, PLAY AGAIN, BACK TO PRACTICE.
 
 ## Handicaps (2026-12-10, S27, 2.27.0)
@@ -446,3 +446,8 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
 
 ## CP-M fixes (2026-12-11, the owner's play-test 9 notes; built in S28b)
 - Flash challenges start with a short text explaining the flash. Expert *Pressure*'s feeds speed up as the run goes on. FIND YOUR LEVEL places a win with the bot on 0–1 as Expert, 2–3 Advanced, 4–5 Improver, else Beginner (replaces S26's 0 / 1 / 2 / 3+). 2P HEAD START goes up to 5 points (LOWER MY STATS stays 0–3).
+- **As built (S28b, 2.29.0):**
+  - **The flash card:** each time a flash challenge starts (from the controllers, TRY AGAIN or START AGAIN; not on resuming), a card over the still court says THE WHITE FLASH, "When you flash white, the ball is in reach: hit it now!" and "No flash: it is too far, too close, or not your ball yet." OK, Start or a tap plays; back opens the pause menu. Decided here: a card that waits, not the wall intro, so it also comes before First rally (a game).
+  - **Pressure:** every 3 balls of the run, the feeds come a step faster (one difficulty level's speed and gravity): level 9's pace, then 10's after 3, 11's after 6, and two steps beyond after 9 and 12, then capped. A miss starts the run and the pace again. FASTER +n shows under the feeder's pace. Only Pressure.
+  - **FIND YOUR LEVEL:** the reference beginner now places Beginner 34%, Improver 31%, Advanced 20%, Expert 15% (S26: 75 / 10 / 12 / 3); a level-9 CPU in your place Expert 78%, level 11's 90%.
+  - **Head start:** 0–5 points, but **at most one below the match length** (decided here: 4 in a game to 5, since a game to 5 from 0–5 ends at the first point played, whoever wins it). The screen stops there, and a 5 already chosen becomes 4 when first to 5 is picked.

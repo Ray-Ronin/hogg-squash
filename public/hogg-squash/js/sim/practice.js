@@ -64,6 +64,9 @@ export const PRACTICE_LEVELS = ['BEGINNER', 'IMPROVER', 'ADVANCED', 'EXPERT'];
  * @property {number} [target]   kind 'match': points to win
  * @property {[number, number]} [start]  kind 'match': the score it starts from (yours, the bot's; S25's Comeback)
  * @property {boolean} [botBase] with a bot: it plays with 5, 5, 5 whatever it looks like
+ * @property {{ every: number, steps: number }} [speedUp]  kind 'feed' (S28b, Pressure): the feeds get a step faster
+ *   every `every` balls of the run (the goal's count so far), at most `steps` steps; a miss starts the run, and the
+ *   pace, again (PACE_STEP, paceStep)
  * @property {Goal} goal
  * @property {string} pass       the message when it's passed
  */
@@ -138,7 +141,8 @@ export const CHALLENGES = [
   // Expert: up to today's hardest bots
   { id: 'pressure', level: 3, name: 'PRESSURE', kind: 'feed', flash: false, pace: 9,
     feeds: [{ x: -95, z: 64, vy: 2.5 }, { x: 105, z: 168, vy: 3.5 }, { x: 95, z: 64, vy: 2.5 }, { x: -105, z: 168, vy: 3.5 }],
-    about: ['Fast, low balls, front and back in turn, at level-9 pace.', 'Return 15 in a row: a miss starts the count again.'],
+    speedUp: { every: 3, steps: 4 },
+    about: ['Fast, low balls, front and back in turn, faster every 3 you return.', 'Return 15 in a row: a miss starts the count and the pace again.'],
     goal: { type: 'returns', count: 15, inARow: true }, pass: 'You can take the pressure!' },
   { id: 'level-10', level: 3, name: 'LEVEL 10', kind: 'match', flash: false, pace: 10, target: 11, botBase: true,
     about: ['A level-10 bot with 5 in every stat: fast, with a sharp CPU.', 'Win a game to 11.'],
@@ -255,6 +259,37 @@ export function feedBall(spot, p) {
   return ball;
 }
 
+// --- the feeds speeding up (S28b) -------------------------------------------------------------------------------
+
+/**
+ * One step faster: the game speed and gravity of one difficulty level more, as LEVEL_TABLE steps them (so a step past
+ * level 11 carries on in the same steps). Pressure starts at level 9's pace, reaches level 11's after 6 in a row, and
+ * at most 2 steps beyond it.
+ */
+export const PACE_STEP = { speed: 6, gravity: 0x70 };
+
+/**
+ * How many steps faster a drill's next feed is: one for every `every` balls of the run so far (the goal's count),
+ * capped. 0 for a challenge that doesn't speed up. @param {Drill} d
+ */
+export function paceStep(d) {
+  const up = d.ch.speedUp;
+  if (!up) return 0;
+  return Math.min(up.steps, Math.floor((d.counts.done ?? 0) / up.every));
+}
+
+/**
+ * The params `steps` faster than `base` (a new object; the base is kept as it is).
+ * @template {{ speed: number, gravity: number }} P @param {P} base @param {number} steps @returns {P}
+ */
+export function fasterParams(base, steps) {
+  if (!steps) return base;
+  return { ...base, speed: base.speed + steps * PACE_STEP.speed, gravity: base.gravity + steps * PACE_STEP.gravity };
+}
+
+/** The drill world's params for its next feed (S28b: faster as a Pressure run goes on). @param {DrillWorld} w */
+const feedParams = w => fasterParams(w.drill.base, paceStep(w.drill));
+
 // --- serve targets -----------------------------------------------------------------------------------------------
 
 /**
@@ -313,6 +348,8 @@ export const DRILL_TIMING = { GAP: 80, FIRST: 110, SHOW: 30, TIMEOUT: 600, MESSA
  * @property {ReturnType<typeof serveTargetBox> | null} target  the serve drill's box (null otherwise)
  * @property {boolean} passed
  * @property {number} shots      a bot drill's shots this rally that reached the front wall (the serve too)
+ * @property {import('./world.js').World['params']} base  the challenge's own pace; the world's params are this, made
+ *   faster, while a challenge with `speedUp` runs (S28b)
  */
 
 /** @typedef {import('./world.js').World & { drill: Drill }} DrillWorld */
@@ -347,7 +384,7 @@ export function makeDrillWorld(ch, { seed = 0, stats = BASE_STATS, botStats = BA
   /** @type {DrillWorld} */
   const d = Object.assign(w, { drill: { ch, stats: st, phase: /** @type {Drill['phase']} */ ('wait'), t: 0, n: 0,
     counts: goalCounts(ch.goal), misses: 0, msg: '', good: false, msgAt: -Infinity, struck: null, returned: false,
-    target: null, passed: false, shots: 0 } });
+    target: null, passed: false, shots: 0, base: params } });
   d.match.server = 0;
   if (ch.kind === 'serve') startServe(d);
   else if (hasBot(ch)) {
@@ -414,6 +451,7 @@ function startServe(w) {
 /** The next feed leaves the wall: P1's ball, as if the other player's shot had just come off it. @param {DrillWorld} w */
 function launchFeed(w) {
   const d = w.drill, feeds = d.ch.feeds ?? [];
+  w.params = feedParams(w);                          // S28b: a Pressure run gets faster (otherwise the same pace)
   w.ball = feedBall(feeds[d.n % feeds.length], w.params);
   w.rally = { ...makeRally(1), turn: 0, striker: 1 };     // P2 "struck" it; it has reached the wall: P1's ball
   w.phase = 'rally';
@@ -533,7 +571,7 @@ function stepBotDrill(w, a1, a2, events) {
 /** The next feed's ball, resting on the front wall where it will leave from. @param {DrillWorld} w */
 function showNext(w) {
   const d = w.drill, feeds = d.ch.feeds ?? [];
-  const b = feedBall(feeds[d.n % feeds.length], w.params);
+  const b = feedBall(feeds[d.n % feeds.length], feedParams(w));
   w.ball = makeBall({ x: b.x, y: b.y, z: b.z });
 }
 
@@ -758,11 +796,11 @@ export function lossKind(reason, bounce) {
 }
 
 /**
- * The placing: in a game you win, the most points the bot may get for each practice level above Beginner (measured
- * with `node test/measure-find.js`: the beginner-like reference player wins about 11–4 and a level-7 CPU in your place
- * the same, a level-9 CPU 11–1, a level-11 CPU 11–0). A lost game, or the bot on 3 or more, is Beginner.
+ * The placing: in a game you win, the most points the bot may get for each practice level above Beginner. S28b (the
+ * owner's call at CP-M, where 11–1 placed Advanced): 0–1 Expert, 2–3 Advanced, 4–5 Improver; a lost game, or the bot
+ * on 6 or more, Beginner (S26 had 0 / 1 / 2 / 3+). Measured with `node test/measure-find.js`.
  */
-export const FIND_PLACES = { IMPROVER: 2, ADVANCED: 1, EXPERT: 0 };
+export const FIND_PLACES = { IMPROVER: 5, ADVANCED: 3, EXPERT: 1 };
 
 /**
  * The practice level FIND YOUR LEVEL places you on (an index into PRACTICE_LEVELS), from the final score.

@@ -111,6 +111,7 @@ import { drawKeyTest } from './ui/keytest.js';
 import { drawSetup } from './ui/setup.js';
 import { drawAssign } from './ui/assign.js';
 import { drawPause } from './ui/pause.js';
+import { drawFlashCard } from './ui/flash.js';
 import { drawResult } from './ui/result.js';
 import { drawSelect } from './ui/select.js';
 import { VERSION } from './version.js';
@@ -227,7 +228,7 @@ function newMatch(s) {
   } else {
     world = makeWorld({ target: tm ? tm.length : ch?.target ?? set.target, seed: matchSeed, params, cpu, stats: matchStats() });
     if (ch) applyStart(world, ch);                       // Comeback starts 0–7 down
-    else if (!tm && two) world.match.scores = headStartScores(matchHandicaps(ui));   // 2P head starts (S27)
+    else if (!tm && two) world.match.scores = headStartScores(matchHandicaps(ui), world.match.target);   // 2P head starts (S27)
   }
   // the feeder, not a CPU, plays a feed or serve drill's balls; a bot drill's bot is a CPU in slot 1
   cpus = 'drill' in world ? [null, ch && hasBot(ch) ? makeCpu(world, 1) : null]
@@ -658,6 +659,7 @@ function render() {
           ? 'the ball feeder' : undefined,
         inMatch: ui.inMatch, touch: ui.touch });
     } else if (ui.screen === 'pause') drawPause(ctx, ui);
+    else if (ui.screen === 'flash') drawFlashCard(ctx, ui);
     else if (ui.screen === 'result') drawResult(ctx, ui, world, names());
     if (showDebug) {
       drawDebug(ctx, { stepsPerSec, world, heights, lastEvent, lastContact, shots: shotLog.shots, cpus,

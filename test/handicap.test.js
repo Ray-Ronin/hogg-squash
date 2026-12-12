@@ -1,12 +1,12 @@
-// Handicaps (S27; node:test, run by npm test): the lowered stats (whole numbers, never below 1), the head start's
+// Handicaps (S27, S28b; node:test, run by npm test): the lowered stats (whole numbers, never below 1), the head start's (up to 5, below the match length)
 // score, the score panel's marks, the 2P HANDICAPS screen (title → 2 PLAYERS → MATCH → length → HANDICAPS → characters),
 // that 1P matches and tournaments have none, and Practice Mode's DIFFICULTY row (NORMAL, HARDER, HARDEST) lowering the
 // player's stats in drills and games alike (FIND YOUR LEVEL always NORMAL).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { HANDICAP_MAX, NO_HANDICAP, PRACTICE_DIFFICULTIES, lowerStats, headStartScores, handicapMarks, anyHandicap,
-  keepStep } from '../public/hogg-squash/js/sim/handicap.js';
+import { HANDICAP_MAX, HEAD_START_MAX, NO_HANDICAP, PRACTICE_DIFFICULTIES, lowerStats, headStartScores, handicapMarks,
+  anyHandicap, keepStep, keepHead, handicapMax, headMax } from '../public/hogg-squash/js/sim/handicap.js';
 import { BASE_STATS, isStat } from '../public/hogg-squash/js/sim/stats.js';
 import { makeMatch, scoreRally } from '../public/hogg-squash/js/sim/match.js';
 import { challengeById, makeDrillWorld, FIND_LEVEL } from '../public/hogg-squash/js/sim/practice.js';
@@ -40,6 +40,50 @@ test('lowered stats: one point off each stat a step, never below 1, always whole
   }
   assert.equal(keepStep(-1), 0);
   assert.equal(keepStep(1.5), 0);
+  assert.equal(keepStep(5), 3, 'stat steps stop at 3');
+});
+
+test('S28b: the head start goes up to 5 points; LOWER MY STATS stays at 3', () => {
+  assert.equal(HEAD_START_MAX, 5);
+  assert.equal(HANDICAP_MAX, 3);
+  assert.deepEqual([handicapMax('head'), handicapMax('lower')], [5, 3]);
+  assert.deepEqual([keepHead(4), keepHead(5), keepHead(6), keepHead(-1), keepHead(2.5)], [4, 5, 5, 0, 0]);
+  assert.deepEqual(headStartScores([{ lower: 0, head: 5 }, { lower: 0, head: 4 }]), [4, 5]);
+  assert.deepEqual(headStartScores([{ lower: 0, head: 9 }, NO_HANDICAP]), [0, 5], 'kept to 5');
+  assert.deepEqual(handicapMarks({ lower: 3, head: 5 }), ['STATS –3', 'GAVE 5 PTS']);
+  // never on the game's last point: from 0–5 in a game to 5 the first point played would end it, whoever won it
+  const doomed = makeMatch({ target: 5, server: 0 });
+  doomed.scores = [0, 5];
+  scoreRally(doomed, 0);
+  assert.equal(doomed.winner, 1, 'why: 1–5 is a win for P2');
+  assert.deepEqual([5, 7, 9, 11].map(headMax), [4, 5, 5, 5]);
+  assert.deepEqual(headStartScores([{ lower: 0, head: 5 }, NO_HANDICAP], 5), [0, 4], 'a game to 5: 4 at most');
+  assert.deepEqual(headStartScores([{ lower: 0, head: 5 }, NO_HANDICAP], 7), [0, 5]);
+  const m = makeMatch({ target: 5, server: 0 });
+  m.scores = headStartScores([{ lower: 0, head: 5 }, NO_HANDICAP], 5);
+  scoreRally(m, 0);
+  assert.equal(m.winner, null, '1–4: still a game');
+  scoreRally(m, 1);
+  assert.equal(m.winner, 1, '1–5 to P2');
+  // the screen: right stops at 5 for a head start, at 3 for the stats; a tap wraps after 5
+  const ui = onHandicaps();
+  run(ui, ['up', 'up', 'up', 'up']);                       // P1 LOWER MY STATS
+  run(ui, ['right', 'right', 'right', 'right', 'right']);
+  run(ui, ['down', 'right', 'right', 'right', 'right', 'right', 'right', 'right']);
+  assert.deepEqual(matchHandicaps(ui)[0], { lower: 3, head: 5 });
+  changeHandicap(ui, 1, 1, true);
+  assert.equal(ui.settings.handicaps[0].head, 0, 'a tap on 5 wraps to OFF');
+  for (let i = 0; i < 5; i++) changeHandicap(ui, 1, 1, true);
+  assert.equal(ui.settings.handicaps[0].head, 5, 'a tap steps through 1 to 5');
+  // back to the length, first to 5: the 5 becomes 4, and right stops at 4
+  run(ui, ['down', 'down', 'down', 'back']);
+  assert.equal(ui.screen, 'length');
+  ui.sel = 0;
+  run(ui, ['ok']);
+  assert.deepEqual([ui.screen, ui.settings.target, ui.settings.handicaps[0].head], ['handicap', 5, 4]);
+  changeHandicap(ui, 3, 9);
+  assert.equal(ui.settings.handicaps[1].head, 4);
+  assert.deepEqual(matchHandicaps(ui).map(h => h.head), [4, 4]);
 });
 
 test('the head start: each side starts with the points the other gave; the game is still won by 2', () => {
@@ -68,9 +112,9 @@ test('the 2P HANDICAPS screen: opens on NEXT with everything off; each player ch
   assert.equal(ui.sel, HCAP_NEXT);
   assert.deepEqual(matchHandicaps(ui), [NO_HANDICAP, NO_HANDICAP], 'off by default');
   run(ui, ['down', 'right', 'right', 'down', 'right']);   // P1: stats −2, head start 1
-  run(ui, ['down', 'down', 'right', 'right', 'right', 'right']);   // P2: head start 3 (stops at 3)
-  assert.deepEqual(matchHandicaps(ui), [{ lower: 2, head: 1 }, { lower: 0, head: 3 }]);
-  run(ui, ['left', 'left', 'left', 'left']);
+  run(ui, ['down', 'down', 'right', 'right', 'right', 'right', 'right', 'right']);   // P2: head start 5 (stops at 5; S28b)
+  assert.deepEqual(matchHandicaps(ui), [{ lower: 2, head: 1 }, { lower: 0, head: 5 }]);
+  run(ui, ['left', 'left', 'left', 'left', 'left', 'left']);
   assert.equal(ui.settings.handicaps[1].head, 0, 'stops at OFF');
   assert.deepEqual(run(ui, ['down', 'ok']), [null, null], 'NEXT: the characters');
   assert.equal(ui.screen, 'select');
@@ -176,9 +220,11 @@ test('S27\'s words are in the font and fit', () => {
   for (const l of HANDICAP_TEXT.note) fits('small-grey', l, L.w - 16);
   fits('small', HANDICAP_TEXT.hint, L.w - 16);
   for (const r of HCAP_ROWS) fits('large-white', r, L.VALUE_X - 60 - L.LABEL_X);
-  for (let v = 0; v <= HANDICAP_MAX; v++) for (const k of /** @type {const} */ (['lower', 'head'])) fits('large-white', handicapLabel(k, v), 140);
-  for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3; b++) fits('small', handicapNote({ lower: a, head: b }, 1), L.w - 16);
-  for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3; b++) for (const m of handicapMarks({ lower: a, head: b })) fits('small', m, 62);
+  for (const k of /** @type {const} */ (['lower', 'head'])) for (let v = 0; v <= handicapMax(k); v++) fits('large-white', handicapLabel(k, v), 140);
+  for (let a = 0; a <= HANDICAP_MAX; a++) for (let b = 0; b <= HEAD_START_MAX; b++) {
+    fits('small', handicapNote({ lower: a, head: b }, 1), L.w - 16);
+    for (const m of handicapMarks({ lower: a, head: b })) fits('small', m, 62);
+  }
   assert.ok(rowY(3) + 24 <= rowY(HCAP_NEXT) && rowY(HCAP_NEXT) + 24 <= L.NOTES_Y, 'the rows, NEXT and the notes keep apart');
   const P = PRACTICE_LAYOUT;
   fits('small', `${PRACTICE_TEXT.difficulty}     ${PRACTICE_DIFFICULTIES.map(d => d.name).join('    ')}`, P.w - 120);
