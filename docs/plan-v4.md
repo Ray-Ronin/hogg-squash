@@ -361,6 +361,22 @@ If there's something to fix, add a fix-up session and don't tick CP-M. If not, t
 
 Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "shortcut" (a sudden drop shot), Mr. Sells's trombone "slide" (a long lunge), Coach Zain's "timeout" (a brief slow-down). How it's triggered (a meter filled by rallies, or once a game), and what art or sounds each needs, is settled here.
 
+**Goal:** one ability per character, agreed well enough to write the build sessions (S29 on, versions 2.30.0 on) and any art (A…) or sound lines they need.
+
+**Settle:**
+- **What each ability does:** starting from the ideas above, and how it fits the character's stats (L4) so no one is simply best.
+- **How it's triggered:** a meter filled by rallies or points won, once a game, or something else; which button; how a player sees it's ready.
+- **Who gets it:** humans and bots (when and how often each bot level uses it), single matches, tournaments; off in Practice Mode and FIND YOUR LEVEL, or its own challenges; a 2P handicap or an option to switch abilities off.
+- **Art and sounds:** new frames on the characters' sheets, an effect on the court, a sound for each (ElevenLabs, as A6), and whether the owner wants mockups first.
+- **On the characters screens:** a name and a line for each ability by the stat bars.
+- **How it's split** into sessions, and the play-test checkpoint after them (CP-N).
+
+**Starter prompt** (planning-only session; suggested effort: low, an interview and plan edits)
+```text
+Planning only: change no files except docs/plan-v4.md, docs/decisions.md and CLAUDE.md's status line.
+Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L4, L5). Interview me about each character's ability, starting from L5's ideas and its list of things to settle. Write what's agreed into L5, add the build sessions (S29 on, versions 2.30.0 on), any art or sound lines and a CP-N checkpoint, each with a starter prompt, update the Session log, decisions.md and CLAUDE.md's status line, tick L5 and commit. Ask me before pushing.
+```
+
 ---
 
 ## Session log
