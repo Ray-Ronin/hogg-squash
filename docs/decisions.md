@@ -451,3 +451,6 @@ Nothing blocking. Details for the plan to settle are in `open-questions.md`.
   - **Pressure:** every 3 balls of the run, the feeds come a step faster (one difficulty level's speed and gravity): level 9's pace, then 10's after 3, 11's after 6, and two steps beyond after 9 and 12, then capped. A miss starts the run and the pace again. FASTER +n shows under the feeder's pace. Only Pressure.
   - **FIND YOUR LEVEL:** the reference beginner now places Beginner 34%, Improver 31%, Advanced 20%, Expert 15% (S26: 75 / 10 / 12 / 3); a level-9 CPU in your place Expert 78%, level 11's 90%.
   - **Head start:** 0–5 points, but **at most one below the match length** (decided here: 4 in a game to 5, since a game to 5 from 0–5 ends at the first point played, whoever wins it). The screen stops there, and a 5 already chosen becomes 4 when first to 5 is picked.
+
+## After the newcomers phase (2026-12-12, CP-M)
+- **The newcomers phase and the feedback box are released as 2.29.0:** CP-M's replay found nothing more to fix. Next is phase 3, abilities (L5).

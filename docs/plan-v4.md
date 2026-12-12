@@ -2,7 +2,7 @@
 
 ## Status
 
-v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 (CP-L, 2026-12-10). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. Next, **the game gets easier for newcomers** (the owner's call, 2026-12-09), and **special abilities come after that**; each phase is planned once the one before has been play-tested.
+v3 is released (CP-K, 2.20.0, 2026-12-08), the stats are released as 2.23.0 (CP-L, 2026-12-10), and the newcomers phase and the feedback box as 2.29.0 (CP-M, 2026-12-12). This plan gives each of the four characters (Mr. Alvarado, Mr. Canales, Mr. Sells, Coach Zain) **their own stats**, so each one plays differently. Next, **the game gets easier for newcomers** (the owner's call, 2026-12-09), and **special abilities come after that**; each phase is planned once the one before has been play-tested.
 
 **Stats**
 - [x] **L4** Agree each character's stats *(you, planning only)* *(2026-12-08: the numbers; the bars and `?stats=` at their defaults)*
@@ -23,7 +23,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), and the stats are released as 2.23.0 
 
 - [x] **S28b** CP-M fixes: a flash explainer, Pressure speeding up, FIND YOUR LEVEL's placing, a bigger head start *(2.29.0, 2026-12-11)*
 
-- [ ] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.29.0 (or a fix after it)
+- [x] **CP-M** Play-test 9 and go-live *(you)*: the newcomers phase and the feedback box, version 2.29.0 (or a fix after it) *(2026-12-12, replayed: nothing to fix)*
 
 **Abilities** *(phase 3: written after the newcomers phase)*
 - [ ] **L5** Agree each character's ability *(you, planning only)*
@@ -469,3 +469,5 @@ Ideas to start from: Mr. Alvarado's "hail mary" lob, Mr. Canales's keyboard "sho
   - **Head start up to 5** (`HEAD_START_MAX`; LOWER MY STATS stays at 3, `HANDICAP_MAX`). **Decided here (found by a test):** a head start is at most one below the match length, so **4 in a game to 5** (5 in a game to 7, 9 or 11): from 0–5 in a game to 5, the first point played ends the game, whoever wins it (5 points and 2 ahead). The HANDICAPS screen stops there (a tap wraps there), a 5 chosen for a longer game becomes 4 when first to 5 is chosen, and the match is built with the same cap (`headMax`, `keepHead`). "GAVE 5 PTS" and "5 POINTS" fit as before.
   - **Tests:** the flash card's flow (controllers, TRY AGAIN, START AGAIN, back to pause, a tap, Start, resuming skips it; every flash challenge and no other); Pressure's steps (every 3, capped at 4, only Pressure), the faster feed still landing on its spot, a miss going back to level 9's pace; the placing table and the played placing (the reference mostly below Expert, a level-11 CPU mostly Expert); the head start up to 5, the cap in a game to 5, the screen's stops and taps; the new words in the font. Tests (277) and typecheck pass. Checked in the browser: the flash card over RUN AND HIT and play after OK; the HANDICAPS screen stopping at 4 POINTS in a game to 5 and 5 POINTS in a game to 7; a 2P match starting 5–0 with "STATS –3 / GAVE 5 PTS" under P2's panel; 2.29.0 in the corner; no console messages. Not seen in the browser: FASTER +n (it needs 3 Pressure returns in a row; its value and fit are tested).
   - **Next:** CP-M replayed (play-test 9).
+- 2026-12-12, CP-M (replayed): **play-test 9 found nothing more to fix; the newcomers phase (Practice Mode, FIND YOUR LEVEL, the handicaps) and the feedback box are released as 2.29.0.** CP-M is ticked; the push and the check at https://roninray.com/hogg-squash/ wait for the owner's go-ahead.
+  - **Next:** L5 (agree each character's ability; phase 3).
