@@ -27,7 +27,7 @@ v3 is released (CP-K, 2.20.0, 2026-12-08), the stats are released as 2.23.0 (CP-
 
 **Abilities** *(phase 3: written after the newcomers phase)*
 - [x] **L5** Agree each character's ability *(you, planning only)* *(2026-12-12)*
-- [ ] **A20** Ability mockups: the meter, the effects, the screens, pose sketches *(art)*
+- [x] **A20** Ability mockups: the meter, the effects, the screens, pose sketches *(art)* *(2026-12-13: the thin bar, every effect as drawn)*
 - [ ] **S29** The ability framework (key, meter, ON / OFF, the characters screens) and Mr. Canales's level-ups *(2.30.0)*
 - [ ] **S30** Mr. Alvarado's throw, Mr. Sells's encore, Coach Zain's timeout, with effects drawn in code *(2.31.0)*
 - [ ] **S31** Bots use abilities, by level *(2.32.0)*
@@ -383,6 +383,16 @@ If there's something to fix, add a fix-up session and don't tick CP-M. If not, t
 - **Sound:** nothing new for now (the owner didn't pick it); the effects use the existing sounds. A sound line can be added after CP-N.
 - **Balance** is judged in play at CP-N; S31 measures each character against the others with abilities on (CPU against CPU, as S21 did) and notes the shares.
 
+**A20's picks (2026-12-13, the owner's calls; `art/mockups/a20/index.html`, served from the repo root):**
+- **The meter is option B: one thin bar** in a dark strip under the score panel (66 × 22, where the handicap strip goes; the FIRST TO panel moves down under it), ABILITY above the bar; when full, **READY! (H)** (the side's key) flashing red and white. Option A (20 pips in two rows) was not picked.
+- **Mr. Canales** has a strip instead: ABILITY over three small bars (SPD, RCH, PWR), white up to 5 and red for this game's gains; **"+1 SPEED"** (the stat gained, in the large red font) rises over his head when he loses a point.
+- **Coach Zain's timeout:** a light blue-grey tint over the court, a clock over the front wall counting the 2 seconds down, **TIMEOUT** on the wall, and the ball trailing faded copies of itself.
+- **Mr. Sells's encore:** notes float up from his trombone when he uses it; a red trail behind each encore shot; his strip says **ENCORE n/3** with three notes, the used ones grey.
+- **Mr. Alvarado's throw:** a red dotted arc from the ball to the front wall and **THROW!** on the wall for a moment.
+- **The characters screens:** ABILITY in red under the big stat bars, its line under it in grey, two rows. **Touch:** a round ABILITY button above HARD and SOFT, red when the meter is full (dark red otherwise), hidden for Mr. Canales.
+- **A21's poses as planned:** Mr. Alvarado's throw, Mr. Sells's trombone blast, Coach Zain's "T" sign, Mr. Canales's arms-up.
+- (The words on the wall are the effects' only names; the characters screens still say just ABILITY.)
+
 **Lines:** A20 (mockups), S29 (the framework and Mr. Canales), S30 (the three active abilities, effects in code), S31 (bots), A21 (sheet frames), S32 (practice challenges and the frames in the game), CP-N.
 
 **Starter prompt** (planning-only session; suggested effort: low, an interview and plan edits)
@@ -393,7 +403,7 @@ Read CLAUDE.md, docs/decisions.md and docs/plan-v4.md (rules, decisions, L4, L5)
 
 ---
 
-## A20: Ability mockups *(art, no version change)*
+## A20: Ability mockups *(art, no version change)* *(done 2026-12-13; picks in L5)*
 
 **Goal:** the owner sees how the abilities look before any code or frames.
 
@@ -618,3 +628,5 @@ If there's something to fix, add a fix-up session and don't tick CP-N. If not, t
   - **Next:** L5 (agree each character's ability; phase 3).
 - 2026-12-12, **L5 ticked: the abilities agreed with the owner.** Called ABILITY everywhere (no names of their own). Mr. Alvarado throws back a ball out of his reach (key pressed at the moment, full meter); Mr. Canales gains stats each point he loses (+1 random in a game to 9 or 11, +2 split or together in a game to 5 or 7; cap 10; reset each game; passive); Mr. Sells's next 3 shots get faster and faster and each bounces off an extra wall (full meter; first a push away, then changed, the owner's call); Coach Zain slows the ball to half speed for 2 seconds (full meter). A meter of 20 pips, a pip a hit, reset each game. Key: P1 H (the owner's call), P2 Numpad Enter, pads Y, a touch button. Bots by level (never 1–2, sometimes 3–7, when it helps 8–11). ABILITIES ON / OFF in matches, tournaments and Practice Mode; four ability challenges. Effects drawn in code plus four new poses (SpriteCook), mockups first; no new sounds for now.
   - **Next:** A20 (mockups), then S29.
+- 2026-12-13, **A20 ticked: the ability mockups.** `art/mockups/a20/index.html` draws seven mockups with the game's own court, sheets, panels and font (served from the repo root: the `a20-mock` preview, `npx http-server` on port 8095): two meters, Mr. Canales's strip and pop-up, the timeout, the encore, the throw, the characters screen and the touch button. The owner picked **the thin bar** (option B) and **every effect as drawn**, the characters screen and touch button as shown, and A21's four poses as planned; written into L5's picks and decisions.md. Rough pose sketches were left to A21 (SpriteCook makes the poses there).
+  - **Next:** S29 (the ability framework and Mr. Canales, 2.30.0).

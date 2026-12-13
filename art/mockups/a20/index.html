@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A20: ability mockups</title>
+<style>
+  body { background: #111; color: #ddd; font: 14px system-ui, sans-serif; margin: 16px; }
+  h2 { margin: 28px 0 6px; font-size: 16px; color: #fff; }
+  p { margin: 4px 0 10px; max-width: 1280px; }
+  canvas { image-rendering: pixelated; width: 100%; max-width: 1280px; aspect-ratio: 16 / 9; display: block; border: 1px solid #333; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">A20: ability mockups (not the game: drawn from its art for choosing)</h1>
+<div id="out"></div>
+<script type="module">
+// A20 (docs/plan-v4.md): mockups of the abilities, drawn with the game's own court, sheets, panels and font.
+// Served from the repo root (npx http-server . ) so it can read public/hogg-squash/.
+import { useFont, drawText, textWidth } from '../../../public/hogg-squash/js/render/text.js';
+import { useUi, drawSlice, drawPanel } from '../../../public/hogg-squash/js/render/ui.js';
+
+const A = '../../../public/hogg-squash/assets/';
+const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = A + src; });
+const json = src => fetch(A + src).then(r => r.json());
+
+const [court, font, fontJ, ui, uiJ, chars] = await Promise.all([
+  img('court.png'), img('font.png'), json('font.json'), img('ui.png'), json('ui.json'), json('characters.json')]);
+useFont(font, fontJ); useUi(ui, uiJ);
+const sheets = {};
+for (const c of chars.characters) sheets[c.id] = { img: await img(c.sheet + '.png'), json: await json(c.sheet + '.json'), c };
+
+/** A frame of a character's sheet, in P1's kit or P2's (the kit swap), as a canvas. */
+function frame(id, name, p2 = false) {
+  const s = sheets[id], f = s.json.frames.find(f => f.filename === name) ?? s.json.frames[0];
+  const cv = document.createElement('canvas'); cv.width = f.frame.w; cv.height = f.frame.h;
+  const x = cv.getContext('2d'); x.drawImage(s.img, f.frame.x, f.frame.y, f.frame.w, f.frame.h, 0, 0, f.frame.w, f.frame.h);
+  const kit = s.c.kit ?? [['#960e1e', '#252429'], ['#d21a28', '#3a3940'], ['#f04842', '#5a5962']];
+  if (p2) {
+    const d = x.getImageData(0, 0, cv.width, cv.height), hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const sw = kit.map(([a, b]) => [hex(a), hex(b)]);
+    for (let i = 0; i < d.data.length; i += 4) for (const [a, b] of sw)
+      if (d.data[i] === a[0] && d.data[i + 1] === a[1] && d.data[i + 2] === a[2]) { d.data.set(b, i); break; }
+    x.putImageData(d, 0, 0);
+  }
+  return cv;
+}
+const FEET = { x: 73, y: 148 };
+const put = (ctx, cv, x, y) => ctx.drawImage(cv, Math.round(x - FEET.x), Math.round(y - FEET.y));
+
+const RED = '#e8202a', WHITE = '#f4f4f0', OFF = '#5a5962', DARK = '#1b1b1f';
+const PX = 6, PX2 = 568, MARGIN = 78;
+
+/** The score panel as the game draws it (name, score, serve). */
+function panel(ctx, side, name, score, serving) {
+  const x = side ? PX2 : PX;
+  drawSlice(ctx, side ? 'score panel p2' : 'score panel p1', x, 16);
+  const lines = name.split('\n');
+  lines.forEach((l, i) => drawText(ctx, side ? 'small-dark' : 'small', l, x + 33, 16 + (lines.length > 1 ? 3 : 8) + i * 9, 'center'));
+  drawText(ctx, side ? 'large-red' : 'large-white', String(score), x + 33, 16 + 34, 'center');
+  if (serving) drawSlice(ctx, 'serve', x + 10, 16 + 70);
+}
+
+/** The ability meter (option A): a strip under the panel with ABILITY and 20 pips in two rows of 10. */
+function meterA(ctx, side, n, flashOn) {
+  const x = side ? PX2 : PX, y = 102, full = n >= 20;
+  drawPanel(ctx, 'panel dark', x, y, 66, 30);
+  drawText(ctx, full && flashOn ? 'small-red' : 'small', full ? 'READY!' : 'ABILITY', x + 33, y + 4, 'center');
+  for (let k = 0; k < 20; k++) {
+    const r = Math.floor(k / 10), c = k % 10;
+    ctx.fillStyle = k < n ? (full ? (flashOn ? WHITE : RED) : RED) : OFF;
+    ctx.fillRect(x + 8 + c * 5, y + 15 + r * 6, 4, 4);
+  }
+}
+
+/** Option B: one thin bar across the bottom of the panel's strip, filling left to right. */
+function meterB(ctx, side, n, flashOn) {
+  const x = side ? PX2 : PX, y = 102, full = n >= 20;
+  drawPanel(ctx, 'panel dark', x, y, 66, 22);
+  drawText(ctx, full && flashOn ? 'small-red' : 'small', full ? 'READY! (H)' : 'ABILITY', x + 33, y + 3, 'center');
+  ctx.fillStyle = OFF; ctx.fillRect(x + 6, y + 14, 54, 4);
+  ctx.fillStyle = full ? (flashOn ? WHITE : RED) : RED; ctx.fillRect(x + 6, y + 14, Math.round(54 * Math.min(n, 20) / 20), 4);
+}
+
+/** Mr. Canales's strip: his stats now, as three small bars of 10, with the gains in red. */
+function canalesStrip(ctx, side, stats) {
+  const x = side ? PX2 : PX, y = 102;
+  drawPanel(ctx, 'panel dark', x, y, 66, 34);
+  drawText(ctx, 'small', 'ABILITY', x + 33, y + 3, 'center');
+  ['SPD', 'RCH', 'PWR'].forEach((l, i) => {
+    drawText(ctx, 'small-grey', l, x + 5, y + 13 + i * 7 - 1);
+    for (let k = 0; k < 10; k++) {
+      ctx.fillStyle = k < 5 ? WHITE : k < stats[i] ? RED : OFF;
+      ctx.fillRect(x + 25 + k * 4, y + 14 + i * 7, 3, 4);
+    }
+  });
+}
+
+function info(ctx, y, target) {
+  drawPanel(ctx, 'panel dark', PX, y, 66, 30);
+  drawText(ctx, 'small', `FIRST TO ${target}`, MARGIN / 2, y + 7, 'center');
+  drawText(ctx, 'small-grey', 'WIN BY 2', MARGIN / 2, y + 17, 'center');
+}
+
+function keys(ctx, side, lines) {
+  const cx = side ? 640 - MARGIN / 2 : MARGIN / 2;
+  lines.forEach((l, i) => drawText(ctx, i === 0 ? 'small' : 'small-grey', l, cx, 296 + i * 11, 'center'));
+}
+
+/** The ball: a white disc with a dark edge and its shadow. */
+function ball(ctx, x, y, floorY, r = 3) {
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, floorY, r + 1, 2, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = DARK; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, 7); ctx.fill();
+  ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+
+/** A pixel note (♪) for Mr. Sells's encore. */
+function note(ctx, x, y, c = RED) {
+  ctx.fillStyle = c; ctx.fillRect(x, y, 2, 9); ctx.fillRect(x - 3, y + 7, 4, 3); ctx.fillRect(x + 2, y, 4, 2); ctx.fillRect(x + 4, y + 2, 2, 2);
+}
+
+/** A pixel clock for Coach Zain's timeout, with the time left as a pie. */
+function clock(ctx, cx, cy, left) {
+  ctx.fillStyle = DARK; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 7); ctx.fill();
+  ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, 7); ctx.fill();
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 11, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.fill();
+  ctx.fillStyle = DARK; ctx.fillRect(cx - 1, cy - 9, 2, 9); ctx.fillRect(cx, cy - 1, 6, 2);
+}
+
+function base(ctx) { ctx.imageSmoothingEnabled = false; ctx.drawImage(court, 0, 0); }
+
+const scenes = [];
+const scene = (title, text, draw) => scenes.push({ title, text, draw });
+
+scene('1. The meter, option A: ABILITY and 20 pips in two rows (P1 part-full, P2 full and flashing)',
+  'Under each score panel, where the handicap strip goes. One pip per hit you make. When full it says READY! and flashes red and white. The FIRST TO panel moves down under it, as it does for handicaps. Margins show the new key.',
+  (ctx, t) => {
+    base(ctx);
+    put(ctx, frame('alvarado', 'ready 0'), 260, 330); put(ctx, frame('zain', 'ready 0', true), 390, 300);
+    ball(ctx, 330, 180, 255);
+    panel(ctx, 0, 'Mr.\nAlvarado', 4, true); panel(ctx, 1, 'Zain', 3, false);
+    meterA(ctx, 0, 12, true); meterA(ctx, 1, 20, t % 2 === 0); info(ctx, 140, 11);
+    keys(ctx, 0, ['P1', 'WASD F G', 'H ABILITY']); keys(ctx, 1, ['CPU', 'level 5']);
+  });
+
+scene('2. The meter, option B: one thin bar (smaller strip)',
+  'The same thing as a single bar. Takes less room, but each hit is harder to see. When full: READY! (H) flashing.',
+  (ctx, t) => {
+    base(ctx);
+    put(ctx, frame('sells', 'ready 0'), 250, 330); put(ctx, frame('alvarado', 'ready 0', true), 400, 300);
+    panel(ctx, 0, 'Sells', 6, false); panel(ctx, 1, 'Mr.\nAlvarado', 7, true);
+    meterB(ctx, 0, 20, t % 2 === 0); meterB(ctx, 1, 7, true); info(ctx, 132, 11);
+    keys(ctx, 0, ['P1', 'WASD F G', 'H ABILITY']); keys(ctx, 1, ['P2', 'ARROWS 0 .', 'ENTER ABILITY']);
+  });
+
+scene('3. Mr. Canales: no meter, his stats grow instead (+1 SPEED pop-up)',
+  'His strip shows his three stats: white is his starting 5, red is what he has gained this game. When he loses a point, "+1 SPEED" rises over his head (red, then fades), and he could do his arms-up level-up pose (A21).',
+  (ctx, t) => {
+    base(ctx);
+    put(ctx, frame('canales', 'ready 0'), 270, 330); put(ctx, frame('sells', 'ready 0', true), 380, 305);
+    panel(ctx, 0, 'Mr.\nCanales', 2, false); panel(ctx, 1, 'Sells', 5, true);
+    canalesStrip(ctx, 0, [7, 5, 6]); meterA(ctx, 1, 9, true); info(ctx, 144, 9);
+    const rise = (t % 4) * 3;
+    drawText(ctx, 'large-red', '+1 SPEED', 270, 205 - rise, 'center');
+    drawText(ctx, 'small-dark', "Sells's point", 320, 118, 'center');
+  });
+
+scene("4. Coach Zain's timeout: the ball at half speed for 2 seconds",
+  'The court dims a little with a blue-grey tint, a clock counts down over the front wall, and the ball leaves a short trail of faded copies so you can see it is slow. Zain does his "T" timeout sign for a moment when he uses it (A21).',
+  (ctx, t) => {
+    base(ctx);
+    ctx.fillStyle = 'rgba(40, 70, 120, 0.22)'; ctx.fillRect(MARGIN, 0, 640 - 2 * MARGIN, 360);
+    put(ctx, frame('zain', 'ready 0'), 230, 325); put(ctx, frame('alvarado', 'ready 0', true), 410, 300);
+    for (let i = 4; i >= 0; i--) { ctx.globalAlpha = 1 - i * 0.18; ball(ctx, 300 + i * 9, 150 - i * 5, 250, 3); }
+    ctx.globalAlpha = 1;
+    clock(ctx, 320, 80, 1 - (t % 4) / 4);
+    drawText(ctx, 'large-white', 'TIMEOUT', 320, 100, 'center');
+    panel(ctx, 0, 'Zain', 8, true); panel(ctx, 1, 'Mr.\nAlvarado', 8, false);
+    meterA(ctx, 0, 0, true); meterA(ctx, 1, 15, true); info(ctx, 140, 11);
+  });
+
+scene("5. Mr. Sells's encore: 3 shots, each faster, with an extra wall bounce",
+  'Notes float up from his trombone when he uses it. The ball gets a red trail while an encore shot is in play, longer for each shot (1, 2, 3); three notes under his panel show how many are left, the used ones grey.',
+  (ctx, t) => {
+    base(ctx);
+    put(ctx, frame('sells', 'ready 0'), 240, 330); put(ctx, frame('canales', 'ready 0', true), 420, 300);
+    const pts = [[470, 190], [455, 186], [440, 181], [425, 175], [410, 168], [395, 160]];
+    pts.forEach(([x, y], i) => { ctx.globalAlpha = 0.15 + i * 0.15; ctx.fillStyle = RED; ctx.fillRect(x - 3, y - 3, 6, 6); });
+    ctx.globalAlpha = 1; ball(ctx, 385, 155, 250, 3);
+    note(ctx, 225, 215 - (t % 4) * 3); note(ctx, 250, 200 - (t % 4) * 3, WHITE); note(ctx, 268, 222 - (t % 4) * 3);
+    panel(ctx, 0, 'Sells', 9, true); panel(ctx, 1, 'Mr.\nCanales', 6, false);
+    drawPanel(ctx, 'panel dark', PX, 102, 66, 30);
+    drawText(ctx, 'small-red', 'ENCORE 2/3', 39, 106, 'center');
+    [0, 1, 2].forEach(i => note(ctx, 22 + i * 15, 118, i < 1 ? OFF : RED));
+    canalesStrip(ctx, 1, [6, 5, 7]); info(ctx, 140, 11);
+  });
+
+scene("6. Mr. Alvarado's throw: a ball past him comes back",
+  'Pressed as the ball gets past his reach: he does his throw pose (A21) and the ball flies back to the front wall on a dotted arc, with a white flash on him as in the practice flash. "THROW!" shows on the wall for a moment.',
+  (ctx, t) => {
+    base(ctx);
+    put(ctx, frame('alvarado', 'ready 0'), 300, 320); put(ctx, frame('zain', 'ready 0', true), 400, 270);
+    ctx.fillStyle = RED;
+    for (let i = 0; i <= 14; i++) { const u = i / 14, x = 215 + u * 110, y = 300 - Math.sin(u * Math.PI) * 120 - u * 150; if (i % 2 === 0) ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4); }
+    ball(ctx, 215, 296, 330, 3);
+    drawText(ctx, 'large-red', 'THROW!', 320, 70, 'center');
+    panel(ctx, 0, 'Mr.\nAlvarado', 5, false); panel(ctx, 1, 'Zain', 6, true);
+    meterA(ctx, 0, 0, true); meterA(ctx, 1, 18, true); info(ctx, 140, 7);
+  });
+
+scene('7. The characters screen: ABILITY and its line under the big stat bars, and the touch button',
+  'Under each side\'s SPEED / REACH / POWER: ABILITY in red, then the line in two rows. Right: on a phone, a third round button above HARD and SOFT, red when the meter is full (hidden for Mr. Canales, whose ability needs no button).',
+  (ctx, t) => {
+    ctx.fillStyle = '#16161a'; ctx.fillRect(0, 0, 640, 360);
+    drawText(ctx, 'large-white', 'CHOOSE YOUR CHARACTER', 320, 14, 'center');
+    const side = (x, id, name, stats, line) => {
+      drawPanel(ctx, 'panel dark', x, 50, 200, 230);
+      put(ctx, frame(id, 'front_ready 0'), x + 100, 175);
+      drawText(ctx, 'small', name, x + 100, 180, 'center');
+      ['SPEED', 'REACH', 'POWER'].forEach((l, i) => {
+        drawText(ctx, 'small', l, x + 59, 196 + i * 10);
+        for (let k = 0; k < 10; k++) { ctx.fillStyle = k < stats[i] ? RED : OFF; ctx.fillRect(x + 92 + k * 5, 198 + i * 10, 4, 5); }
+      });
+      drawText(ctx, 'small-red', 'ABILITY', x + 100, 232, 'center');
+      line.forEach((l, i) => drawText(ctx, 'small-grey', l, x + 100, 244 + i * 10, 'center'));
+    };
+    side(20, 'zain', 'Coach Zain', [7, 5, 3], ['Slows the ball down', 'for 2 seconds.']);
+    side(240, 'canales', 'Mr. Canales', [5, 5, 5], ['Every point he loses', 'makes him stronger.']);
+    // a phone's buttons
+    const btn = (x, y, r, fill, label, ink) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 7); ctx.fill();
+      ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      drawText(ctx, ink, label, x, y - 4, 'center');
+    };
+    drawText(ctx, 'small-grey', 'PHONE', 545, 120, 'center');
+    btn(560, 300, 22, '#3a3940', 'HARD', 'small'); btn(510, 318, 18, '#3a3940', 'SOFT', 'small');
+    btn(548, 248, 17, t % 2 ? RED : '#5a1a20', 'ABILITY', 'small');
+  });
+
+const out = document.getElementById('out');
+const views = scenes.map(s => {
+  const h = document.createElement('h2'); h.textContent = s.title;
+  const p = document.createElement('p'); p.textContent = s.text;
+  const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+  out.append(h, p, c);
+  return { s, ctx: c.getContext('2d') };
+});
+let t = 0;
+const tick = () => { for (const v of views) { v.ctx.imageSmoothingEnabled = false; v.s.draw(v.ctx, t); } t++; };
+tick(); setInterval(tick, 400);
+window.mockupsReady = true;
+</script>
+</body>
+</html>
