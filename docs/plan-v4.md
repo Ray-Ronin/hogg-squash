@@ -388,7 +388,7 @@ If there's something to fix, add a fix-up session and don't tick CP-M. If not, t
 - **Mr. Canales** has a strip instead: ABILITY over three small bars (SPD, RCH, PWR), white up to 5 and red for this game's gains; **"+1 SPEED"** (the stat gained, in the large red font) rises over his head when he loses a point.
 - **Coach Zain's timeout:** a light blue-grey tint over the court, a clock over the front wall counting the 2 seconds down, **TIMEOUT** on the wall, and the ball trailing faded copies of itself.
 - **Mr. Sells's encore:** notes float up from his trombone when he uses it; a red trail behind each encore shot; his strip says **ENCORE n/3** with three notes, the used ones grey.
-- **Mr. Alvarado's throw:** a red dotted arc from the ball to the front wall and **THROW!** on the wall for a moment.
+- **Mr. Alvarado's throw:** a red dotted arc from the ball to the front wall, with **no words on the wall** (THROW! was dropped, the owner's call, 2026-12-13).
 - **The characters screens:** ABILITY in red under the big stat bars, its line under it in grey, two rows. **Touch:** a round ABILITY button above HARD and SOFT, red when the meter is full (dark red otherwise), hidden for Mr. Canales.
 - **A21's poses as planned:** Mr. Alvarado's throw, Mr. Sells's trombone blast, Coach Zain's "T" sign, Mr. Canales's arms-up.
 - (The words on the wall are the effects' only names; the characters screens still say just ABILITY.)
@@ -630,3 +630,4 @@ If there's something to fix, add a fix-up session and don't tick CP-N. If not, t
   - **Next:** A20 (mockups), then S29.
 - 2026-12-13, **A20 ticked: the ability mockups.** `art/mockups/a20/index.html` draws seven mockups with the game's own court, sheets, panels and font (served from the repo root: the `a20-mock` preview, `npx http-server` on port 8095): two meters, Mr. Canales's strip and pop-up, the timeout, the encore, the throw, the characters screen and the touch button. The owner picked **the thin bar** (option B) and **every effect as drawn**, the characters screen and touch button as shown, and A21's four poses as planned; written into L5's picks and decisions.md. Rough pose sketches were left to A21 (SpriteCook makes the poses there).
   - **Next:** S29 (the ability framework and Mr. Canales, 2.30.0).
+- 2026-12-13, the owner's change to A20: **no THROW! on the wall** for Mr. Alvarado's throw; the red dotted arc stays. L5, decisions.md and the mockup updated.

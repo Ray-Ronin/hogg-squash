@@ -195,14 +195,13 @@ scene("5. Mr. Sells's encore: 3 shots, each faster, with an extra wall bounce",
   });
 
 scene("6. Mr. Alvarado's throw: a ball past him comes back",
-  'Pressed as the ball gets past his reach: he does his throw pose (A21) and the ball flies back to the front wall on a dotted arc, with a white flash on him as in the practice flash. "THROW!" shows on the wall for a moment.',
+  'Pressed as the ball gets past his reach: he does his throw pose (A21) and the ball flies back to the front wall on a dotted arc, with a white flash on him as in the practice flash. No words on the wall.',
   (ctx, t) => {
     base(ctx);
     put(ctx, frame('alvarado', 'ready 0'), 300, 320); put(ctx, frame('zain', 'ready 0', true), 400, 270);
     ctx.fillStyle = RED;
     for (let i = 0; i <= 14; i++) { const u = i / 14, x = 215 + u * 110, y = 300 - Math.sin(u * Math.PI) * 120 - u * 150; if (i % 2 === 0) ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4); }
     ball(ctx, 215, 296, 330, 3);
-    drawText(ctx, 'large-red', 'THROW!', 320, 70, 'center');
     panel(ctx, 0, 'Mr.\nAlvarado', 5, false); panel(ctx, 1, 'Zain', 6, true);
     meterA(ctx, 0, 0, true); meterA(ctx, 1, 18, true); info(ctx, 140, 7);
   });
